@@ -80,6 +80,10 @@ function hostOf(url: string): string | null {
 }
 
 export function draftFromJsonLd(data: unknown, sourceUrl?: string): RecipeDraft {
+  return buildDraft(inputFromJsonLd(data, sourceUrl));
+}
+
+export function inputFromJsonLd(data: unknown, sourceUrl?: string): DraftInput {
   const node = findRecipe(data) ?? (isObj(data) ? data : {});
   const warnings: string[] = [];
   if (!findRecipe(data)) warnings.push("The data did not look like a schema.org Recipe.");
@@ -91,7 +95,7 @@ export function draftFromJsonLd(data: unknown, sourceUrl?: string): RecipeDraft 
 
   const url = sourceUrl ?? (typeof node.url === "string" ? node.url : "");
   const name = firstText(node.publisher) || firstText(node.author) || (url && hostOf(url)) || "";
-  const input: DraftInput = {
+  return {
     title: oneLine(node.name),
     description: oneLine(node.description),
     cuisine: firstText(node.recipeCuisine),
@@ -104,5 +108,4 @@ export function draftFromJsonLd(data: unknown, sourceUrl?: string): RecipeDraft 
     steps: stepsOf(node.recipeInstructions),
     warnings,
   };
-  return buildDraft(input);
 }
