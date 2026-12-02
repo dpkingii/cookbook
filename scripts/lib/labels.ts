@@ -1,6 +1,12 @@
 import type { Technique } from "../../src/lib/recipe/types";
 
 /**
+ * Held out from prompt tuning for the LLM importer (every fourth labelled recipe, alphabetically). Their misses are
+ * not printed, so changes to the prompt are judged on recipes they were not shaped by.
+ */
+export const HOLDOUT = new Set(["chicken-drumsticks", "ginger-fried-rice", "pan-fried-shrimp-with-garlic", "soy-sauce-chow-mein-dried", "yangzhou-fried-rice"]);
+
+/**
  * Hand-labelled techniques for every step of 20 imported recipes (every tenth file in the cache), keyed by the
  * start of the step's text. Labelled for a beginner: the label is the skill the step practises.
  */

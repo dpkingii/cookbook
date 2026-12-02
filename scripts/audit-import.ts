@@ -3,13 +3,20 @@ import { parseArgs } from "node:util";
 import { RULES, auditDraft, type Flag } from "./lib/audit-rules";
 import { loadCorpus } from "./lib/corpus";
 import { compareToLabels, compareToTruth } from "./lib/ground-truth";
+import { HOLDOUT, LABELS } from "./lib/labels";
+import { LAU_RECIPES } from "../src/lib/recipe/lau";
+import { LLM_MODELS, type LlmModel } from "../src/lib/import/llm";
 
-const USAGE = "npx tsx scripts/audit-import.ts [host] [--show <rule>] [--truth] [--labels] [--save <file>]";
+const USAGE = "npx tsx scripts/audit-import.ts [host] [--show <rule>] [--truth] [--labels] [--save <file>] [--llm haiku|sonnet|gemini|gemini-lite]";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { show: { type: "string" }, truth: { type: "boolean", default: false }, labels: { type: "boolean", default: false }, save: { type: "string" }, only: { type: "string" } },
+  options: { show: { type: "string" }, truth: { type: "boolean", default: false }, labels: { type: "boolean", default: false }, save: { type: "string" }, llm: { type: "string" }, only: { type: "string" } },
 });
+if (values.llm && !(values.llm in LLM_MODELS)) {
+  console.error(`Unknown model. ${USAGE}`);
+  process.exit(1);
+}
 if (values.show && !(RULES as readonly string[]).includes(values.show)) {
   console.error(`Unknown rule. ${USAGE}\nRules: ${RULES.join(", ")}`);
   process.exit(1);
@@ -22,7 +29,8 @@ const median = (xs: number[]) => {
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 async function main() {
-  const corpus = await loadCorpus(positionals[0] ?? "madewithlau.com", values.only);
+  const scored = new Set([...Object.keys(LABELS), ...LAU_RECIPES.map((r) => r.source!.url.split("/").pop()!)].map((s) => `recipes-${s}`));
+  const corpus = await loadCorpus(positionals[0] ?? "madewithlau.com", values.only, values.llm ? { model: values.llm as LlmModel, slugs: scored } : undefined);
   const byRule = new Map<string, { slug: string; flag: Flag }[]>(RULES.map((r) => [r, []]));
   for (const { slug, draft } of corpus) for (const flag of auditDraft(draft)) byRule.get(flag.rule)!.push({ slug, flag });
 
@@ -36,13 +44,16 @@ async function main() {
   const counts = corpus.map((c) => c.draft.steps.length);
   console.log(`\nsteps per recipe: median ${median(counts)}, max ${Math.max(...counts)}`);
   console.log(`drafts with warnings: ${corpus.filter((c) => c.draft.warnings.length).length}`);
+  if (values.llm) for (const c of corpus) for (const w of c.draft.warnings) console.log(`  ${c.slug}: ${w}`);
 
   const truth = compareToTruth(corpus);
   console.log(`\nground truth (8 hand-made recipes): techniques ${pct(truth.overall.techniques)}, timers ${pct(truth.overall.timers)}, step count ${pct(truth.overall.steps)}, overall ${pct(truth.overall.combined)}`);
-  const labelled = compareToLabels(corpus);
-  console.log(
-    `hand labels (${labelled.total} steps of 20 recipes): techniques ${pct(labelled.correct / Math.max(1, labelled.found))}, steps still found ${labelled.found}`,
-  );
+  const labelled = compareToLabels(corpus, (slug) => !HOLDOUT.has(slug));
+  const held = compareToLabels(corpus, (slug) => HOLDOUT.has(slug));
+  const all = compareToLabels(corpus);
+  console.log(`hand labels, all 20 recipes (${all.total} steps): techniques ${pct(all.correct / Math.max(1, all.found))}, steps still found ${all.found}`);
+  console.log(`  tuning, 15 recipes (${labelled.total} steps): techniques ${pct(labelled.correct / Math.max(1, labelled.found))}, steps still found ${labelled.found}`);
+  console.log(`  holdout, 5 recipes (${held.total} steps): techniques ${pct(held.correct / Math.max(1, held.found))}, steps still found ${held.found}`);
   if (values.labels) {
     for (const m of labelled.misses) console.log(`  ${m.slug}: ${m.got} -> ${m.want} | ${m.text}`);
   }
@@ -60,7 +71,7 @@ async function main() {
   }
   if (values.save) {
     const flags = Object.fromEntries(RULES.map((r) => [r, byRule.get(r)!.map((h) => `${h.slug}#${h.flag.step}`)]));
-    await writeFile(values.save, JSON.stringify({ flags, truth: truth.overall, labels: labelled.correct / Math.max(1, labelled.found) }, null, 1));
+    await writeFile(values.save, JSON.stringify({ flags, truth: truth.overall, labels: all.correct / Math.max(1, all.found) }, null, 1));
   }
 }
 

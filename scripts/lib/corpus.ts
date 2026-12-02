@@ -1,6 +1,9 @@
-import { readdir, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { draftFromJsonLd, extractJsonLdRecipe } from "../../src/lib/import";
+import { buildDraft } from "../../src/lib/import/draft";
+import { extractJsonLdRecipe, inputFromJsonLd } from "../../src/lib/import/jsonld";
+import { draftFromLlmSteps, LLM_MODELS, LLM_SYSTEM, requestLlmSteps, type LlmModel, type LlmSteps } from "../../src/lib/import/llm";
 import type { RecipeDraft } from "../../src/lib/import/types";
 
 export interface CorpusRecipe {
@@ -8,13 +11,36 @@ export interface CorpusRecipe {
   draft: RecipeDraft;
 }
 
-export async function loadCorpus(host: string, only = ""): Promise<CorpusRecipe[]> {
+/** With `llm`, only the recipes in `llm.slugs` are imported, through Claude; answers are cached so reruns cost nothing. */
+export async function loadCorpus(host: string, only = "", llm?: { model: LlmModel; slugs: Set<string> }): Promise<CorpusRecipe[]> {
   const dir = path.join(".cache/import", host);
+  const prompt = createHash("sha256").update(LLM_SYSTEM).digest("hex").slice(0, 8);
+  const cacheDir = path.join(".cache/llm-import", llm ? LLM_MODELS[llm.model] : "", prompt, host);
+  if (llm) await mkdir(cacheDir, { recursive: true });
   const files = (await readdir(dir)).filter((f) => f.endsWith(".html") && f.includes(only)).sort();
-  const out: CorpusRecipe[] = [];
-  for (const f of files) {
+  const jobs = files.flatMap((f) => {
+    const slug = f.replace(/\.html$/, "");
+    return !llm || llm.slugs.has(slug) ? [{ f, slug }] : [];
+  });
+
+  const load = async ({ f, slug }: { f: string; slug: string }): Promise<CorpusRecipe | null> => {
     const data = extractJsonLdRecipe(await readFile(path.join(dir, f), "utf8"));
-    if (data) out.push({ slug: f.replace(/\.html$/, ""), draft: draftFromJsonLd(data, `https://${host}/${f}`) });
-  }
-  return out;
+    if (!data) return null;
+    const input = inputFromJsonLd(data, `https://${host}/${f}`);
+    if (!llm) return { slug, draft: buildDraft(input) };
+    const cached = path.join(cacheDir, `${slug}.json`);
+    let out: LlmSteps;
+    try {
+      out = JSON.parse(await readFile(cached, "utf8"));
+    } catch {
+      console.error(`asking ${llm.model}: ${slug}`);
+      out = await requestLlmSteps(input, llm.model);
+      await writeFile(cached, JSON.stringify(out, null, 1));
+    }
+    return { slug, draft: draftFromLlmSteps(input, out) };
+  };
+
+  const out: (CorpusRecipe | null)[] = [];
+  for (let i = 0; i < jobs.length; i += 4) out.push(...(await Promise.all(jobs.slice(i, i + 4).map(load))));
+  return out.filter((c): c is CorpusRecipe => c !== null);
 }

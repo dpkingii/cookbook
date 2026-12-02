@@ -82,17 +82,47 @@ export interface LabelMiss {
   want: Technique;
 }
 
-/** Scores techniques against the hand labels. A labelled step whose text no longer starts a step counts as lost, not wrong. */
-export function compareToLabels(corpus: CorpusRecipe[]): { total: number; found: number; correct: number; misses: LabelMiss[] } {
+const norm = (t: string) => t.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ");
+
+/** The label text, and the same text without a leading step heading ("Cut the chicken. ") that the rule-based importer adds. */
+function labelKeys(start: string): string[] {
+  const rest = start.slice(start.indexOf(". ") + 2);
+  return start.includes(". ") && rest.length >= 15 ? [norm(start), norm(rest)] : [norm(start)];
+}
+
+const words = (t: string) => t.toLowerCase().match(/[a-z0-9]+/g) ?? [];
+
+/**
+ * The step holding the labelled sentence: one that contains its text, else the step sharing most of its words. Labels
+ * were copied from the rule-based importer, which rewrites "we'll cut" as "Cut", so other importers rarely match exactly.
+ */
+export function stepFor(start: string, steps: Step[]): Step | undefined {
+  const keys = labelKeys(start);
+  const exact = steps.find((s) => keys.some((k) => norm(s.text).includes(k)));
+  if (exact) return exact;
+  const want = words(start).slice(0, -1);
+  let best: Step | undefined;
+  let bestShare = 0.75;
+  for (const s of steps) {
+    const have = new Set(words(s.text));
+    const share = want.filter((w) => have.has(w)).length / Math.max(1, want.length);
+    if (share > bestShare) [best, bestShare] = [s, share];
+  }
+  return best;
+}
+
+/** Scores techniques against the hand labels. A labelled sentence is scored against the step that contains it; one found in no step counts as lost, not wrong. */
+export function compareToLabels(corpus: CorpusRecipe[], keep: (slug: string) => boolean = () => true): { total: number; found: number; correct: number; misses: LabelMiss[] } {
   let total = 0;
   let found = 0;
   let correct = 0;
   const misses: LabelMiss[] = [];
   for (const [slug, labels] of Object.entries(LABELS)) {
+    if (!keep(slug)) continue;
     const steps = corpus.find((c) => c.slug === `recipes-${slug}`)?.draft.steps ?? [];
     for (const [start, want] of labels) {
       total += 1;
-      const step = steps.find((s) => s.text.startsWith(start));
+      const step = stepFor(start, steps);
       if (!step) continue;
       found += 1;
       if (step.technique === want) correct += 1;
