@@ -5,6 +5,7 @@ export { detectTechnique, detectHeat } from "./technique";
 export { detectTimer } from "./timer";
 export { structureStep, createStepContext, attachUnusedIngredients, type StepContext } from "./steps";
 export { draftFromJsonLd, extractJsonLdRecipe } from "./jsonld";
-export { draftFromText } from "./text";
+export { draftFromText, inputFromText } from "./text";
+export { draftWithLlm } from "./llm";
 export { fetchRecipeDraft } from "./fetch";
 export { validateDraft } from "./validate";

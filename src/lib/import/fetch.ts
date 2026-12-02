@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { draftFromJsonLd, extractJsonLdRecipe } from "./jsonld";
+import { extractJsonLdRecipe, inputFromJsonLd } from "./jsonld";
+import { draftWithLlm } from "./llm";
 import type { RecipeDraft } from "./types";
 
 const USER_AGENT = "Mozilla/5.0 (compatible; recipe-importer)";
@@ -132,5 +133,5 @@ export async function fetchRecipeDraft(url: string): Promise<RecipeDraft> {
   const html = await fetchHtml(url);
   const recipe = extractJsonLdRecipe(html);
   if (!recipe) throw new Error("That page doesn't contain a recipe we can read");
-  return draftFromJsonLd(recipe, url);
+  return draftWithLlm(inputFromJsonLd(recipe, url));
 }

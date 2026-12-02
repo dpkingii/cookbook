@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth/viewer";
 import { createRecipe, deleteRecipe, getRecipe, setFavorite, updateRecipe } from "@/lib/db/recipes";
 import type { RecipeInput } from "@/lib/db/recipes";
-import { draftFromText, fetchRecipeDraft } from "@/lib/import";
+import { draftWithLlm, fetchRecipeDraft, inputFromText } from "@/lib/import";
 import type { RecipeDraft } from "@/lib/import";
 
 export type ActionError = { error: string; needsLogin?: boolean };
@@ -27,7 +27,7 @@ export async function importFromText(text: string): Promise<ImportResult> {
   if (typeof text !== "string" || !text.trim()) return { error: "Paste a recipe first." };
   if (text.length > MAX_TEXT) return { error: "That is too long to import. Paste one recipe at a time." };
   try {
-    const draft = draftFromText(text);
+    const draft = await draftWithLlm(inputFromText(text));
     if (draft.steps.length === 0 && draft.ingredients.length === 0) {
       return { error: "We could not find ingredients or steps in that text. Paste the ingredient list and the method." };
     }

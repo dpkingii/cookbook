@@ -1,4 +1,4 @@
-import { buildDraft } from "./draft";
+import { buildDraft, type DraftInput } from "./draft";
 import { parseIngredientLine } from "./ingredient";
 import { isInstruction } from "./steps";
 import { durationMinutes } from "./timer";
@@ -51,6 +51,10 @@ function readMeta(line: string, meta: Meta): boolean {
 }
 
 export function draftFromText(text: string): RecipeDraft {
+  return buildDraft(inputFromText(text));
+}
+
+export function inputFromText(text: string): DraftInput {
   const lines = String(text ?? "")
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u200b-\u200d\ufeff]/g, "")
     .replace(/\r\n?/g, "\n")
@@ -133,7 +137,7 @@ export function draftFromText(text: string): RecipeDraft {
     else steps.push({ text: body });
   }
 
-  return buildDraft({
+  return {
     title,
     description: head.slice(1).join(" "),
     servings: meta.servings,
@@ -143,5 +147,5 @@ export function draftFromText(text: string): RecipeDraft {
     ingredientLines,
     steps,
     warnings,
-  });
+  };
 }
