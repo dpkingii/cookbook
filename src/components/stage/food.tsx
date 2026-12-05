@@ -14,15 +14,19 @@ export const VESSEL_PX_PER_CM = 8;
 
 /** One mise piece, drawn once into <defs> and reused at every spot. Memoised: geometry is costly and the stage re-renders as timers tick. */
 const MiseDef = memo(function MiseDef({ id, match, cut, cooked, browning, px }: { id: string; match: MiseMatch; cut: Cut; cooked: boolean; browning: number; px: number }) {
-  /** mise draws a slice of meat standing tall in its box; in a pan it lies along the pan, so tall pieces are laid down. */
-  const lie = useMemo(() => {
+  /**
+   * mise draws a piece of meat or fish from above with its thick side below, which reads as a box standing on end in a
+   * pan seen from the side. Squashed, it lies flat. Other tall pieces (a scallion length) are laid down instead.
+   */
+  const transform = useMemo(() => {
+    if (match.form === "slab") return "scale(1.15 0.6)";
     const pts = measure(match.form, { ...match.props, cut, layout: "piece" } as never).outlines.flat();
     const span = (k: 0 | 1) => Math.max(...pts.map((q) => q[k])) - Math.min(...pts.map((q) => q[k]));
-    return span(1) > span(0) * 1.4;
+    return span(1) > span(0) * 1.4 ? "rotate(-78) scale(1 0.85)" : undefined;
   }, [match, cut]);
   return (
     <g id={id}>
-      <g transform={lie ? "rotate(-78) scale(1 0.85)" : undefined}>
+      <g transform={transform}>
         <MiseArt match={match} cut={cut} x={0} y={0} pxPerCm={px} layout="piece" cooked={cooked} browning={browning} />
       </g>
     </g>
