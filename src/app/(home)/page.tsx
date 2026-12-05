@@ -4,23 +4,14 @@ import { ring } from "@/components/site/focus";
 import { Pager } from "@/components/site/Pager";
 import { RecipeList } from "@/components/site/RecipeList";
 import { plural } from "@/components/stats/format";
-import { Stage } from "@/components/stage";
-import { TECHNIQUE_NOTES } from "@/lib/recipe/technique-notes";
 import { getViewer } from "@/lib/auth/viewer";
 import { listCuisineNames, listRecipePage } from "@/lib/db/browse";
-import type { Difficulty, Recipe } from "@/lib/recipe/types";
+import type { Difficulty } from "@/lib/recipe/types";
 import { listSessions, toFinished } from "@/lib/sessions/queries";
 import { weeklyStreak } from "@/lib/stats";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
-import { suggestNext } from "./suggest";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
-
-/** The step that best shows the dish: the last one on a burner or in the oven. */
-function coverStep(recipe: Recipe) {
-  const i = recipe.steps.findLastIndex((s) => s.heat);
-  return i === -1 ? recipe.steps.length - 1 : i;
-}
 
 type Filters = { cuisine?: string; difficulty?: Difficulty };
 
@@ -83,7 +74,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   ]);
   const finished = entries.map(toFinished).filter((s) => s !== null);
   const streak = weeklyStreak(finished, new Date(), await viewerTimeZone()).current;
-  const next = filtered || list.page > 1 ? null : await suggestNext(viewerId, finished);
 
   return (
     <AppShell tone="tomato">
@@ -95,34 +85,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         {streak > 0 && <p className="label-caps">Streak · {plural(streak, "week")}</p>}
       </header>
 
-      {next && (
-        <section aria-labelledby="next" className="mt-8">
-          <h2 id="next" className="label-caps">
-            Next to learn
-          </h2>
-          <Link
-            href={`/recipes/${next.recipe.id}`}
-            className={`group mt-3 block lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-12 ${ring}`}
-          >
-            <div className="sheet">
-              <Stage recipe={next.recipe} stepIndex={coverStep(next.recipe)} progress={0.8} />
-            </div>
-            <div>
-              <p className="tag mt-5 lg:mt-0">Teaches {TECHNIQUE_NOTES[next.teaches].name}</p>
-              <p className="mt-1 font-serif text-2xl font-medium tracking-[-0.01em] group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 mt-3 lg:text-4xl lg:leading-[1.05] xl:text-5xl lg:tracking-[-0.02em]">
-                {next.recipe.title}
-              </p>
-              <p className="mt-4 hidden text-lg leading-snug text-[var(--mute)] lg:block">{TECHNIQUE_NOTES[next.teaches].why}</p>
-              <p className="mt-1 text-sm text-[var(--mute)] lg:mt-6 lg:border-t lg:border-[var(--rule)] lg:pt-4 lg:text-base">
-                {next.recipe.cuisine} · {next.recipe.difficulty} · {next.recipe.prepMinutes + next.recipe.cookMinutes} min ·{" "}
-                {plural(next.recipe.steps.length, "step")}
-              </p>
-            </div>
-          </Link>
-        </section>
-      )}
-
-      <section aria-labelledby="all" className="mt-10 lg:mt-16">
+      <section aria-labelledby="all" className="mt-8">
         <h2 id="all" className="label-caps">
           All recipes · {list.total}
         </h2>
