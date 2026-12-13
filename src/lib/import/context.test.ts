@@ -75,6 +75,21 @@ describe("running vessel context", () => {
     const [step] = run("Mix the rice and the egg in the wok.");
     expect(step.technique).toBe("fry");
   });
+
+  it("does not treat a rice cooker as the stove vessel", () => {
+    const steps = run("Cook the rice in a rice cooker.", "Heat oil in a wok over high heat.", "Add the garlic and stir for 30 seconds.");
+    expect(steps.map((s) => s.technique).slice(1)).toEqual(["fry", "fry"]);
+  });
+
+  it("lets a newly named wok replace a pot that is still live", () => {
+    const steps = run("Simmer the sauce in a pot for 5 minutes.", "Heat oil in a wok over high heat.", "Add the garlic and stir for 30 seconds.");
+    expect(steps.map((s) => s.technique)).toEqual(["simmer", "fry", "fry"]);
+  });
+
+  it("keeps a lid step in the pan without new liquid as sauteing", () => {
+    const steps = run("Add the potstickers to the pan with a little oil.", "Pour in water and cover. Cook until the water evaporates.", "Place the lid back on and cook until the oil is absorbed.");
+    expect(steps.at(-1)!.technique).toBe("saute");
+  });
 });
 
 describe("running oven and bowl context", () => {
