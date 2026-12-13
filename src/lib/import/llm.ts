@@ -3,7 +3,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { TECHNIQUES, type Step } from "@/lib/recipe/types";
-import { buildDraft, type DraftInput } from "./draft";
+import { buildDraft, buildIngredients, noteRepeatedIngredients, type DraftInput } from "./draft";
+import { attachUnusedIngredients, createStepContext } from "./steps";
 import type { RecipeDraft } from "./types";
 
 export const LLM_MODELS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", gemini: "gemini-3.8-flash", "gemini-lite": "gemini-3.5-flash-lite" } as const;
@@ -103,8 +104,11 @@ export async function draftWithLlm(input: DraftInput): Promise<RecipeDraft> {
 
 export function draftFromLlmSteps(input: DraftInput, out: LlmSteps): RecipeDraft {
   const base = buildDraft(input);
-  const ids = new Set(base.ingredients.map((i) => i.id));
-  const warnings = base.warnings.filter((w) => !w.startsWith("No steps"));
+  if (!out.steps.length) return base;
+  const ingredients = buildIngredients(input.ingredientLines);
+  const ids = new Set(ingredients.map((i) => i.id));
+  const warnings = [...(input.warnings ?? [])];
+  if (!ingredients.length) warnings.push("No ingredients were found.");
   const source = input.steps.map((s) => s.text).join(" ").replace(/\s+/g, " ");
   out.steps.forEach((s, n) => {
     if (!source.includes(s.text.replace(/\s+/g, " "))) warnings.push(`Step ${n + 1} is not word for word from the recipe`);
@@ -121,5 +125,9 @@ export function draftFromLlmSteps(input: DraftInput, out: LlmSteps): RecipeDraft
       uses: s.uses.filter((u) => ids.has(u.ingredientId)).map((u) => (u.again ? { ingredientId: u.ingredientId, portion: 0 } : { ingredientId: u.ingredientId })),
     };
   });
-  return { ...base, steps: steps.length ? steps : base.steps, warnings };
+  const context = createStepContext();
+  for (const step of steps) for (const use of step.uses) context.used.add(use.ingredientId);
+  attachUnusedIngredients(steps, ingredients, context);
+  noteRepeatedIngredients(ingredients, steps);
+  return { ...base, ingredients, steps, warnings: [...warnings, ...context.warnings] };
 }

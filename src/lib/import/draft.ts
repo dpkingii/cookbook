@@ -54,7 +54,7 @@ export function buildIngredients(lines: string[]): Ingredient[] {
   return out;
 }
 
-function noteRepeatedIngredients(ingredients: Ingredient[], steps: Step[]): void {
+export function noteRepeatedIngredients(ingredients: Ingredient[], steps: Step[]): void {
   const groups = new Map<string, Ingredient[]>();
   for (const ing of ingredients) {
     const key = ing.name.toLowerCase();

@@ -24,21 +24,52 @@ describe("draftFromLlmSteps", () => {
         step("Heat oil in a wok and fry the garlic for 30 seconds.", {
           heat: "high",
           timer: { seconds: 30, mode: "stay", label: "Fry the garlic" },
-          uses: [{ ingredientId: "garlic", again: true }],
+          uses: [{ ingredientId: "garlic", again: true }, { ingredientId: "greens", again: false }],
         }),
       ],
     });
     expect(draft.steps.map((s) => s.technique)).toEqual(["mince", "fry"]);
     expect(draft.steps[0]).not.toHaveProperty("heat");
     expect(draft.steps[1].timer).toEqual({ seconds: 30, mode: "stay", label: "Fry the garlic" });
-    expect(draft.steps[1].uses).toEqual([{ ingredientId: "garlic", portion: 0 }]);
+    expect(draft.steps[1].uses).toEqual([{ ingredientId: "garlic", portion: 0 }, { ingredientId: "greens" }]);
     expect(draft.warnings).toEqual([]);
   });
 
   it("drops unknown ingredients and flags rewritten text", () => {
     const draft = draftFromLlmSteps(input, { steps: [step("Toss in the greens.", { uses: [{ ingredientId: "kale", again: false }] })] });
-    expect(draft.steps[0].uses).toEqual([]);
-    expect(draft.warnings).toEqual(["Step 1 is not word for word from the recipe", "Step 1 named unknown ingredients: kale"]);
+    expect(draft.steps[0].uses.map((u) => u.ingredientId)).toEqual(["garlic", "greens"]);
+    expect(draft.warnings).toEqual([
+      "Step 1 is not word for word from the recipe",
+      "Step 1 named unknown ingredients: kale",
+      '"garlic" isn\'t mentioned in any step, so it was added to step 1.',
+      '"greens" isn\'t mentioned in any step, so it was added to step 1.',
+    ]);
+  });
+
+  it("judges unused ingredients by Claude's steps, not the rule-based ones", () => {
+    const parsed: DraftInput = { ...input, ingredientLines: ["2 cloves garlic", "1 lb greens", "1 red pepper"], steps: [{ text: "Fry the garlic and greens." }] };
+    const draft = draftFromLlmSteps(parsed, {
+      steps: [step("Fry the garlic and greens.", { uses: [{ ingredientId: "garlic", again: false }, { ingredientId: "greens", again: false }, { ingredientId: "red-pepper", again: false }] })],
+    });
+    expect(draft.warnings).toEqual([]);
+  });
+
+  it("adds an ingredient Claude's steps never use to a step, and says so", () => {
+    const draft = draftFromLlmSteps(input, { steps: [step("Mince the garlic.", { technique: "mince", uses: [{ ingredientId: "garlic", again: false }] }), step("Add the greens and toss.", { uses: [] })] });
+    expect(draft.steps[0].uses.map((u) => u.ingredientId)).toEqual(["garlic", "greens"]);
+    expect(draft.warnings).toEqual(['"greens" isn\'t mentioned in any step, so it was added to step 1.']);
+  });
+
+  it("numbers repeated ingredients by Claude's steps", () => {
+    const parsed: DraftInput = { ...input, ingredientLines: ["1 tsp salt", "0.5 tsp salt"], steps: [{ text: "Salt the water. Boil the noodles. Toss with salt." }] };
+    const draft = draftFromLlmSteps(parsed, {
+      steps: [
+        step("Salt the water.", { uses: [{ ingredientId: "salt", again: false }] }),
+        step("Boil the noodles.", { technique: "boil", uses: [] }),
+        step("Toss with salt.", { uses: [{ ingredientId: "salt-2", again: false }] }),
+      ],
+    });
+    expect(draft.ingredients.map((i) => i.note)).toEqual(["for step 1", "for step 3"]);
   });
 });
 

@@ -13,7 +13,7 @@ export function decodeEntities(s: string): string {
   });
 }
 
-/** Strips markup and entities. Block-level tags and <br> become newlines so paragraphs survive. */
+/** Strips markup, entities and zero-width characters. Block-level tags and <br> become newlines so paragraphs survive. */
 export function cleanText(s: unknown): string {
   if (typeof s !== "string") return "";
   return decodeEntities(
@@ -21,6 +21,7 @@ export function cleanText(s: unknown): string {
       .replace(/<\s*br\s*\/?>|<\/\s*(?:p|div|li|h\d)\s*>/gi, "\n")
       .replace(/<[^>]*>/g, ""),
   )
+    .replace(/[\u200b-\u200d\ufeff]/g, "")
     .replace(/[ \t ]+/g, " ")
     .replace(/ ?\n ?/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
