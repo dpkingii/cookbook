@@ -79,7 +79,8 @@ export interface Recipe {
   description: string;
   cuisine: string;
   difficulty: Difficulty;
-  servings: number;
+  /** Null when the source never said how many it serves: then it scales by a multiplier instead. */
+  servings: number | null;
   prepMinutes: number;
   cookMinutes: number;
   source?: { name: string; url: string };

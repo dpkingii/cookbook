@@ -84,7 +84,7 @@ describe("draftFromJsonLd", () => {
   it("falls back for missing fields", () => {
     const d = draftFromJsonLd({ "@type": "Recipe", name: "Toast", recipeIngredient: ["2 slices bread"], recipeInstructions: "Toast the bread." });
     expect(d.cuisine).toBe("Other");
-    expect(d.servings).toBe(2);
+    expect(d.servings).toBeNull();
     expect(d.source).toBeUndefined();
     expect(validateDraft(d)).toEqual([]);
   });

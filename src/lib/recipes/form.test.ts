@@ -28,6 +28,15 @@ const draft: Omit<Recipe, "id"> = {
   ],
 };
 
+describe("unknown servings", () => {
+  it("round-trip as a blank field and back to null", () => {
+    const form = draftToForm({ ...draft, servings: null });
+    expect(form.servings).toBe("");
+    expect(formToInput(form).servings).toBeNull();
+    expect(formToRecipe(form).servings).toBeNull();
+  });
+});
+
 describe("quantity text", () => {
   it("parses decimals, fractions and mixed numbers", () => {
     expect(parseQuantity("")).toBeNull();

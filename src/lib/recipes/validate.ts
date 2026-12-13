@@ -12,7 +12,7 @@ export function validateForm(form: FormState): Issue[] {
   const add = (field: string, message: string) => issues.push({ field, message });
 
   if (!form.title.trim()) add("title", "Give the recipe a title");
-  if (!isWhole(form.servings) || Number(form.servings) < 1) add("servings", "Servings must be a whole number, 1 or more");
+  if (form.servings.trim() && (!isWhole(form.servings) || Number(form.servings) < 1)) add("servings", "Servings must be a whole number, 1 or more, or left blank");
   if (form.prepMinutes.trim() && !isWhole(form.prepMinutes)) add("prepMinutes", "Prep time must be whole minutes, 0 or more");
   if (form.cookMinutes.trim() && !isWhole(form.cookMinutes)) add("cookMinutes", "Cook time must be whole minutes, 0 or more");
 

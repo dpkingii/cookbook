@@ -122,7 +122,7 @@ export function buildDraft(input: DraftInput): RecipeDraft {
     description: summarise(input.description ?? ""),
     cuisine: input.cuisine?.trim() || "Other",
     difficulty: difficultyOf(steps.length, ingredients.length),
-    servings: input.servings && input.servings > 0 ? Math.round(input.servings) : 2,
+    servings: input.servings && input.servings > 0 ? Math.round(input.servings) : null,
     prepMinutes: prep!,
     cookMinutes: cook!,
     ...(input.source && { source: input.source }),

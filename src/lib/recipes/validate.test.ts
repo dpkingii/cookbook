@@ -39,6 +39,12 @@ describe("validateForm", () => {
     expect(validateForm(form).map((i) => i.field)).toEqual(["servings", "prepMinutes", "cookMinutes"]);
   });
 
+  it("allows servings to be left blank", () => {
+    const form = valid();
+    form.servings = " ";
+    expect(validateForm(form)).toEqual([]);
+  });
+
   it("flags a named ingredient problem but ignores a fully blank row", () => {
     const form = valid();
     form.ingredients = [

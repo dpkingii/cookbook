@@ -86,7 +86,7 @@ const recipeInputSchema = z
     description: z.string(),
     cuisine: z.string(),
     difficulty: z.enum(["easy", "medium", "hard"]),
-    servings: z.number().int().positive(),
+    servings: z.number().int().positive().nullable(),
     prepMinutes: z.number().int().min(0),
     cookMinutes: z.number().int().min(0),
     source: z.object({ name: z.string(), url: z.string() }).optional(),

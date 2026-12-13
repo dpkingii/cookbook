@@ -142,7 +142,7 @@ model Recipe {
   difficulty  Difficulty
   prepMinutes Int        @map("prep_minutes")
   cookMinutes Int        @map("cook_minutes")
-  servings    Int
+  servings    Int?
   imageUrl    String?    @map("image_url")
   sourceName  String?    @map("source_name")
   sourceUrl   String?    @map("source_url")
