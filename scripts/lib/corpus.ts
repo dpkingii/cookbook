@@ -11,11 +11,14 @@ export interface CorpusRecipe {
   draft: RecipeDraft;
 }
 
-/** With `llm`, only the recipes in `llm.slugs` are imported, through Claude; answers are cached so reruns cost nothing. */
-export async function loadCorpus(host: string, only = "", llm?: { model: LlmModel; slugs: Set<string> }): Promise<CorpusRecipe[]> {
+/**
+ * With `llm`, only the recipes in `llm.slugs` are imported, through Claude; answers are cached so reruns cost nothing.
+ * A different `llm.run` keeps its own answers, so the same prompt can be asked again to see how much the model varies.
+ */
+export async function loadCorpus(host: string, only = "", llm?: { model: LlmModel; slugs: Set<string>; run?: string }): Promise<CorpusRecipe[]> {
   const dir = path.join(".cache/import", host);
   const prompt = createHash("sha256").update(LLM_SYSTEM).digest("hex").slice(0, 8);
-  const cacheDir = path.join(".cache/llm-import", llm ? LLM_MODELS[llm.model] : "", prompt, host);
+  const cacheDir = path.join(".cache/llm-import", llm ? LLM_MODELS[llm.model] : "", prompt, llm?.run ?? "", host);
   if (llm) await mkdir(cacheDir, { recursive: true });
   const files = (await readdir(dir)).filter((f) => f.endsWith(".html") && f.includes(only)).sort();
   const jobs = files.flatMap((f) => {
@@ -34,7 +37,12 @@ export async function loadCorpus(host: string, only = "", llm?: { model: LlmMode
       out = JSON.parse(await readFile(cached, "utf8"));
     } catch {
       console.error(`asking ${llm.model}: ${slug}`);
-      out = await requestLlmSteps(input, llm.model);
+      try {
+        out = await requestLlmSteps(input, llm.model);
+      } catch (error) {
+        console.error(`failed ${slug}: ${error instanceof Error ? error.message : error}`);
+        return null;
+      }
       await writeFile(cached, JSON.stringify(out, null, 1));
     }
     return { slug, draft: draftFromLlmSteps(input, out) };
