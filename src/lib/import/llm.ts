@@ -29,7 +29,7 @@ export const LLM_SYSTEM = `You turn a recipe's written method into steps for a c
 
 Rules for steps:
 - Step text is copied from the recipe word for word. A step is one or more consecutive sentences of the original. Never rewrite, shorten or add words.
-- Keep the recipe's own steps. Each original step is one step, kept whole, even when it has several sentences. Split an original step only when it moves between stations, such as cutting on the board and then cooking on the stove; never split it into single sentences.
+- Keep the recipe's own steps. Each original step is one step, kept whole, even when it has several sentences. Split an original step only when it moves between stations, such as cutting on the board and then cooking on the stove, or when it says it is cooking "in several stages:" and then lists additions to the same pan that each have their own time, which become one step per stage, each with its own timer. Paragraph breaks and lists of prep are not stages; never split an original step into single sentences.
 - Leave out sentences that are not instructions: tips, stories, serving suggestions that are not actions, notes about the video.
 
 Techniques. Pick the skill the step practises, judged from what happens in it, not from single words:
