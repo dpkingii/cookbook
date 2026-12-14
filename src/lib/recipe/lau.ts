@@ -756,6 +756,111 @@ const STEAMED_EGG: Recipe = {
   ],
 };
 
+const STIR_FRIED_GREEN_BEANS: Recipe = {
+  id: "lau-stir-fried-green-beans",
+  title: "Dad's Stir Fried Green Beans: The Chinese Restaurant Way",
+  description: "Green beans blanched, then stir-fried in stages with garlic, chilies and ground bean sauce.",
+  cuisine: "Chinese",
+  difficulty: "medium",
+  servings: 4,
+  prepMinutes: 5,
+  cookMinutes: 20,
+  source: source("stir-fried-green-beans"),
+  ingredients: [
+    ing("beans", "green beans", 1, "lb", "long", "#5d9440"),
+    ing("mushrooms", "seafood mushrooms", 2, "oz", "round", "#9a7b5a"),
+    ing("pepper", "red bell pepper", 0.5, null, "round", "#d84a3a"),
+    ing("garlic", "garlic", 3, "clove", "wedge", "#f3e7c3"),
+    ing("chilies", "dried red chili", 2, "piece", "long", "#c23b22"),
+    ing("olive-oil", "olive oil", 1, "tsp", "liquid", OIL),
+    ing("boil-salt", "salt", 1, "tsp", "grain", WHITE, "for the boiling water"),
+    ing("oil", "corn oil", 2, "tbsp", "liquid", OIL),
+    ing("bean-sauce", "ground bean sauce", 1, "tbsp", "liquid", "#c9a35a"),
+    ing("salt", "salt", 0.5, "tsp", "grain", WHITE, "for the stir-fry"),
+    ing("sugar", "sugar", 1, "tsp", "grain", WHITE),
+    ing("bouillon", "chicken bouillon", 0.5, "tsp", "grain", "#e3c56a", "optional"),
+    ing("starch", "cornstarch", 0.5, "tsp", "grain", WHITE),
+    ing("water", "water", 0.5, "tbsp", "liquid", WATER),
+  ],
+  steps: [
+    {
+      text: "Cut the ends off the green beans and cut them in half, or into 1.5\u20132 inch pieces. Cut the roots off the mushrooms and cut them to the same size. Wash and drain both.",
+      technique: "slice",
+      uses: uses("beans", "mushrooms"),
+    },
+    {
+      text: "Cut the pepper into thin strips, slice the garlic thinly and cut the chilies in half.",
+      technique: "slice",
+      uses: uses("pepper", "garlic", "chilies"),
+    },
+    {
+      text: "Bring a pot of water to a boil. Add the olive oil and salt, drop in the green beans, stir and cover.",
+      technique: "boil",
+      heat: "high",
+      cue: "Pot back to a boil",
+      uses: [...uses("olive-oil", "boil-salt"), ...again("beans")],
+    },
+    {
+      text: "Drain the green beans in a colander. You don't need to save the broth.",
+      technique: "drain",
+      uses: again("beans"),
+    },
+    {
+      text: "Mix the cornstarch and water into a small slurry.",
+      technique: "whisk",
+      uses: uses("starch", "water"),
+    },
+    {
+      text: "Heat the wok on high for 2\u20133 minutes, add the corn oil and heat until it shimmers.",
+      technique: "fry",
+      heat: "high",
+      timer: { seconds: 150, mode: "stay", label: "Heat the wok" },
+      cue: "Oil forming ripples, not smoking",
+      uses: uses("oil"),
+    },
+    {
+      text: "Stir the garlic and chilies constantly.",
+      technique: "fry",
+      heat: "high",
+      timer: { seconds: 30, mode: "stay", label: "Garlic and chilies" },
+      uses: again("garlic", "chilies"),
+    },
+    {
+      text: "Add the blanched green beans and cook.",
+      technique: "fry",
+      heat: "high",
+      timer: { seconds: 120, mode: "stay", label: "Green beans" },
+      uses: again("beans"),
+    },
+    {
+      text: "Add the ground bean sauce, sugar, salt and chicken bouillon and stir.",
+      technique: "fry",
+      heat: "high",
+      timer: { seconds: 120, mode: "stay", label: "Season" },
+      uses: uses("bean-sauce", "sugar", "salt", "bouillon"),
+    },
+    {
+      text: "Add the mushrooms and pepper and stir.",
+      technique: "fry",
+      heat: "high",
+      timer: { seconds: 60, mode: "stay", label: "Mushrooms and pepper" },
+      uses: again("mushrooms", "pepper"),
+    },
+    {
+      text: "Re-stir the slurry, add it and keep stirring.",
+      technique: "fry",
+      heat: "high",
+      timer: { seconds: 60, mode: "stay", label: "Slurry" },
+      uses: again("starch", "water"),
+    },
+    {
+      text: "Taste and adjust if needed, then plate the green beans.",
+      technique: "plate",
+      uses: again("beans"),
+    },
+  ],
+};
+
 export const LAU_RECIPES: Recipe[] = [
   EGG_FRIED_RICE,
   BEEF_CHOW_FUN,
@@ -765,4 +870,5 @@ export const LAU_RECIPES: Recipe[] = [
   SEARED_SALMON,
   STIR_FRIED_BROCCOLI,
   CHAR_SIU,
+  STIR_FRIED_GREEN_BEANS,
 ];

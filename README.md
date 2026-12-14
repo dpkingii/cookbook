@@ -62,7 +62,7 @@ npx prisma db seed
 npm run dev
 ```
 
-Open http://localhost:3000. The seed adds eleven public recipes and a demo account; its email and development password are constants at the top of `prisma/seed.ts`.
+Open http://localhost:3000. The seed adds twelve public recipes and a demo account; its email and development password are constants at the top of `prisma/seed.ts`.
 
 `/stage-lab` shows every animated scene at each stage of progress.
 
@@ -104,7 +104,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Motion, Prisma 6, Pos
 
 ## Recipe credits
 
-Eight of the seeded recipes are adapted from [Made With Lau](https://www.madewithlau.com/), with quantities from the originals and steps rewritten for the player. Each one links to its source page. Imported recipes are private to the account that imported them.
+Nine of the seeded recipes are adapted from [Made With Lau](https://www.madewithlau.com/), with quantities from the originals and steps rewritten for the player. Each one links to its source page. Imported recipes are private to the account that imported them.
 
 ## Plan
 
