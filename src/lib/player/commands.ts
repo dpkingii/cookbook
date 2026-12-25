@@ -1,6 +1,6 @@
 import type { Recipe } from "@/lib/recipe/types";
 import type { PlayerEvent } from "./events";
-import { reduce } from "./reducer";
+import { isActive, reduce } from "./reducer";
 import type { PlayerState } from "./reducer";
 
 export type MakeId = () => string;
@@ -72,6 +72,14 @@ export const startStepTimer = (ctx: CommandContext, timerIndex = 0) => {
   ]);
 };
 
+/** Two running timers never share a name: the second is "3 min timer 2". */
+function freeName(state: PlayerState, label: string) {
+  const taken = state.timers.filter(isActive).map((t) => t.label);
+  let name = label;
+  for (let n = 2; taken.includes(name); n++) name = `${label} ${n}`;
+  return name;
+}
+
 export const addTimer = (ctx: CommandContext, seconds: number, label = "Timer") =>
   emit(ctx, [
     {
@@ -80,7 +88,7 @@ export const addTimer = (ctx: CommandContext, seconds: number, label = "Timer") 
       stepIndex: null,
       endsAt: ctx.now + seconds * 1000,
       seconds,
-      label,
+      label: freeName(ctx.state, label),
       mode: "background",
     },
   ]);

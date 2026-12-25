@@ -3,6 +3,7 @@ import { DEMO_RECIPE } from "@/lib/recipe/demo";
 import type { Recipe } from "@/lib/recipe/types";
 import {
   acknowledgeTimer,
+  addTimer,
   back,
   beginCooking,
   cancelTimer,
@@ -287,5 +288,17 @@ describe("pause, resume, finish", () => {
     const events = next(s.ctx());
     const applied = reduce(state, events);
     expect(Object.keys(applied.applied)).toHaveLength(Object.keys(state.applied).length + events.length);
+  });
+});
+
+describe("addTimer", () => {
+  it("numbers the second and later running timer of a name, and uses a number again once it is free", () => {
+    const s = cookingSession();
+    const add = (seconds: number, label: string) => s.run((c) => addTimer(c, seconds, label)).map((e) => "label" in e && e.label);
+    expect([add(180, "3 min timer"), add(180, "3 min timer"), add(300, "5 min timer"), add(180, "3 min timer")].flat()).toEqual([
+      "3 min timer", "3 min timer 2", "5 min timer", "3 min timer 3",
+    ]);
+    s.run((c) => cancelTimer(c, s.state.timers[1].id));
+    expect(add(180, "3 min timer")).toEqual(["3 min timer 2"]);
   });
 });
