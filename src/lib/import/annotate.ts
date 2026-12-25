@@ -14,7 +14,7 @@ function bases(word: string): string[] {
   if (/ves$/.test(word)) out.push(`${cut(3)}f`, `${cut(3)}fe`);
   if (/(?:o|ch|sh|x|ss)es$/.test(word)) out.push(cut(2));
   if (word.length > 2 && /[^s]s$/.test(word)) out.push(cut(1));
-  const stem = /eed$/.test(word) ? undefined : /^(.*[aeiouy].*?)(?:ing|ed)$/.exec(word)?.[1];
+  const stem = /^[^aeiouy]*eed$/.test(word) ? undefined : /^(.*[aeiouy].*?)(?:ing|ed)$/.exec(word)?.[1];
   if (stem && stem.length > 1) {
     // One short syllable would have doubled its last letter ("chopped"), so otherwise it lost an e ("iced").
     if (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(stem)) out.push(`${stem}e`);

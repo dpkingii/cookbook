@@ -19,12 +19,13 @@ describe("acceptTitle", () => {
     ["shred", "shredded"], ["shredded", "shred"], ["use", "using"], ["using", "use"], ["ice", "iced"], ["iced", "ice"],
     ["leaf", "leaves"], ["leaves", "leaf"], ["half", "halves"], ["halves", "half"], ["knife", "knives"],
     ["chop", "chopping"], ["bake", "baking"], ["mix", "mixed"], ["add", "added"], ["slice", "slices"], ["peach", "peaches"],
+    ["saute", "sauteed"], ["sauté", "sautéed"], ["saute", "sautéed"], ["sauté", "sauteed"], ["puree", "pureed"], ["purée", "puréed"],
   ])("matches %s to %s", (title, word) => {
     expect(acceptTitle(title, word)).toBe(title);
   });
 
   it.each([
-    ["shred", "red"], ["us", "using"], ["ice", "rice"], ["leaf", "lean"], ["half", "hall"], ["see", "seed"],
+    ["shred", "red"], ["us", "using"], ["ice", "rice"], ["leaf", "lean"], ["half", "hall"], ["see", "seed"], ["se", "seed"], ["fee", "feed"], ["fe", "feed"],
     ["tap", "taped"], ["plan", "planes"], ["hop", "hoping"], ["br", "bring"],
   ])("does not match %s to %s", (title, word) => {
     expect(acceptTitle(title, word)).toBeUndefined();
