@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Recap } from "@/lib/stats/recap";
-import { figure, listRow, textLink } from "@/components/ui/styles";
+import { figure, listRow, inlineLink } from "@/components/ui/styles";
 import { Footer } from "./Footer";
 import { NextOrDone } from "./NextOrDone";
 import { formatMinutes, ordinal } from "./format";
@@ -71,7 +71,7 @@ function Photo({ photo, title }: { photo: LoggedPhoto; title: string }) {
         {photo.status === "failed" && (
           <>
             Photo not saved yet.{" "}
-            <button type="button" onClick={photo.onRetry} className={textLink}>
+            <button type="button" onClick={photo.onRetry} className={inlineLink}>
               Try again
             </button>
           </>
@@ -141,7 +141,7 @@ export function FinishLogged({
         {guest && (
           <p className="mt-6 border-t border-[var(--rule)] pt-3 text-base text-[var(--mute)]">
             You are cooking as a guest.{" "}
-            <Link href="/signup" className={textLink}>
+            <Link href="/signup" className={inlineLink}>
               Sign up
             </Link>{" "}
             to keep your history and skills.

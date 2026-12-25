@@ -3,7 +3,7 @@ import { AppShell } from "@/components/site/AppShell";
 import { BackLink } from "@/components/site/BackLink";
 import { Pager } from "@/components/site/Pager";
 import { RecipeList } from "@/components/site/RecipeList";
-import { buttonGhost, buttonPrimary, textLink } from "@/components/ui/styles";
+import { buttonGhost, buttonPrimary, inlineLink } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { listFavouriteRows, listRecipePage } from "@/lib/db/browse";
 
@@ -13,7 +13,7 @@ function Empty({ href, action, children }: { href: string; action: string; child
   return (
     <p className="border-t border-[var(--rule)] pt-4 text-base text-[var(--mute)]">
       {children}{" "}
-      <Link href={href} className={textLink}>
+      <Link href={href} className={inlineLink}>
         {action}
       </Link>
     </p>

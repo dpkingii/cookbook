@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { buttonPrimary, display, input, textLink } from "@/components/ui/styles";
+import { buttonPrimary, display, input, inlineLink } from "@/components/ui/styles";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 
@@ -133,7 +133,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
       <p className="mt-8 text-base text-[var(--mute)]">
         {copy.switchText}{" "}
-        <Link href={copy.switchHref} className={textLink}>
+        <Link href={copy.switchHref} className={inlineLink}>
           {copy.switchLabel}
         </Link>
       </p>

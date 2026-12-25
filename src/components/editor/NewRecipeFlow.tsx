@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { textLink } from "@/components/ui/styles";
+import { inlineLink } from "@/components/ui/styles";
 import type { RecipeDraft } from "@/lib/import";
 import type { EditableRecipe } from "@/lib/recipes/form";
 import { ImportPanel } from "./ImportPanel";
@@ -22,11 +22,11 @@ export function NewRecipeFlow({ canSave, fromLink }: { canSave: boolean; fromLin
       {!canSave && (
         <p className="mb-6 max-w-xl border-l-2 border-[var(--rule)] pl-3 text-base text-[var(--mute)]">
           You can try this without an account. To keep the recipe you will need to{" "}
-          <a href="/login" target="_blank" className={textLink}>
+          <a href="/login" target="_blank" className={inlineLink}>
             log in
           </a>{" "}
           or{" "}
-          <a href="/signup" target="_blank" className={textLink}>
+          <a href="/signup" target="_blank" className={inlineLink}>
             sign up
           </a>
           .

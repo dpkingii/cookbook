@@ -10,6 +10,9 @@ export const buttonGhost = `inline-flex min-h-[52px] items-center justify-center
 
 export const textLink = `font-semibold text-[var(--live)] underline-offset-4 hover:underline ${focus}`;
 
+/** A link inside a sentence, underlined so it does not depend on colour to be seen. */
+export const inlineLink = `${textLink} underline`;
+
 export const input = `w-full rounded-[12px] border border-transparent bg-[var(--tile)] px-3 py-3 text-base text-[var(--ink)] placeholder:text-[var(--mute)] ${focus}`;
 
 /** Recipe names, step text, page titles. */

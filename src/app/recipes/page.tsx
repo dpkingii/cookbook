@@ -6,7 +6,7 @@ import { Pager } from "@/components/site/Pager";
 import { RecipeList } from "@/components/site/RecipeList";
 import { SearchField } from "@/components/site/SearchField";
 import { plural } from "@/components/stats/format";
-import { display, textLink } from "@/components/ui/styles";
+import { display, inlineLink } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { countRecipes, listCuisineNames, listRecipePage } from "@/lib/db/browse";
 
@@ -64,7 +64,7 @@ export default async function RecipesPage({ searchParams }: PageProps<"/recipes"
         ) : (
           <p className="text-base text-[var(--mute)]">
             {q && "Search looks at recipe names and ingredients, so try an ingredient such as garlic or tofu. "}
-            <Link href="/recipes" className={textLink}>
+            <Link href="/recipes" className={inlineLink}>
               See all recipes
             </Link>
           </p>
