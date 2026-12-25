@@ -5,6 +5,11 @@ const PLATE = Buffer.from(
   "base64",
 );
 
+// Every guest signs in, and one address may only do that a few times in ten seconds, so each test comes from its own.
+test.beforeEach(({ context }) =>
+  context.setExtraHTTPHeaders({ "x-forwarded-for": `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 256)).join(".")}` }),
+);
+
 async function startPomodoro(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
@@ -105,7 +110,7 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2);
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No photo of this one yet.")).toBeVisible();
-});
+  await page.getByLabel("Photo of your dish").setInputFiles({ name: "plate.png", mimeType: "image/png", buffer: PLATE });
 
 test("several timers run at once, survive a reload, and a finished one waits for Got it", async ({ page }) => {
   await page.clock.install();

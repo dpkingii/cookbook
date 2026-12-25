@@ -15,8 +15,10 @@ const PROBLEMS = {
 };
 
 /** The photo of one cook on its history page, with a way to add, replace or remove it. */
-export function DishPhoto({ sessionId, version, title }: { sessionId: string; version: number | null; title: string }) {
+export function DishPhoto({ sessionId, version: initial, title }: { sessionId: string; version: number | null; title: string }) {
   const router = useRouter();
+  // Taken from the server's answer, because React in Next 16.1 sometimes never renders a finished refresh.
+  const [version, setVersion] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
 
@@ -25,7 +27,9 @@ export function DishPhoto({ sessionId, version, title }: { sessionId: string; ve
     const saved = await uploadPhoto(sessionId, photo);
     setBusy(false);
     setProblem(saved === null ? "unsaved" : null);
-    if (saved !== null) router.refresh();
+    if (saved === null) return;
+    setVersion(saved);
+    router.refresh();
   };
 
   const remove = async () => {
@@ -33,7 +37,9 @@ export function DishPhoto({ sessionId, version, title }: { sessionId: string; ve
     const response = await fetch(`/api/sessions/${sessionId}/photo`, { method: "DELETE" }).catch(() => null);
     setBusy(false);
     setProblem(response?.ok ? null : "unsaved");
-    if (response?.ok) router.refresh();
+    if (!response?.ok) return;
+    setVersion(null);
+    router.refresh();
   };
 
   return (
