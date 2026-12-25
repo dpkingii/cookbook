@@ -1,7 +1,9 @@
 "use client";
 
 import { timerName, type Timer } from "@/lib/player";
+import type { Recipe } from "@/lib/recipe/types";
 import { focusRingInside } from "./focus";
+import { RunningCard, timerColumns } from "./RunningTimer";
 import { useDismissal } from "./useDismissal";
 import { useTapGuard, type TapGuard } from "./useTapGuard";
 
@@ -34,13 +36,40 @@ export function FinishedList({ timers, meant, onDismiss }: { timers: readonly Ti
   );
 }
 
-/** Timers that finish once the cook has moved on to the photo and rating, kept in sight above them. */
-export function FinishedTimers({ timers, onAcknowledge }: { timers: readonly Timer[]; onAcknowledge: (timerId: string) => void }) {
+/** The timers still going once the cook has moved on to the photo and rating, kept in sight above them. */
+export function TimersWhileFinishing({
+  recipe,
+  timers,
+  now,
+  onAcknowledge,
+  onCancel,
+}: {
+  recipe: Recipe;
+  timers: readonly Timer[];
+  now: number;
+  onAcknowledge: (timerId: string) => void;
+  onCancel: (timerId: string) => void;
+}) {
   const { root, dismiss } = useDismissal(timers.length, "h1");
   const meant = useTapGuard();
+  const ringing = timers.filter((t) => t.status === "ringing");
+  const running = timers.filter((t) => t.status === "running");
   return (
-    <div ref={root} className={`sticky top-0 z-20 mx-auto w-full max-w-xl bg-white px-5 ${timers.length > 0 ? "py-2" : ""}`}>
-      <FinishedList timers={timers} meant={meant} onDismiss={(id) => dismiss(() => onAcknowledge(id))} />
+    <div ref={root} className={`sticky top-0 z-20 mx-auto flex w-full max-w-xl flex-col gap-2 bg-white px-5 ${timers.length > 0 ? "py-2" : ""}`}>
+      <FinishedList timers={ringing} meant={meant} onDismiss={(id) => dismiss(() => onAcknowledge(id))} />
+      {running.length > 0 && (
+        <ul
+          data-noscroll
+          aria-label="Running timers"
+          className={`grid grid-flow-col gap-2 overflow-x-auto rounded-[14px] [scrollbar-width:none] ${timerColumns(running.length)}`}
+        >
+          {running.map((t) => (
+            <li key={t.id}>
+              <RunningCard recipe={recipe} timer={t} now={now} crowded={running.length > 2} meant={meant} onCancel={() => dismiss(() => onCancel(t.id))} />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

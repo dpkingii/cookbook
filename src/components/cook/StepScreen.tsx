@@ -75,7 +75,7 @@ export function StepScreen({
           </div>
 
           <div ref={words} className="relative lg:min-h-0 lg:overflow-y-auto lg:pb-8">
-            <h1 className="mt-5 text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em] text-balance lg:mt-2 lg:text-[2.5rem]">{titleOf(step)}</h1>
+            <h1 tabIndex={-1} className="mt-5 text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em] text-balance outline-none lg:mt-2 lg:text-[2.5rem]">{titleOf(step)}</h1>
             <p className="mt-2 text-lg leading-[1.4] lg:mt-4 lg:text-2xl lg:leading-[1.4]">{step.text}</p>
             <StepIngredients recipe={recipe} uses={step.uses} />
             {step.cue && (

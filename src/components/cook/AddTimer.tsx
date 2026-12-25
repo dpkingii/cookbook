@@ -10,7 +10,7 @@ const MINUTES = [1, 3, 5, 10, 15, 20];
 
 const PLACE = {
   alone: { button: "min-h-12 w-full", words: "" },
-  beside: { button: "min-h-17 w-14", words: "hidden" },
+  beside: { button: "min-h-17 w-14 @max-[16rem]:min-h-11 @max-[16rem]:w-full", words: "hidden @max-[16rem]:inline" },
   below: { button: "min-h-11 w-full lg:min-h-17 lg:w-14", words: "lg:hidden" },
 };
 

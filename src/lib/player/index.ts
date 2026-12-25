@@ -41,6 +41,7 @@ export {
 
 export type { SessionSummary, StepTimerRow } from "./selectors";
 export {
+  activeTimers,
   elapsedMs,
   hasUnfinishedStayTimer,
   otherTimers,

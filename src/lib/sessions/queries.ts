@@ -5,8 +5,7 @@ import { normalizeRecipe } from "@/lib/recipe/legacy";
 import type { Recipe } from "@/lib/recipe/types";
 import type { FinishedSession } from "@/lib/stats";
 import { fromRow } from "./rows";
-
-export const RESUME_WINDOW_MS = 12 * 60 * 60_000;
+import { RESUME_WINDOW_MS } from "./window";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

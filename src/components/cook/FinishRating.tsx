@@ -1,23 +1,24 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { buttonGhost, buttonPrimary, input, pageTitle } from "@/components/ui/styles";
 import { focusRing } from "./focus";
 import { Footer } from "./Footer";
 import { RATINGS } from "./ratings";
+import type { FinishDraft } from "./useFinishDraft";
 
 export function FinishRating({
+  draft: { rating, setRating, note, setNote },
   onSave,
   onSkip,
   onBack,
 }: {
+  draft: FinishDraft;
   onSave: (result: { rating?: number; note?: string }) => void;
   onSkip: () => void;
   onBack: () => void;
 }) {
-  const [rating, setRating] = useState(0);
-  const [note, setNote] = useState("");
   const radios = useRef<(HTMLButtonElement | null)[]>([]);
 
   const move = (to: number) => {

@@ -42,10 +42,15 @@ export function stepTimerRows(state: PlayerState, recipe: Recipe): StepTimerRow[
   return rows;
 }
 
-export function otherTimers(state: PlayerState): Timer[] {
+/** Running and finished timers, the finished ones first and then the soonest. */
+export function activeTimers(state: PlayerState): Timer[] {
   return state.timers
-    .filter((t) => isActive(t) && t.stepIndex !== state.currentStep)
+    .filter(isActive)
     .sort((a, b) => Number(b.status === "ringing") - Number(a.status === "ringing") || a.endsAt - b.endsAt);
+}
+
+export function otherTimers(state: PlayerState): Timer[] {
+  return activeTimers(state).filter((t) => t.stepIndex !== state.currentStep);
 }
 
 export function ringingTimers(state: PlayerState): Timer[] {

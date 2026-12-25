@@ -13,6 +13,7 @@ import {
 } from "@/lib/player";
 import { ensureViewer } from "@/lib/auth/client";
 import { chime } from "@/lib/kitchen/chime";
+import { RESUME_WINDOW_MS } from "@/lib/sessions/window";
 import { createOutbox, type Outbox } from "./outbox";
 
 export type Run = (command: (ctx: CommandContext) => PlayerEvent[]) => void;
@@ -26,24 +27,34 @@ const RECAP_WINDOW_MS = 15 * 60_000;
 const finishedLongAgo = (recipe: Recipe, events: PlayerEvent[], now: number) =>
   reduce(initialState(recipe), events).phase === "finished" && now - (events.at(-1)?.at ?? 0) > RECAP_WINDOW_MS;
 
+/** Counted from the last thing that happened or is due to, so a reload during an overnight wait keeps its timer. */
+function abandoned(recipe: Recipe, events: PlayerEvent[], now: number) {
+  const { phase, timers } = reduce(initialState(recipe), events);
+  const running = timers.filter((t) => t.status === "running").map((t) => t.endsAt);
+  return phase !== "finished" && now - Math.max(events.at(-1)?.at ?? 0, ...running) > RESUME_WINDOW_MS;
+}
+
 interface Session {
   player: PlayerState;
+  scale: string;
   now: number;
   ready: boolean;
 }
 
-type Action = { events: PlayerEvent[]; now: number; reset?: Recipe };
+type Action = { events: PlayerEvent[]; now: number; reset?: { recipe: Recipe; scale: string } };
 
 function sessionReducer(session: Session, action: Action): Session {
-  const base = action.reset ? initialState(action.reset) : session.player;
-  return { player: reduce(base, action.events), now: action.now, ready: true };
+  const base = action.reset ? initialState(action.reset.recipe) : session.player;
+  return { player: reduce(base, action.events), scale: action.reset?.scale ?? session.scale, now: action.now, ready: true };
 }
 
-const blank = (recipe: Recipe): Session => ({ player: initialState(recipe), now: 0, ready: false });
+const blank = (recipe: Recipe): Session => ({ player: initialState(recipe), scale: "", now: 0, ready: false });
 
 interface Journal {
   id: string;
   events: PlayerEvent[];
+  /** The servings chosen when the cook started, as `scaleOf` reads them. Absent on cooks from before it was kept or from another device. */
+  scale?: string;
 }
 
 const storage = {
@@ -107,14 +118,16 @@ function sync() {
     });
 }
 
-export function useSession(recipe: Recipe) {
+/** `scale` is the choice in the address. It counts for a new cook; one that is picked up again keeps its own. */
+export function useSession(recipe: Recipe, scale: string) {
   const [session, dispatch] = useReducer(sessionReducer, recipe, blank);
   const { ready } = session;
   const journal = useRef<Journal>({ id: "", events: [] });
   const stateRef = useRef(session.player);
 
   const adopt = useCallback(
-    (next: Journal, queue: boolean) => {
+    (saved: Journal, queue: boolean) => {
+      const next = { ...saved, scale: saved.scale ?? scale };
       journal.current = next;
       stateRef.current = reduce(initialState(recipe), next.events);
       storage.setItem(storageKey(recipe), JSON.stringify(next));
@@ -122,16 +135,16 @@ export function useSession(recipe: Recipe) {
         getOutbox().push(next.id, recipe.id, 0, next.events);
         sync();
       }
-      dispatch({ events: next.events, now: Date.now(), reset: recipe });
+      dispatch({ events: next.events, now: Date.now(), reset: { recipe, scale: next.scale } });
     },
-    [recipe],
+    [recipe, scale],
   );
 
   const record = useCallback(
     (events: PlayerEvent[], now: number) => {
       if (events.length > 0) {
         const { id, events: logged } = journal.current;
-        journal.current = { id, events: [...logged, ...events] };
+        journal.current = { ...journal.current, events: [...logged, ...events] };
         storage.setItem(storageKey(recipe), JSON.stringify(journal.current));
         stateRef.current = reduce(stateRef.current, events);
         getOutbox().push(id, recipe.id, logged.length, events);
@@ -150,7 +163,8 @@ export function useSession(recipe: Recipe) {
 
   useEffect(() => {
     const saved = loadJournal(recipe);
-    if (saved && finishedLongAgo(recipe, saved.journal.events, Date.now())) {
+    const now = Date.now();
+    if (saved && (finishedLongAgo(recipe, saved.journal.events, now) || abandoned(recipe, saved.journal.events, now))) {
       if (saved.unsynced) adopt(saved.journal, true);
       startFresh();
       return;
@@ -217,5 +231,5 @@ export function useSession(recipe: Recipe) {
 
   const sessionId = useCallback(() => journal.current.id, []);
 
-  return { state: session.player, now: session.now, ready, run, flush, sessionId };
+  return { state: session.player, scale: session.scale, now: session.now, ready, run, flush, sessionId };
 }

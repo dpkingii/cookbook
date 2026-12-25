@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const PLATE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGN4FmUDRAwQCgAsRgXx6yQjjQAAAABJRU5ErkJggg==",
@@ -92,6 +92,10 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await page.getByRole("radio", { name: /Really good/ }).click();
   await page.getByLabel("One note for next time").fill("More basil.");
   await page.getByRole("button", { name: "Save this cook" }).click();
+  await expect(page.getByRole("dialog", { name: /^Water to a boil still has/ })).toBeVisible();
+  // Any sooner would pass for the second half of a double tap.
+  await page.waitForTimeout(700);
+  await page.getByRole("button", { name: "Finish anyway" }).click();
   await expect(page.getByText("Session logged")).toBeVisible();
   await expect(page.getByText("Photo saved")).toBeVisible();
   await expect(page.getByText(/reads as a walkthrough/)).toBeVisible();
@@ -608,4 +612,318 @@ test("dish pictures are drawn as they come into view, without moving the page", 
   await expect(pictures.last().locator("svg").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
   expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
+});
+
+const finishQuestion = (page: Page) => page.getByRole("dialog", { name: /20 min timer still has \d+:\d\d left\./ });
+const leaveQuestion = (page: Page) => page.getByRole("dialog", { name: "Timers only ring while this screen is open." });
+const close = (page: Page) => page.getByRole("link", { name: "Close, back to the recipe" });
+
+test("after a reload, any tap brings the chime and the vibration back", async ({ page }) => {
+  await page.addInitScript(() => {
+    const heard = { sounds: 0, buzzes: 0 };
+    Object.assign(window, { heard });
+    const play = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (when) {
+      heard.sounds++;
+      play.call(this, when);
+    };
+    navigator.vibrate = () => Boolean(++heard.buzzes);
+  });
+  await page.clock.install();
+  await startPomodoro(page);
+  await addTimer(page, "1 min");
+  await page.reload();
+  await page.getByRole("heading", { level: 1 }).click();
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole("button", { name: /^1 min timer Time's up/ })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { heard: object }).heard)).toEqual({ sounds: 3, buzzes: 1 });
+});
+
+test.describe("finishing with a timer running", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install();
+    await startPomodoro(page);
+    await addTimer(page, "20 min");
+    await page.getByRole("button", { name: /^Step 10:/ }).click();
+    await page.getByRole("button", { name: "Done cooking" }).click();
+    await expect(page.getByRole("heading", { name: "Take a photo of your plate." })).toBeVisible();
+    await expect(page.getByRole("timer", { name: "20 min timer time left" })).toBeInViewport({ ratio: 1 });
+    await page.getByLabel("Photo of your dish").setInputFiles({ name: "plate.png", mimeType: "image/png", buffer: PLATE });
+    await page.getByRole("button", { name: "Use this photo" }).click();
+    await expect(page.getByRole("timer", { name: "20 min timer time left" })).toBeInViewport({ ratio: 1 });
+    await page.getByRole("radio", { name: /Really good/ }).click();
+    await page.getByLabel("One note for next time").fill("More basil.");
+  });
+
+  test("Keep cooking goes back to the step, with the timer, photo, rating and note intact", async ({ page }) => {
+    await page.getByRole("button", { name: "Save this cook" }).click();
+    await expect(finishQuestion(page)).toBeVisible();
+    const keep = page.getByRole("button", { name: "Keep cooking" });
+    await expect(keep).toBeFocused();
+    await page.clock.runFor(1000);
+    await keep.click();
+    await expect(finishQuestion(page)).toBeHidden();
+    await expect(page.getByText("Step 10 of 10")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(page.getByRole("timer", { name: "20 min timer time left" })).toBeVisible();
+
+    await page.clock.runFor(1000);
+    await page.getByRole("button", { name: "Done cooking" }).click();
+    await expect(page.getByRole("img", { name: "Your Garlic & Basil Pomodoro" })).toBeVisible();
+    await page.getByRole("button", { name: "Use this photo" }).click();
+    await expect(page.getByRole("radio", { name: /Really good/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByLabel("One note for next time")).toHaveValue("More basil.");
+  });
+
+  for (const button of ["Save this cook", "Skip"]) {
+    test(`${button} asks, and Finish anyway saves`, async ({ page }) => {
+      await page.getByRole("button", { name: button }).click();
+      await expect(finishQuestion(page)).toBeVisible();
+      await page.clock.runFor(1000);
+      await page.getByRole("button", { name: "Finish anyway" }).click();
+      await expect(page.getByText("Session logged")).toBeVisible();
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(page.getByRole("timer")).toHaveCount(0);
+      await expect(page.getByRole("heading", { level: 1, name: "Garlic & Basil Pomodoro" })).toBeFocused();
+      await expect.poll(() => page.evaluate(() => localStorage.getItem("cookbook:outbox"))).toBe("[]");
+      await page.goto("/history");
+      await expect(page.getByText("More basil.")).toHaveCount(button === "Skip" ? 0 : 1);
+    });
+  }
+
+  test("a timer that ends while the question is open rings there, and the question stops saying it runs", async ({ page }) => {
+    await page.getByRole("button", { name: "Save this cook" }).click();
+    await expect(finishQuestion(page)).toBeVisible();
+    await page.clock.fastForward(20 * 60_000);
+    const question = page.getByRole("dialog", { name: "Time's up: 20 min timer." });
+    await expect(question).toBeVisible();
+    await expect(question.getByRole("log", { name: "Finished timers" })).toHaveText("Time's up: 20 min timer");
+    await expect(question).not.toContainText("left");
+    await question.getByRole("button", { name: "Keep cooking" }).click();
+    await expect(page.getByRole("button", { name: /^20 min timer Time's up/ })).toBeVisible();
+  });
+
+  test("a double tap on Save only opens the question", async ({ page }) => {
+    await page.getByRole("button", { name: "Save this cook" }).press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(finishQuestion(page)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How did it turn out?" })).toBeVisible();
+  });
+});
+
+test.describe("closing with a timer running", () => {
+  test("a guest is asked, and can keep cooking or leave", async ({ page }) => {
+    await page.clock.install();
+    await startPomodoro(page);
+    await addTimer(page, "20 min");
+    await close(page).click();
+    await expect(leaveQuestion(page)).toContainText(/20 min timer, \d+:\d\d left/);
+    await expect(page.getByRole("button", { name: "Keep cooking" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(leaveQuestion(page)).toBeHidden();
+    await expect(close(page)).toBeFocused();
+    await expect(page.getByText("Step 1 of 10")).toBeVisible();
+
+    await page.clock.runFor(1000);
+    await close(page).click();
+    await page.clock.fastForward(20 * 60_000);
+    await expect(leaveQuestion(page)).toContainText("20 min timer, time's up");
+    await expect(leaveQuestion(page).getByRole("log", { name: "Finished timers" })).toHaveText("Time's up: 20 min timer");
+    await page.getByRole("button", { name: "Leave anyway" }).click();
+    await expect(page).toHaveURL(/\/recipes\/[^/?]+$/);
+  });
+
+  test("a member is asked about a recipe's own timer, but not while paused or once it has rung", async ({ page }) => {
+    await page.clock.install();
+    await startOwnRecipe(page, { text: "Stir the spaghetti.", timers: [["Soak", 9]] });
+    await page.getByRole("button", { name: "Start Soak" }).click();
+    await close(page).click();
+    await expect(leaveQuestion(page)).toBeVisible();
+    await page.clock.runFor(1000);
+    await page.getByRole("button", { name: "Leave anyway" }).click();
+    await page.getByRole("link", { name: "Resume cooking" }).click();
+    await page.getByRole("button", { name: "Pause" }).click();
+    await close(page).click();
+    await page.getByRole("link", { name: "Resume cooking" }).click();
+    await page.getByRole("button", { name: "Resume" }).click();
+    await page.clock.fastForward(9 * 60_000);
+    await expect(page.getByRole("button", { name: "Got it: Soak" })).toBeVisible();
+    await close(page).click();
+    await expect(page.getByRole("link", { name: "Resume cooking" })).toBeVisible();
+  });
+
+  test("a double tap on Keep cooking does not reach the step underneath", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 560 });
+    await startPomodoro(page);
+    await addTimer(page, "20 min");
+    await close(page).click();
+    await expect(leaveQuestion(page)).toBeVisible();
+    await page.waitForTimeout(700);
+    const { x, y, width, height } = (await page.getByRole("button", { name: "Keep cooking" }).boundingBox())!;
+    await page.evaluate(() => {
+      Object.assign(window, { reached: 0 });
+      document.querySelector("section")!.parentElement!.addEventListener("click", () => ((window as unknown as { reached: number }).reached += 1));
+    });
+    await page.mouse.dblclick(x + width / 2, y + height / 2);
+    await expect(leaveQuestion(page)).toBeHidden();
+    await expect(page.getByText("Step 1 of 10")).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveCount(1);
+    expect(await page.evaluate(() => (window as unknown as { reached: number }).reached)).toBe(0);
+  });
+});
+
+test("the chosen servings come back when a cook is resumed from Home or History", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
+  const base = await page.getByText(/^\d+ servings$/).innerText();
+  await page.getByRole("link", { name: "More servings" }).click();
+  await expect(page.getByText(base, { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "More servings" }).click();
+  await expect(page).toHaveURL(new RegExp(`serves=${parseInt(base) + 2}$`));
+  await page.getByRole("link", { name: "Start cooking" }).click();
+  const spaghetti = page.getByRole("button", { name: /spaghetti/i });
+  await expect(spaghetti).toBeVisible();
+  const scaled = (await spaghetti.textContent())!;
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("cookbook:outbox"))).toBe("[]");
+
+  await page.goto("/");
+  await page.getByRole("region", { name: "Pick up where you left off" }).getByRole("link").click();
+  await expect(spaghetti).toHaveText(scaled);
+
+  await page.goto("/history");
+  await page.getByRole("link", { name: "Back to cooking" }).click();
+  await expect(spaghetti).toHaveText(scaled);
+
+  await close(page).click();
+  await expect(page).toHaveURL(new RegExp(`serves=${parseInt(base) + 2}$`));
+});
+
+test("a cook left unfinished 14 days ago does not come back", async ({ page }) => {
+  const now = Date.now();
+  await page.clock.install({ time: now - 14 * 86_400_000 });
+  await startPomodoro(page);
+  await addTimer(page, "20 min");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("cookbook:outbox"))).toBe("[]");
+  const url = page.url();
+  await page.clock.setSystemTime(now);
+  await page.goto(url);
+  const fresh = page.getByRole("heading", { name: "Get everything out first." });
+  await expect(fresh).toBeVisible();
+  await expect(timesUp(page)).toHaveCount(0);
+
+  // One saved before the server existed is uploaded first, so History still has it.
+  await page.evaluate((old) => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith("cookbook:session:"))!;
+    const at = (n: number) => ({ id: crypto.randomUUID(), at: old + n });
+    localStorage.setItem(key, JSON.stringify([{ type: "session_started", ...at(0) }, { type: "cooking_started", ...at(1) }]));
+  }, now - 14 * 86_400_000);
+  await page.goto(url);
+  await expect(fresh).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("cookbook:outbox"))).toBe("[]");
+  await page.goto("/history");
+  await expect(page.getByRole("link", { name: "See what you did" })).toHaveCount(2);
+});
+
+test("a cook waiting on an overnight timer is still there after 13 hours", async ({ page }) => {
+  await page.clock.install();
+  await startOwnRecipe(page, { text: "Soak the spaghetti.", timers: [["Soak", 1440]] });
+  await page.getByRole("button", { name: "Start Soak" }).click();
+  await page.clock.fastForward(13 * 3_600_000);
+  await page.reload();
+  await expect(page.getByRole("timer", { name: "Soak time left" })).toHaveText(/^10:5\d:\d\d$/);
+});
+
+test("the editor refuses a timer over 24 hours", async ({ page }) => {
+  await page.goto("/recipes/new");
+  await page.getByRole("button", { name: "Start from scratch" }).click();
+  const editor = page.getByRole("form", { name: "New recipe" });
+  await editor.getByLabel("Title", { exact: true }).fill("Cured egg yolks");
+  await editor.getByLabel("What to do").fill("Cure the yolks.");
+  await editor.getByRole("button", { name: "Add a timer to step 1" }).click();
+  await editor.getByLabel("Minutes, timer 1").fill("1441");
+  await editor.getByRole("button", { name: "Save recipe" }).click();
+  await expect(editor.getByText("Step 1: a timer can run for 24 hours at most").first()).toBeVisible();
+  await expect(editor.getByLabel("Minutes, timer 1")).toBeFocused();
+});
+
+test.describe("large text on a small phone", () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  /** What of the text is cut off by the screen or a box around it, or lies under something else. */
+  const hidden = (time: Locator) =>
+    time.evaluate((el) => {
+      el.scrollIntoView({ block: "center" });
+      const seen: DOMRect[] = [];
+      const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (words.nextNode()) {
+        if (words.currentNode.parentElement!.closest(".sr-only")) continue;
+        const range = document.createRange();
+        range.selectNode(words.currentNode);
+        seen.push(range.getBoundingClientRect());
+      }
+      const text = { left: Math.min(...seen.map((r) => r.left)), right: Math.max(...seen.map((r) => r.right)), top: seen[0].top, bottom: seen[0].bottom };
+      const problems: string[] = [];
+      const inside = (box: { left: number; right: number }, name: string) => {
+        if (text.left < box.left - 0.5 || text.right > box.right + 0.5) problems.push(`cut off by ${name}`);
+      };
+      inside({ left: 0, right: innerWidth }, "the screen");
+      for (let box = el.parentElement; box; box = box.parentElement) {
+        if (getComputedStyle(box).overflowX !== "visible") inside(box.getBoundingClientRect(), box.className);
+      }
+      for (let x = text.left + 1; x < text.right; x += 4) {
+        const top = document.elementFromPoint(x, (text.top + text.bottom) / 2);
+        // Only the cross of a Cancel button is drawn; the clear space that makes it easy to hit may reach over the time.
+        const cross = top?.closest("button")?.querySelector("svg")?.getBoundingClientRect();
+        if (cross && (x < cross.left || x > cross.right)) continue;
+        if (top !== el && !el.contains(top)) problems.push(`under ${top?.getAttribute("aria-label") ?? top?.textContent} at ${Math.round(x)}`);
+      }
+      return problems;
+    });
+
+  for (const size of [100, 150, 200]) {
+    test(`every running time can be read in full at ${size}%`, async ({ page }) => {
+      await startOwnRecipe(page, { text: "Stir the spaghetti.", timers: [["Soak the spaghetti overnight", 1439], ["Rest", 20]] });
+      await page.addStyleTag({ content: `html { font-size: ${size}% }` });
+      const check = async (count: number) => {
+        await expect(page.getByRole("timer")).toHaveCount(count);
+        for (const time of await page.getByRole("timer").all()) expect(await hidden(time), await time.innerText()).toEqual([]);
+      };
+      await page.getByRole("button", { name: "Start Rest" }).click();
+      await check(1);
+      await page.getByRole("button", { name: "Start Soak the spaghetti overnight" }).click();
+      await check(2);
+      await page.getByRole("button", { name: /^(Next step|Skip ahead anyway)/ }).click();
+      await expect(page.getByText("Step 2 of 2")).toBeVisible();
+      await expect(page.getByRole("timer")).toHaveCount(2);
+      for (const time of await page.getByRole("timer").all()) {
+        await time.evaluate((el) => el.closest("li")!.scrollIntoView({ inline: "end" }));
+        expect(await hidden(time), await time.innerText()).toEqual([]);
+      }
+    });
+
+    test(`the header clock stays clear of the buttons at ${size}%`, async ({ page }) => {
+      await page.clock.install();
+      await startPomodoro(page);
+      await page.addStyleTag({ content: `html { font-size: ${size}% }` });
+      const clock = page.getByRole("banner").getByText("Cooking for").locator("..");
+      await expect(clock).toContainText("0:0");
+      expect(await hidden(clock)).toEqual([]);
+      await page.clock.fastForward(3_725_000);
+      await expect(clock).toContainText("1:02:");
+      expect(await hidden(clock)).toEqual([]);
+    });
+  }
+});
+
+test("a recipe's running timer can be cancelled from another step", async ({ page }) => {
+  await startPomodoro(page);
+  await page.getByRole("button", { name: "Start Water to a boil" }).click();
+  await page.getByRole("button", { name: /^Next step/ }).click();
+  const others = page.getByRole("list", { name: "Other timers" });
+  await expect(others.getByRole("timer")).toHaveCount(1);
+  await others.getByRole("button", { name: "Cancel Water to a boil" }).dblclick();
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Add a timer" })).toBeFocused();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.getByText("Step 2 of 10")).toBeVisible();
 });
