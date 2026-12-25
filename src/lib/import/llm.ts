@@ -99,13 +99,14 @@ async function requestGemini(prompt: string, title: string, model: "gemini" | "g
 async function requestClaude(prompt: string, title: string, model: "haiku" | "sonnet"): Promise<LlmSteps> {
   const response = await new Anthropic().beta.messages.parse({
     model: LLM_MODELS[model],
-    max_tokens: 16000,
+    // Haiku's thinking counts too, and a long recipe can spend 13,000 on it before writing any steps.
+    max_tokens: 32000,
     // Haiku has no server-side fallback model.
     ...(model === "sonnet" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
     output_config: { effort: "low", format: betaZodOutputFormat(StepsSchema) },
     system: LLM_SYSTEM,
     messages: [{ role: "user", content: prompt }],
-  });
+  }, { timeout: 120_000 }); // Without a limit of its own, the SDK refuses this many tokens in one plain request.
   if (response.stop_reason === "refusal") throw new Error(`Claude declined to structure "${title}"`);
   if (!response.parsed_output) throw new Error(`Claude's answer for "${title}" did not match the schema (${response.stop_reason})`);
   return response.parsed_output;
