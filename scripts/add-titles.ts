@@ -1,11 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { config } from "dotenv";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { applyAnnotations } from "../src/lib/import/annotate";
-import { LLM_MODELS, TIMER_RULE, TimerSchema, TITLE_RULE } from "../src/lib/import/llm";
-import type { StoredRecipe } from "../src/lib/db/mapping";
+import { requestClaude, TIMER_RULE, TimerSchema, TITLE_RULE } from "../src/lib/import/llm";
 
 config({ path: [".env.local", ".env"], quiet: true });
 
@@ -27,6 +24,7 @@ function die(message: string): never {
 if (!values.owner) die(`Usage: ${USAGE}`);
 const host = URL.parse(process.env.DATABASE_URL ?? "")?.hostname;
 if (host !== "localhost" && host !== "127.0.0.1") die("Refusing to run: DATABASE_URL must point at localhost or 127.0.0.1.");
+if (values.yes && !process.env.ANTHROPIC_API_KEY) die("ANTHROPIC_API_KEY is not set.");
 
 const AnnotationsSchema = z.object({ steps: z.array(z.object({ title: z.string(), timers: z.array(TimerSchema) })) });
 
@@ -34,19 +32,6 @@ const SYSTEM = `You add a title and timers to the steps of a recipe in a cooking
 
 ${TITLE_RULE}
 ${TIMER_RULE}`;
-
-async function annotate(recipe: StoredRecipe): Promise<z.infer<typeof AnnotationsSchema>> {
-  const response = await new Anthropic().beta.messages.parse({
-    model: LLM_MODELS.haiku,
-    max_tokens: 32000,
-    output_config: { effort: "low", format: betaZodOutputFormat(AnnotationsSchema) },
-    system: SYSTEM,
-    messages: [{ role: "user", content: recipe.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n") }],
-  }, { timeout: 120_000 });
-  if (response.stop_reason === "refusal") throw new Error("Claude declined");
-  if (!response.parsed_output) throw new Error(`the answer did not match the schema (${response.stop_reason})`);
-  return response.parsed_output;
-}
 
 async function main() {
   const { prisma } = await import("../src/lib/db/client");
@@ -59,25 +44,34 @@ async function main() {
     orderBy: { createdAt: "asc" },
   });
 
+  let updated = 0;
+  let rejected = 0;
+
   // Only the title and timer rows are written: saving the whole recipe would replace its steps and ingredients.
   const save = async (row: (typeof rows)[number]) => {
     const recipe = toStoredRecipe(row);
-    const annotated = applyAnnotations(recipe, await annotate(recipe));
-    await prisma.$transaction(
-      annotated.steps.flatMap((step, i) => {
-        const id = row.steps[i].id;
-        const timers = step.timers === recipe.steps[i].timers ? null : step.timers;
-        return [
-          prisma.recipeStep.update({ where: { id }, data: { title: step.title ?? null } }),
-          ...(timers
-            ? [
-                prisma.stepTimer.deleteMany({ where: { stepId: id } }),
-                prisma.stepTimer.createMany({ data: timers.map((timer, position) => ({ stepId: id, position, ...timer })) }),
-              ]
-            : []),
-        ];
-      }),
-    );
+    const prompt = recipe.steps.map((s, i) => `${i + 1}. ${s.text}`).join("\n");
+    const answer = await requestClaude(prompt, recipe.title, "haiku", AnnotationsSchema, SYSTEM);
+    const annotated = applyAnnotations(recipe, answer);
+    const writes = annotated.steps.flatMap((step, i) => {
+      const id = row.steps[i].id;
+      if (!step.title) {
+        rejected += 1;
+        console.log(`rejected title "${answer.steps[i].title}" (${recipe.title}, step ${i + 1})`);
+      }
+      return [
+        ...(step.title ? [prisma.recipeStep.update({ where: { id }, data: { title: step.title } })] : []),
+        ...(step.timers === recipe.steps[i].timers
+          ? []
+          : [
+              prisma.stepTimer.deleteMany({ where: { stepId: id } }),
+              prisma.stepTimer.createMany({ data: step.timers.map((timer, position) => ({ stepId: id, position, ...timer })) }),
+            ]),
+      ];
+    });
+    if (!writes.length) return;
+    await prisma.$transaction(writes);
+    updated += 1;
   };
 
   console.log(`${rows.length} recipes have no step titles.`);
@@ -85,16 +79,21 @@ async function main() {
   else {
     let failed = 0;
     for (let i = 0; i < rows.length; i += 4) {
+      const batch = rows.slice(i, i + 4);
       await Promise.all(
-        rows.slice(i, i + 4).map((row) =>
+        batch.map((row) =>
           save(row).catch((error) => {
             failed += 1;
             console.error(`failed "${row.title}": ${error instanceof Error ? error.message : error}`);
           }),
         ),
       );
+      if (i === 0 && failed === batch.length) {
+        console.error("Every recipe in the first batch failed, so the rest were not sent.");
+        break;
+      }
     }
-    console.log(`Updated ${rows.length - failed}, failed ${failed}.`);
+    console.log(`Updated ${updated}, failed ${failed}, rejected ${rejected} titles.`);
     if (failed) process.exitCode = 1;
   }
   await prisma.$disconnect();

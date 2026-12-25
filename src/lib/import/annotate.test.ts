@@ -15,6 +15,21 @@ describe("acceptTitle", () => {
     expect(acceptTitle("Chop onions", "Keep chopping the onion.")).toBe("Chop onions");
   });
 
+  it.each([
+    ["shred", "shredded"], ["shredded", "shred"], ["use", "using"], ["using", "use"], ["ice", "iced"], ["iced", "ice"],
+    ["leaf", "leaves"], ["leaves", "leaf"], ["half", "halves"], ["halves", "half"], ["knife", "knives"],
+    ["chop", "chopping"], ["bake", "baking"], ["mix", "mixed"], ["add", "added"], ["slice", "slices"], ["peach", "peaches"],
+  ])("matches %s to %s", (title, word) => {
+    expect(acceptTitle(title, word)).toBe(title);
+  });
+
+  it.each([
+    ["shred", "red"], ["us", "using"], ["ice", "rice"], ["leaf", "lean"], ["half", "hall"], ["see", "seed"],
+    ["tap", "taped"], ["plan", "planes"], ["hop", "hoping"], ["br", "bring"],
+  ])("does not match %s to %s", (title, word) => {
+    expect(acceptTitle(title, word)).toBeUndefined();
+  });
+
   it("rejects an empty title, a long one and a word that is not in the recipe", () => {
     expect(acceptTitle(" . ", text)).toBeUndefined();
     expect(acceptTitle("Fry the garlic and the chilies and the tomatoes", text)).toBeUndefined();
@@ -39,16 +54,44 @@ const recipe: Recipe = {
 };
 
 describe("applyAnnotations", () => {
-  const two = [
-    { seconds: 30, mode: "stay" as const, label: "Fry the garlic" },
-    { seconds: 120, mode: "stay" as const, label: "Cook the greens" },
+  const fry = { seconds: 30, mode: "stay" as const, label: "Fry the garlic" };
+  const greens = { seconds: 120, mode: "stay" as const, label: "Cook the greens" };
+  const hand = [
+    { seconds: 30, mode: "background" as const, label: "My garlic" },
+    { seconds: 600, mode: "background" as const, label: "My sauce" },
   ];
+  const withTimers = (timers: Recipe["steps"][number]["timers"]): Recipe => ({ ...recipe, steps: [{ ...recipe.steps[0], timers }] });
+  const answer = (timers: Recipe["steps"][number]["timers"]) => ({ steps: [{ title: "Fry the garlic", timers }] });
 
-  it("sets titles and timers and leaves everything else identical", () => {
+  it("sets titles and added timers and leaves everything else identical", () => {
     const before = structuredClone(recipe);
-    const out = applyAnnotations(recipe, { steps: [{ title: "Fry the garlic", timers: two }, { title: "Toss greens", timers: [] }] });
-    expect(out).toEqual({ ...before, steps: [{ ...before.steps[0], title: "Fry the garlic", timers: two }, { ...before.steps[1], title: "Toss greens" }] });
+    const out = applyAnnotations(recipe, { steps: [{ title: "Fry the garlic", timers: [fry, greens] }, { title: "Toss greens", timers: [] }] });
+    expect(out).toEqual({
+      ...before,
+      steps: [{ ...before.steps[0], title: "Fry the garlic", timers: [before.steps[0].timers[0], greens] }, { ...before.steps[1], title: "Toss greens" }],
+    });
     expect(recipe).toEqual(before);
+  });
+
+  it.each([
+    ["has fewer timers", [fry]],
+    ["has a different duration", [fry, greens, { ...greens, seconds: 500 }]],
+    ["has the same set", [{ ...greens, seconds: 600 }, fry]],
+    ["has one of two equal durations", [fry, greens, { ...greens, seconds: 600 }]],
+  ])("keeps the timers, and still sets the title, when the answer %s", (name, timers) => {
+    const saved = name === "has one of two equal durations" ? [hand[0], hand[0]] : hand;
+    const out = applyAnnotations(withTimers(saved), answer(timers));
+    expect(out.steps[0].timers).toBe(saved);
+    expect(out.steps[0].title).toBe("Fry the garlic");
+  });
+
+  it("adds a new wait in the answer's order, keeping the saved label and mode of the others", () => {
+    const out = applyAnnotations(withTimers(hand), answer([{ ...greens, seconds: 600 }, greens, fry]));
+    expect(out.steps[0].timers).toEqual([hand[1], greens, hand[0]]);
+  });
+
+  it("gives a step with no timer the answer's timers", () => {
+    expect(applyAnnotations(withTimers([]), answer([fry, greens])).steps[0].timers).toEqual([fry, greens]);
   });
 
   it("leaves a step untitled when the title uses a word that is not in the recipe", () => {

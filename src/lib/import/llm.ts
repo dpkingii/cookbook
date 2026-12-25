@@ -87,7 +87,7 @@ function userPrompt(input: DraftInput): string {
 /** Asks a model for the steps of a recipe. Ingredients and times still come from the rule-based parser. */
 export async function requestLlmSteps(input: DraftInput, model: LlmModel): Promise<LlmSteps> {
   const prompt = userPrompt(input);
-  return model === "haiku" || model === "sonnet" ? requestClaude(prompt, input.title, model) : requestGemini(prompt, input.title, model);
+  return model === "haiku" || model === "sonnet" ? requestClaude(prompt, input.title, model, StepsSchema, LLM_SYSTEM) : requestGemini(prompt, input.title, model);
 }
 
 async function requestGemini(prompt: string, title: string, model: "gemini" | "gemini-lite"): Promise<LlmSteps> {
@@ -105,15 +105,15 @@ async function requestGemini(prompt: string, title: string, model: "gemini" | "g
   return parsed.data;
 }
 
-async function requestClaude(prompt: string, title: string, model: "haiku" | "sonnet"): Promise<LlmSteps> {
+export async function requestClaude<T extends z.ZodType>(prompt: string, title: string, model: "haiku" | "sonnet", schema: T, system: string): Promise<z.infer<T>> {
   const response = await new Anthropic().beta.messages.parse({
     model: LLM_MODELS[model],
     // Haiku's thinking counts too, and a long recipe can spend 13,000 on it before writing any steps.
     max_tokens: 32000,
     // Haiku has no server-side fallback model.
     ...(model === "sonnet" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
-    output_config: { effort: "low", format: betaZodOutputFormat(StepsSchema) },
-    system: LLM_SYSTEM,
+    output_config: { effort: "low", format: betaZodOutputFormat(schema) },
+    system,
     messages: [{ role: "user", content: prompt }],
   }, { timeout: 120_000 }); // Without a limit of its own, the SDK refuses this many tokens in one plain request.
   if (response.stop_reason === "refusal") throw new Error(`Claude declined to structure "${title}"`);
