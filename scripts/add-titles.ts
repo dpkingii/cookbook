@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import { applyAnnotations } from "../src/lib/import/annotate";
 import { requestClaude, TIMER_RULE, TimerSchema, TITLE_RULE } from "../src/lib/import/llm";
+import { requireLocalDatabase } from "./lib/local-only";
 
 config({ path: [".env.local", ".env"], quiet: true, override: false });
 
@@ -22,8 +23,7 @@ function die(message: string): never {
 }
 
 if (!values.owner) die(`Usage: ${USAGE}`);
-const host = URL.parse(process.env.DATABASE_URL ?? "")?.hostname;
-if (host !== "localhost" && host !== "127.0.0.1") die("Refusing to run: DATABASE_URL must point at localhost or 127.0.0.1.");
+requireLocalDatabase();
 if (values.yes && !process.env.ANTHROPIC_API_KEY) die("ANTHROPIC_API_KEY is not set.");
 
 const AnnotationsSchema = z.object({ steps: z.array(z.object({ title: z.string(), timers: z.array(TimerSchema) })) });

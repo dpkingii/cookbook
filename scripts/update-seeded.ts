@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { SEED_RECIPES } from "../src/lib/recipe/seed-recipes";
 import type { StepTimer } from "../src/lib/recipe/types";
+import { requireLocalDatabase } from "./lib/local-only";
 
 config({ path: [".env.local", ".env"], quiet: true, override: false });
 
@@ -12,12 +13,7 @@ const { values } = parseArgs({
   },
 });
 
-const url = URL.parse(process.env.DATABASE_URL ?? "");
-// Postgres lets a `host` parameter overrule the address.
-if (!url || !["localhost", "127.0.0.1"].includes(url.hostname) || url.searchParams.has("host")) {
-  console.error("Refusing to run: DATABASE_URL must point at localhost or 127.0.0.1.");
-  process.exit(1);
-}
+requireLocalDatabase();
 
 const describe = (timers: StepTimer[]) => timers.map((t) => `${t.label} ${t.seconds}s ${t.mode}`).join(", ") || "none";
 
