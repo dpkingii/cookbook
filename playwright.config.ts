@@ -19,7 +19,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npx next start -p ${PORT}`,
     url: baseURL,
-    env: { BETTER_AUTH_URL: baseURL },
+    // Blank keys, so no test can make a paid call: imports use the rule-based parser.
+    env: { BETTER_AUTH_URL: baseURL, ANTHROPIC_API_KEY: "", GEMINI_API_KEY: "" },
     reuseExistingServer: false,
     timeout: 180_000,
   },

@@ -214,6 +214,12 @@ describe("timers", () => {
     expect(state.timers[0].startedAt).toBe(T0 + 2000);
   });
 
+  it("counts an old event without a timer index as the step's first timer", () => {
+    const [at, boil] = boilTimer(3000, "t-boil-2");
+    const { state } = play([...cooking, boilTimer(2000), [at, { ...boil, timerIndex: 0 } as EventInput]]);
+    expect(state.timers.map((t) => t.id)).toEqual(["t-boil"]);
+  });
+
   it("allows restarting a step's timer after cancelling it", () => {
     const { state } = play([
       ...cooking,
