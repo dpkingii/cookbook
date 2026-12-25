@@ -91,11 +91,13 @@ If the development server crashes with "Next.js package not found", delete the `
 The app runs on Vercel with a Neon Postgres database.
 
 ```bash
-npx vercel deploy --prod                              # build and release
-DATABASE_URL="<direct Neon URL>" npx prisma migrate deploy   # after a schema change
+DATABASE_URL="<direct Neon URL>" npx prisma migrate deploy   # first, after a schema change
+npx vercel deploy --prod                                     # then build and release
 ```
 
-Vercel holds two production variables: `DATABASE_URL` (Neon's pooled connection string) and `BETTER_AUTH_SECRET`. The site address comes from Vercel, so `BETTER_AUTH_URL` is only needed locally. Run migrations against Neon's direct connection string, which is the pooled one without `-pooler` in the host. The seed skips the demo account on any database that is not local.
+Migrate first: the new version reads new columns and tables from its first request, and fails without them.
+
+Vercel holds two production variables: `DATABASE_URL` (Neon's pooled connection string) and `BETTER_AUTH_SECRET`. The site address comes from Vercel, so `BETTER_AUTH_URL` is only needed locally. Run migrations against Neon's direct (non-pooled) address, which is the pooled one without `-pooler` in the host. The seed skips the demo account on any database that is not local.
 
 ## Ingredient drawings
 
