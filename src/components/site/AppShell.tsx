@@ -7,7 +7,16 @@ import { TimeZoneCookie } from "./TimeZoneCookie";
  * bottom bar on phones, a wide canvas beside the side rail on laptops.
  * `reading` keeps long single-column pages at a comfortable line length.
  */
-export function AppShell({ children, reading = false }: { children: ReactNode; reading?: boolean }) {
+export function AppShell({
+  children,
+  reading = false,
+  noBar = false,
+}: {
+  children: ReactNode;
+  reading?: boolean;
+  /** For a page that puts its own action where the phone's bottom bar sits. */
+  noBar?: boolean;
+}) {
   return (
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] lg:pl-60">
       <main
@@ -17,7 +26,7 @@ export function AppShell({ children, reading = false }: { children: ReactNode; r
       >
         {children}
       </main>
-      <MainNav />
+      <MainNav noBar={noBar} />
       <TimeZoneCookie />
     </div>
   );

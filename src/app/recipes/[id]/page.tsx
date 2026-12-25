@@ -1,19 +1,25 @@
+import { ChevronDown, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { HeroStage } from "@/components/cook/HeroStage";
 import { formatAmount } from "@/components/cook/format";
 import { MultiplePicker, ServingsStepper } from "@/components/cook/ServingsStepper";
 import { DeleteRecipe } from "@/components/editor/DeleteRecipe";
 import { FavoriteButton } from "@/components/editor/FavoriteButton";
 import { PastCooks } from "@/components/photo/PastCooks";
 import { AppShell } from "@/components/site/AppShell";
-import { IngredientToken } from "@/components/stage";
-import { buttonGhost, buttonPrimary, textLink } from "@/components/ui/styles";
+import { DishPicture } from "@/components/site/DishPicture";
+import { ring } from "@/components/site/focus";
+import { quietButton } from "@/components/editor/ui";
+import { formatMinutes, plural } from "@/components/stats/format";
+import { buttonPrimary, display } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { getRecipe } from "@/lib/db/recipes";
 import { scaleOf, scaleRecipe } from "@/lib/recipe/scale";
+import { titleOf } from "@/lib/recipe/types";
 import { listPastCooks } from "@/lib/sessions/past";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
+
+const heading = "text-xl font-bold tracking-[-0.01em]";
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">) {
   const viewerId = (await getViewer())?.id ?? null;
@@ -32,72 +38,54 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   const past = viewer ? await listPastCooks(viewer.id, recipe.id, await viewerTimeZone()) : [];
 
   const facts = [
-    ["Prep", `${recipe.prepMinutes} min`],
-    ["Cook", `${recipe.cookMinutes} min`],
-    ["Serves", recipe.servings === null ? "—" : String(recipe.servings)],
-    ["Steps", String(recipe.steps.length)],
-  ];
+    formatMinutes(recipe.prepMinutes + recipe.cookMinutes),
+    plural(recipe.steps.length, "step"),
+    recipe.difficulty[0].toUpperCase() + recipe.difficulty.slice(1),
+  ].join(" · ");
 
   return (
-    <AppShell>
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
-        <div>
-          <p className="label">
-            {recipe.cuisine} · {recipe.difficulty}
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] sm:text-4xl xl:text-5xl xl:leading-[1.05]">
-            {recipe.title}
-          </h1>
-          {recipe.description && <p className="mt-3 text-base text-[var(--mute)]">{recipe.description}</p>}
-          {recipe.source && (
-            <p className="mt-2 text-sm text-[var(--mute)]">
-              Adapted from{" "}
-              <a href={recipe.source.url} className={textLink} rel="noreferrer">
-                {recipe.source.name}
-              </a>
-            </p>
-          )}
-
-          <dl className="sheet mt-6 grid grid-cols-4 gap-x-2 px-3 py-4 sm:px-4">
-            {facts.map(([term, value]) => (
-              <div key={term}>
-                <dt className="label">{term}</dt>
-                <dd className="mt-1 whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl lg:text-xl xl:text-2xl">{value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <Link href={`/cook/${recipe.id}${scale.query}`} className={`${buttonPrimary} mt-6 w-full`}>
-            {past.length > 0 ? "Cook it again" : "Cook this"}
+    <AppShell noBar>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <div className="relative -mx-5 -mt-6 sm:mx-0 sm:mt-0 lg:sticky lg:top-10">
+          <div className="max-sm:[&>span]:rounded-none">
+            <DishPicture recipe={recipe} />
+          </div>
+          <Link href="/" aria-label="Back" className={`absolute left-4 top-4 grid size-11 place-items-center rounded-full bg-white ${ring}`}>
+            <ChevronLeft aria-hidden size={22} strokeWidth={1.75} />
           </Link>
+          {isMember && <FavoriteButton recipeId={recipe.id} initial={recipe.favorited} />}
+        </div>
 
-          {(isMember || isOwner) && (
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              {isMember && <FavoriteButton recipeId={recipe.id} initial={recipe.favorited} />}
-              {isOwner && (
-                <>
-                  <Link href={`/recipes/${recipe.id}/edit`} className={buttonGhost}>
-                    Edit
-                  </Link>
-                  <DeleteRecipe recipeId={recipe.id} title={recipe.title} />
-                </>
-              )}
-            </div>
+        <div className="min-w-0">
+          <h1 className={`${display} mt-6 break-words text-[28px] leading-tight lg:mt-0 lg:text-4xl`}>{recipe.title}</h1>
+          {recipe.source && (
+            <a
+              href={recipe.source.url}
+              rel="noreferrer"
+              className={`inline-flex min-h-11 items-center text-base text-[var(--mute)] underline decoration-[var(--rule)] underline-offset-4 hover:text-[var(--ink)] ${ring}`}
+            >
+              From {recipe.source.name}
+            </a>
           )}
+          <p className={`text-base ${recipe.source ? "" : "mt-2"}`}>{facts}</p>
+          {recipe.description && <p className="mt-2 text-base text-[var(--mute)]">{recipe.description}</p>}
           {isOwner && !recipe.isPublic && (
-            <p className="mt-3 text-sm text-[var(--mute)]">Private: only you can see this recipe.</p>
+            <p className="mt-2 text-sm text-[var(--mute)]">Private: only you can see this recipe.</p>
           )}
 
-          <PastCooks cooks={past} />
-
-          <div className="mt-8 lg:hidden">
-            <HeroStage recipe={recipe} />
+          <div
+            data-action-bar
+            className="fixed inset-x-0 bottom-0 z-20 flex justify-center border-t border-[var(--rule)] bg-white px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:static lg:mt-6 lg:border-0 lg:p-0"
+          >
+            <Link href={`/cook/${recipe.id}${scale.query}`} className={`${buttonPrimary} w-full max-w-[33rem]`}>
+              {past.length > 0 ? "Cook it again" : "Start cooking"}
+            </Link>
           </div>
 
-          <section aria-labelledby="need" className="mt-10">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="need" className="label">
-                You&rsquo;ll need
+          <section aria-labelledby="need" className="mt-8">
+            <div className="flex flex-wrap items-start justify-between gap-x-3">
+              <h2 id="need" className={`${heading} flex min-h-11 items-center`}>
+                Ingredients
               </h2>
               {saved.servings === null ? (
                 <MultiplePicker path={path} times={scale.factor} />
@@ -105,22 +93,56 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
                 <ServingsStepper path={path} serves={scale.serves!} base={saved.servings} />
               )}
             </div>
-            <ul className="sheet px-4 [&>li:first-child]:border-t-0">
+            <ul className="mt-1">
               {recipe.ingredients.map((ingredient) => (
-                <li key={ingredient.id} className="flex min-h-12 items-center gap-3 border-t border-[var(--rule)] py-2">
-                  <IngredientToken ingredient={ingredient} size={28} />
-                  <span className="min-w-0 flex-1 text-base">
+                <li key={ingredient.id} className="flex min-h-12 items-center gap-4 border-b border-[var(--rule)] py-2.5 text-base">
+                  <span className="min-w-0 flex-1 break-words first-letter:uppercase">
                     {ingredient.name}
                     {ingredient.note && <span className="text-[var(--mute)]">, {ingredient.note}</span>}
                   </span>
-                  <span className="shrink-0 text-base font-medium tabular-nums">{formatAmount(ingredient)}</span>
+                  <span className="shrink-0 tabular-nums text-[var(--mute)]">{formatAmount(ingredient)}</span>
                 </li>
               ))}
             </ul>
           </section>
-        </div>
-        <div className="sticky top-10 hidden lg:block">
-          <HeroStage recipe={recipe} />
+
+          <section aria-labelledby="steps" className="mt-10">
+            <h2 id="steps" className={heading}>
+              Steps
+            </h2>
+            <ol className="mt-2">
+              {recipe.steps.map((step, i) => (
+                <li key={i} className="border-b border-[var(--rule)]">
+                  <details className="group">
+                    <summary
+                      className={`flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-[12px] py-2 text-base [&::-webkit-details-marker]:hidden ${ring}`}
+                    >
+                      <span className="w-6 shrink-0 tabular-nums text-[var(--mute)]">{i + 1}</span>
+                      <span className="min-w-0 flex-1 break-words font-semibold">{titleOf(step)}</span>
+                      <ChevronDown
+                        aria-hidden
+                        size={20}
+                        strokeWidth={1.75}
+                        className="shrink-0 text-[var(--mute)] group-open:rotate-180"
+                      />
+                    </summary>
+                    <p className="break-words pb-4 pl-9 text-base leading-relaxed">{step.text}</p>
+                  </details>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <PastCooks cooks={past} />
+
+          {isOwner && (
+            <div className="-ml-3 mt-8 flex flex-wrap gap-1">
+              <Link href={`/recipes/${recipe.id}/edit`} className={quietButton}>
+                Edit
+              </Link>
+              <DeleteRecipe recipeId={recipe.id} title={recipe.title} />
+            </div>
+          )}
         </div>
       </div>
     </AppShell>

@@ -23,33 +23,35 @@ const row = (here: boolean) =>
   }`;
 
 /** A bottom bar on phones and a side rail from laptop width up. Only one of the two is ever displayed. */
-export function MainNav() {
+export function MainNav({ noBar = false }: { noBar?: boolean }) {
   const path = usePathname();
   const isHere = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
   const current = (href: string) => (isHere(href) ? ("page" as const) : undefined);
 
   return (
     <>
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
-      >
-        <div className="mx-auto grid max-w-xl grid-cols-3 px-2 py-1">
-          {MAIN.map(({ href, name, Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={current(href)}
-              className={`grid min-h-14 place-items-center content-center gap-1 rounded-[12px] text-xs font-semibold ${focus} ${
-                isHere(href) ? "text-[var(--live)]" : "text-[var(--mute)]"
-              }`}
-            >
-              <Icon aria-hidden size={22} strokeWidth={1.75} />
-              {name}
-            </Link>
-          ))}
-        </div>
-      </nav>
+      {!noBar && (
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        >
+          <div className="mx-auto grid max-w-xl grid-cols-3 px-2 py-1">
+            {MAIN.map(({ href, name, Icon }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={current(href)}
+                className={`grid min-h-14 place-items-center content-center gap-1 rounded-[12px] text-xs font-semibold ${focus} ${
+                  isHere(href) ? "text-[var(--live)]" : "text-[var(--mute)]"
+                }`}
+              >
+                <Icon aria-hidden size={22} strokeWidth={1.75} />
+                {name}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
 
       <nav
         aria-label="Main"

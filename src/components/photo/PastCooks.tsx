@@ -16,7 +16,7 @@ export function PastCooks({ cooks }: { cooks: PastCook[] }) {
   return (
     <section aria-labelledby="past" className="mt-10">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="past" className="label">
+        <h2 id="past" className="text-xl font-bold tracking-[-0.01em]">
           Your cooks · {cooks.length}
         </h2>
         {photos >= 2 && <p className="text-sm text-[var(--mute)]">First plate to latest</p>}

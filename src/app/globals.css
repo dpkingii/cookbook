@@ -213,3 +213,10 @@ body {
   font-weight: 600;
   line-height: 1rem;
 }
+
+/* Keeps a focused control from scrolling in behind a page's fixed action. */
+@media (width < 64rem) {
+  html:has([data-action-bar]) {
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}

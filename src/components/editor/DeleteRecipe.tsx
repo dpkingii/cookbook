@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { removeRecipe } from "@/lib/recipes/actions";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { secondaryButton } from "./ui";
+import { quietButton } from "./ui";
 
 export function DeleteRecipe({ recipeId, title }: { recipeId: string; title: string }) {
   const [open, setOpen] = useState(false);
@@ -12,7 +12,7 @@ export function DeleteRecipe({ recipeId, title }: { recipeId: string; title: str
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={secondaryButton}>
+      <button type="button" onClick={() => setOpen(true)} className={quietButton}>
         Delete
       </button>
       <ConfirmDialog

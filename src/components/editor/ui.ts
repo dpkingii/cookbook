@@ -29,6 +29,12 @@ export const smallButton = cn(buttonGhost, "min-h-11 gap-1 px-3 text-sm");
 
 export const linkButton = cn(textLink, "inline-flex min-h-11 items-center");
 
+/** For an action that should not compete with the page it sits on. */
+export const quietButton = cn(
+  buttonGhost,
+  "min-h-11 gap-2 border-transparent px-3 font-medium text-[var(--mute)] hover:text-[var(--ink)]",
+);
+
 /** A section of the editor, set off from the one above by a hairline. */
 export const section = "border-t border-[var(--rule)] pt-6";
 

@@ -8,7 +8,7 @@ const PLATE = Buffer.from(
 async function startPomodoro(page: Page) {
   await page.goto("/");
   await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
-  await page.getByRole("link", { name: "Cook this" }).click();
+  await page.getByRole("link", { name: "Start cooking" }).click();
   await page.getByRole("button", { name: /^Start cooking/ }).click();
   await expect(page.getByText("Step 1 of 10")).toBeVisible();
 }
@@ -33,7 +33,7 @@ async function startOwnRecipe(page: Page, step: { text: string; timers: [name: s
     await editor.getByLabel(`Name, timer ${n + 1}`).fill(name);
   }
   await editor.getByRole("button", { name: "Save recipe" }).click();
-  await page.getByRole("link", { name: "Cook this" }).click();
+  await page.getByRole("link", { name: "Start cooking" }).click();
   await page.getByRole("button", { name: /^Start cooking/ }).click();
   await expect(page.getByText("Step 1 of 2")).toBeVisible();
 }
@@ -50,7 +50,7 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Garlic & Basil Pomodoro" })).toBeVisible();
-  await page.getByRole("link", { name: "Cook this" }).click();
+  await page.getByRole("link", { name: "Start cooking" }).click();
 
   await expect(page.getByRole("heading", { name: "Get everything out first." })).toBeVisible();
   await page.getByRole("button", { name: /yellow onion/ }).click();
@@ -403,6 +403,30 @@ test.describe("with reduced motion", () => {
   });
 });
 
+test("a recipe can be read through, and its servings carry into the cook", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
+  const start = page.getByRole("link", { name: "Start cooking" });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+
+  const steps = page.getByRole("region", { name: "Steps" }).getByRole("listitem");
+  await expect(steps).toHaveCount(10);
+  const text = steps.first().locator("p");
+  await expect(text).toBeHidden();
+  await steps.first().locator("summary").click();
+  await expect(text).toBeVisible();
+
+  await page.getByRole("link", { name: "More servings" }).click();
+  await expect(start).toHaveAttribute("href", /\?serves=\d+$/);
+
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(start).toBeInViewport({ ratio: 1 });
+  const last = (await steps.last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThan((await start.boundingBox())!.y);
+});
+
 test("old Cook links lead to search, and tapping a technique explains it", async ({ page }) => {
   await page.goto("/cook?q=beef");
   await expect(page).toHaveURL(/\/recipes\?q=beef$/);
@@ -414,7 +438,7 @@ test("old Cook links lead to search, and tapping a technique explains it", async
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/recipes\?q=pomodoro$/);
   await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
-  await page.getByRole("link", { name: "Cook this" }).click();
+  await page.getByRole("link", { name: "Start cooking" }).click();
   await page.getByRole("button", { name: /^Start cooking/ }).click();
 
   await page.getByRole("button", { name: /^Boil/ }).click();
