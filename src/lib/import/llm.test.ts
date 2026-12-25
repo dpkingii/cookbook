@@ -14,7 +14,7 @@ const input: DraftInput = {
   steps: [{ text: "Mince the garlic. Heat oil in a wok and fry the garlic for 30 seconds." }, { text: "Add the greens and toss." }],
 };
 
-const step = (text: string, extra: object = {}) => ({ text, technique: "fry", heat: null, timer: null, cue: null, uses: [], vessel: "pan" as const, contents: [], ...extra });
+const step = (text: string, extra: object = {}) => ({ text, title: "", technique: "fry", heat: null, timers: [], cue: null, uses: [], vessel: "pan" as const, contents: [], ...extra });
 
 describe("draftFromLlmSteps", () => {
   it("maps Claude's steps onto the parsed ingredients", () => {
@@ -24,7 +24,7 @@ describe("draftFromLlmSteps", () => {
         step("Mince the garlic.", { technique: "mince", uses: [{ ingredientId: "garlic", again: false }] }),
         step("Heat oil in a wok and fry the garlic for 30 seconds.", {
           heat: "high",
-          timer: { seconds: 30, mode: "stay", label: "Fry the garlic" },
+          timers: [{ seconds: 30, mode: "stay", label: "Fry the garlic" }],
           uses: [{ ingredientId: "garlic", again: true }, { ingredientId: "greens", again: false }],
         }),
       ],
@@ -34,6 +34,21 @@ describe("draftFromLlmSteps", () => {
     expect(draft.steps[1].timers).toEqual([{ seconds: 30, mode: "stay", label: "Fry the garlic" }]);
     expect(draft.steps[1].uses).toEqual([{ ingredientId: "garlic", portion: 0 }, { ingredientId: "greens" }]);
     expect(draft.warnings).toEqual([]);
+  });
+
+  it("keeps every wait in a step, in order", () => {
+    const timers = [
+      { seconds: 30, mode: "stay", label: "Fry the garlic" },
+      { seconds: 120, mode: "stay", label: "Cook the greens" },
+    ];
+    const draft = draftFromLlmSteps(input, { ingredients: [], steps: [step("Add the greens and toss.", { timers })] });
+    expect(draft.steps[0].timers).toEqual(timers);
+  });
+
+  it("keeps a title made of the recipe's words and drops any other", () => {
+    const draft = draftFromLlmSteps(input, { ingredients: [], steps: [step("Mince the garlic.", { title: "Mince garlic." }), step("Add the greens and toss.", { title: "Wilt the spinach" })] });
+    expect(draft.steps[0].title).toBe("Mince garlic");
+    expect(draft.steps[1]).not.toHaveProperty("title");
   });
 
   it("drops unknown ingredients and flags rewritten text", () => {

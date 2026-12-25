@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { TECHNIQUES, VESSELS, type Ingredient, type Step } from "@/lib/recipe/types";
+import { acceptTitle } from "./annotate";
 import { buildDraft, noteRepeatedIngredients, parseIngredients, type DraftInput } from "./draft";
 import { attachUnusedIngredients, createStepContext } from "./steps";
 import { guessToken } from "./tokens";
@@ -11,14 +12,17 @@ import type { RecipeDraft } from "./types";
 export const LLM_MODELS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", gemini: "gemini-3.8-flash", "gemini-lite": "gemini-3.5-flash-lite" } as const;
 export type LlmModel = keyof typeof LLM_MODELS;
 
+export const TimerSchema = z.object({ seconds: z.number().int(), mode: z.enum(["stay", "background"]), label: z.string() });
+
 const StepsSchema = z.object({
   ingredients: z.array(z.object({ id: z.string(), name: z.string() })),
   steps: z.array(
     z.object({
       text: z.string(),
+      title: z.string(),
       technique: z.enum(TECHNIQUES as [string, ...string[]]),
       heat: z.enum(["low", "medium", "high"]).nullable(),
-      timer: z.object({ seconds: z.number().int(), mode: z.enum(["stay", "background"]), label: z.string() }).nullable(),
+      timers: z.array(TimerSchema),
       cue: z.string().nullable(),
       uses: z.array(z.object({ ingredientId: z.string(), again: z.boolean() })),
       vessel: z.enum(VESSELS),
@@ -28,6 +32,10 @@ const StepsSchema = z.object({
 });
 
 export type LlmSteps = z.infer<typeof StepsSchema>;
+
+export const TITLE_RULE = `Title: two to five words saying what the cook does in the step, an instruction in sentence case like "Fry garlic and chilies", using only words from the recipe.`;
+
+export const TIMER_RULE = `Timers: only when the step names a duration to wait or cook. Every separate wait gets its own timer, in order; a step with none has an empty list. A range is one timer at its upper end. Alternatives such as "20 minutes, or 40 in the oven" are one timer, the first. A time that only describes something ("the 5 minute broth") is not a timer. seconds is the duration; mode is "background" when the cook can move on to other steps during it (marinating, soaking, simmering for a long time, the oven), otherwise "stay". label is two to four words, like "Simmer the sauce".`;
 
 export const LLM_SYSTEM = `You turn a recipe's written method into steps for a cooking app that walks a beginner through it one step at a time, with a picture of each step and a timer where there is a wait.
 
@@ -49,7 +57,8 @@ Techniques. Pick the skill the step practises, judged from what happens in it, n
 A rice cooker or steamer step that is a wait is rest unless the step is about the boiling water.
 
 Heat is the stove heat named or clearly implied for the step, else null.
-Timer: only when the step names a duration to wait or cook. seconds is the duration (the upper end of a range); mode is "background" when the cook can move on to other steps during it (marinating, soaking, simmering for a long time, the oven), otherwise "stay". label is two to four words, like "Simmer the sauce".
+${TITLE_RULE}
+${TIMER_RULE}
 Cue: a short sensory sign the step is done, taken from the text ("until golden brown" becomes "Golden brown"), else null.
 Uses: the ingredients this step adds or works on, by id from the list. again is true when the ingredient was already used in an earlier step and comes back (for example, beef returned to the wok).
 
@@ -159,14 +168,17 @@ export function draftFromLlmSteps(input: DraftInput, out: LlmSteps): RecipeDraft
   out.steps.forEach((s, n) => {
     if (!sentencesOf(s.text).every((sentence) => source.includes(sentence))) warnings.push(`Step ${n + 1} is not word for word from the recipe`);
   });
+  const recipeText = [input.title, ...input.ingredientLines, ...input.steps.flatMap((s) => [s.name ?? "", s.text])].join(" ");
   const steps: Step[] = out.steps.map((s, n) => {
     const unknown = s.uses.filter((u) => !ids.has(u.ingredientId));
     if (unknown.length) warnings.push(`Step ${n + 1} named unknown ingredients: ${unknown.map((u) => u.ingredientId).join(", ")}`);
+    const title = acceptTitle(s.title, recipeText);
     return {
+      ...(title && { title }),
       text: s.text,
       technique: s.technique as Step["technique"],
       ...(s.heat && { heat: s.heat }),
-      timers: s.timer && s.timer.seconds > 0 ? [s.timer] : [],
+      timers: s.timers.filter((t) => t.seconds > 0),
       ...(s.cue && { cue: s.cue }),
       uses: s.uses.filter((u) => ids.has(u.ingredientId)).map((u) => (u.again ? { ingredientId: u.ingredientId, portion: 0 } : { ingredientId: u.ingredientId })),
       scene: { vessel: s.vessel, contents: [...new Set(s.contents)].filter((id) => ids.has(id)) },
