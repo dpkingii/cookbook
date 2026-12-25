@@ -19,7 +19,7 @@ const { values } = parseArgs({
     limit: { type: "string" },
     "dry-run": { type: "boolean", default: false },
     refresh: { type: "boolean", default: false },
-    /** Read the steps with Haiku, as the app does. Costs money, and a recipe it fails on keeps its current copy. */
+    /** Read the steps with Haiku, as the app does. Costs money, and a recipe it fails on keeps its current copy. Run it again to retry those: finished recipes are skipped. */
     llm: { type: "boolean", default: false },
   },
 });
@@ -90,7 +90,18 @@ async function main() {
   let fallbackSteps = 0;
   let stopped: string | null = null;
 
-  for (const [i, url] of urls.entries()) {
+  const done = new Set<string | null>();
+  if (prisma && owner && values.llm) {
+    const described = await prisma.recipe.findMany({ where: { userId: owner.id, steps: { some: { vessel: { not: null } } } }, select: { sourceUrl: true } });
+    for (const r of described) done.add(r.sourceUrl);
+  }
+
+  const pages: { url: string; data: unknown }[] = [];
+  for (const url of urls) {
+    if (done.has(url)) {
+      bump(skipped, "already read by Haiku");
+      continue;
+    }
     let html = values.refresh ? null : await readCache(url);
     if (html !== null) cached += 1;
     else {
@@ -122,6 +133,10 @@ async function main() {
       bump(skipped, "no Recipe data");
       continue;
     }
+    pages.push({ url, data });
+  }
+
+  const importPage = async ({ url, data }: { url: string; data: unknown }) => {
     let draft: RecipeDraft;
     if (values.llm) {
       const input = inputFromJsonLd(data, url);
@@ -130,13 +145,13 @@ async function main() {
       } catch (e) {
         console.error(`  ${url}: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
         bump(skipped, "Haiku failed");
-        continue;
+        return;
       }
     } else draft = draftFromJsonLd(data, url);
     const problems = validateDraft(draft);
     if (problems.length) {
       bump(skipped, `invalid draft (${problems[0].replace(/\d+/g, "N")})`);
-      continue;
+      return;
     }
 
     stepsPerRecipe.push(draft.steps.length);
@@ -149,8 +164,14 @@ async function main() {
       await saveRecipe(prisma, createRecipe, updateRecipe, owner.id, draft, url);
     }
     imported += 1;
-    if ((i + 1) % 25 === 0) console.log(`  ${i + 1}/${urls.length}`);
-  }
+    if (imported % 25 === 0) console.log(`  ${imported}/${pages.length}`);
+  };
+
+  // Four at a time stays inside Haiku's output limit; the rules need no waiting.
+  const queue = pages.values();
+  await Promise.all(Array.from({ length: values.llm ? 4 : 1 }, async () => {
+    for (const page of queue) await importPage(page);
+  }));
 
   if (prisma) await prisma.$disconnect();
 
