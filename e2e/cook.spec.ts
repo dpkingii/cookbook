@@ -527,6 +527,31 @@ test("Back on a recipe skips the cook and the editor that were opened from it", 
   await expect(page.getByRole("searchbox")).toHaveValue("E2E Timers");
 });
 
+test("leaving a new recipe without saving discards it, and the next one is guarded too", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const add = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Add", exact: true });
+  const editor = page.getByRole("form", { name: "New recipe" });
+  const warning = page.getByRole("dialog", { name: "Leave without saving?" });
+  const startFromScratch = async (title: string) => {
+    await page.getByRole("button", { name: "Start from scratch" }).click();
+    await editor.getByLabel("Title", { exact: true }).fill(title);
+  };
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Add from a link" }).click();
+  await startFromScratch("Draft to discard");
+  await add.click();
+  await warning.getByRole("button", { name: "Leave without saving" }).click();
+  await expect(page).toHaveURL(/\/recipes\/new$/);
+  await expect(editor).toHaveCount(0);
+
+  await startFromScratch("Draft to keep");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" }).click();
+  await warning.getByRole("button", { name: "Keep editing" }).click();
+  await expect(page).toHaveURL(/\/recipes\/new$/);
+  await expect(editor.getByLabel("Title", { exact: true })).toHaveValue("Draft to keep");
+});
+
 test("the navigation marks the tab a page belongs to, and the rail the page itself", async ({ page }) => {
   const current = page.getByRole("navigation", { name: "Main" }).locator("[aria-current=page]");
   for (const [path, tab] of [["/recipes", "Home"], ["/my", "Profile"], ["/history", "Profile"], ["/skills", "Profile"]]) {
