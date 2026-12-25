@@ -16,10 +16,24 @@ export function formatQuantity(q: number): string {
   return String(Math.round(q * 10) / 10);
 }
 
+const PLURALS: Record<string, string> = Object.fromEntries(
+  [
+    "bag bottle box can clove cube cup drop ear fillet handful head jar package packet rib",
+    "sheet slice sprig stalk stem stick strip",
+  ]
+    .join(" ")
+    .split(" ")
+    .map((unit) => [unit, `${unit}s`]),
+);
+Object.assign(PLURALS, { bunch: "bunches", dash: "dashes", pinch: "pinches", leaf: "leaves", "rice cup": "rice cups" });
+
 export function formatAmount(ingredient: Ingredient, portion = 1): string {
   if (ingredient.quantity === null || portion === 0) return "";
-  const q = formatQuantity(ingredient.quantity * portion);
-  return ingredient.unit ? `${q} ${ingredient.unit}` : q;
+  const value = ingredient.quantity * portion;
+  const q = formatQuantity(value);
+  const { unit } = ingredient;
+  if (!unit || unit === "piece" || unit === "pieces") return q;
+  return `${q} ${value > 1 && q !== "1" ? (PLURALS[unit] ?? unit) : unit}`;
 }
 
 export function describeUse(use: StepUse, ingredient: Ingredient) {
