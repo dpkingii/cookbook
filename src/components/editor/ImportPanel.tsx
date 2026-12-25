@@ -4,7 +4,7 @@ import { useId, useRef, useState, useTransition, type KeyboardEvent } from "reac
 import { importFromText, importFromUrl } from "@/lib/recipes/actions";
 import type { RecipeDraft } from "@/lib/import";
 import { Field } from "./Field";
-import { inputClass, linkButton, primaryButton } from "./ui";
+import { inputClass, primaryButton, quietButton } from "./ui";
 
 const SAMPLE = `Garlic noodles
 
@@ -113,11 +113,11 @@ export function ImportPanel({
             {(props) => (
               <textarea
                 {...props}
-                rows={14}
+                rows={10}
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 placeholder={SAMPLE}
-                className={`${inputClass} font-mono`}
+                className={inputClass}
               />
             )}
           </Field>
@@ -144,11 +144,11 @@ export function ImportPanel({
         <div aria-live="polite" className="sr-only">
           {busy ? "Reading the recipe" : ""}
         </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className={primaryButton}>
             {busy ? "Reading the recipe…" : tab === "text" ? "Turn into steps" : "Fetch recipe"}
           </button>
-          <button type="button" onClick={onScratch} className={linkButton}>
+          <button type="button" onClick={onScratch} className={quietButton}>
             Start from scratch
           </button>
         </div>

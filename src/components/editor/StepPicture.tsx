@@ -2,7 +2,7 @@ import { VESSELS, type StepScene, type Vessel } from "@/lib/recipe/types";
 import { setShown } from "@/lib/recipes/edit";
 import type { IngredientForm, StepForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
-import { checkbox, inputClass, VESSEL_LABEL } from "./ui";
+import { checkbox, selectClass, VESSEL_LABEL } from "./ui";
 
 /** Corrects a step's picture: which vessel it shows and what is in it. */
 export function StepPicture({
@@ -28,7 +28,7 @@ export function StepPicture({
     <div>
       <Field id={at} label="Picture">
         {(props) => (
-          <select {...props} className={inputClass} value={scene?.vessel ?? ""} onChange={(event) => setVessel(event.target.value)}>
+          <select {...props} className={selectClass} value={scene?.vessel ?? ""} onChange={(event) => setVessel(event.target.value)}>
             <option value="">Automatic, from the technique</option>
             {VESSELS.map((v) => (
               <option key={v} value={v}>

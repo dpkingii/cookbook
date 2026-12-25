@@ -6,7 +6,7 @@ import type { TokenShape } from "@/lib/recipe/types";
 import { ingredientsFromLines, moveItem, setIngredientName, setIngredientToken } from "@/lib/recipes/edit";
 import { blankIngredient, isBlankIngredient, type FormState, type IngredientForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
-import { hintClass, inputClass, primaryButton, secondaryButton, section, sectionTitle, smallButton } from "./ui";
+import { hintClass, inputClass, secondaryButton, section, sectionTitle, selectClass, smallButton } from "./ui";
 
 const SHAPES: TokenShape[] = ["round", "bulb", "leaf", "long", "strand", "cube", "liquid", "grain", "wedge"];
 
@@ -30,7 +30,7 @@ function IngredientRow({
   const at = `ingredient-${index}`;
   const label = ingredient.name.trim() || `ingredient ${index + 1}`;
   return (
-    <li className="border-t border-[var(--rule)] py-5">
+    <li className="border-b border-[var(--rule)] py-5">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-[5rem_6rem_1fr_1fr]">
         <Field id={`${at}-quantity`} label="Quantity" error={error(`${at}-quantity`)}>
           {(props) => (
@@ -88,7 +88,7 @@ function IngredientRow({
         </label>
         <select
           id={`${at}-shape`}
-          className={`${inputClass} !w-auto capitalize`}
+          className={`${selectClass} !w-auto capitalize`}
           value={ingredient.token.shape}
           onChange={(event) =>
             onChange(setIngredientToken(ingredient, { ...ingredient.token, shape: event.target.value as TokenShape }))
@@ -112,7 +112,7 @@ function IngredientRow({
           }
           className="size-11 shrink-0 cursor-pointer rounded-[12px] border border-[var(--rule)] bg-white p-1"
         />
-        <span className="ml-auto flex gap-2">
+        <span className="-mr-2.5 ml-auto flex">
           <button id={`${at}-up`} type="button" className={smallButton} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${label} up`}>
             Up
           </button>
@@ -174,7 +174,7 @@ export function IngredientsSection({
         Each ingredient gets a token that shows up in the animation. It follows the name until you pick one yourself.
       </p>
 
-      <ul className="mt-4 border-b border-[var(--rule)]">
+      <ul>
         {rows.map((ingredient, index) => (
           <IngredientRow
             key={ingredient.id}
@@ -205,7 +205,7 @@ export function IngredientsSection({
         Add ingredient
       </button>
 
-      <details className="mt-4 border-t border-[var(--rule)] pt-2">
+      <details className="mt-3">
         <summary className="min-h-11 cursor-pointer py-2.5 text-base font-medium">Paste ingredient lines</summary>
         <label htmlFor="paste-lines" className="mt-2 block text-base font-medium">
           One ingredient per line
@@ -218,7 +218,7 @@ export function IngredientsSection({
           placeholder={"2 tbsp soy sauce\n1 clove garlic, minced\n200 g rice noodles"}
           className={`${inputClass} mt-1`}
         />
-        <button type="button" className={`${primaryButton} mt-3`} onClick={addPasted} disabled={!pasted.trim()}>
+        <button type="button" className={`${secondaryButton} mt-3`} onClick={addPasted} disabled={!pasted.trim()}>
           Add these ingredients
         </button>
       </details>

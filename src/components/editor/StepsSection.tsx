@@ -45,7 +45,7 @@ export function StepsSection({
         The preview shows the step you are editing. If the picture is wrong, change it under the step.
       </p>
 
-      <ol className="mt-4 border-b border-[var(--rule)]">
+      <ol>
         {steps.map((step, index) => (
           <StepCard
             key={step.key}

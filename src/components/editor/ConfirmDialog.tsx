@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { errorClass, primaryButton, secondaryButton, sectionTitle } from "./ui";
+import { errorClass, primaryButton, secondaryButton } from "./ui";
 
 export function ConfirmDialog({
   open,
@@ -41,9 +41,9 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-md rounded-[20px] border border-[var(--rule)] bg-white p-6 text-[var(--ink)] backdrop:bg-[var(--ink)]/40"
+      className="m-auto w-[calc(100%-2.5rem)] max-w-md rounded-[20px] border-0 bg-white p-5 text-[var(--ink)] backdrop:bg-black/40"
     >
-      <h2 id="confirm-title" className={`${sectionTitle} leading-tight`}>
+      <h2 id="confirm-title" className="text-xl font-bold leading-tight tracking-[-0.01em]">
         {title}
       </h2>
       <div className="mt-2 text-base text-[var(--mute)]">{children}</div>
@@ -52,7 +52,7 @@ export function ConfirmDialog({
           {error}
         </p>
       )}
-      <div className="mt-6 flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
         <button type="button" onClick={onConfirm} disabled={busy} className={primaryButton}>
           {busy ? "Working…" : confirmLabel}
         </button>

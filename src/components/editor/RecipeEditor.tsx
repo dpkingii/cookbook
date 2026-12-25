@@ -12,7 +12,7 @@ import { IngredientsSection } from "./IngredientsSection";
 import { LivePreview } from "./LivePreview";
 import { LoginPrompt } from "./LoginPrompt";
 import { StepsSection } from "./StepsSection";
-import { errorClass, linkButton, primaryButton, sectionTitle, smallButton } from "./ui";
+import { errorClass, primaryButton, quietButton, sectionTitle, smallButton } from "./ui";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 export function RecipeEditor({
@@ -77,16 +77,16 @@ export function RecipeEditor({
   return (
     <form noValidate onSubmit={submit} aria-label={recipeId ? "Edit recipe" : "New recipe"}>
       {warnings.length > 0 && (
-        <section aria-labelledby="warnings-heading" className="mb-8 rounded-[16px] border border-[var(--rule)] p-4">
-          <div className="flex items-start gap-3">
-            <h2 id="warnings-heading" className={`${sectionTitle} flex-1 text-xl`}>
+        <section aria-labelledby="warnings-heading" className="tile mb-6 p-4">
+          <div className="flex items-center gap-3">
+            <h2 id="warnings-heading" className={`${sectionTitle} flex-1`}>
               We weren&rsquo;t sure about these
             </h2>
             <button type="button" onClick={() => setWarnings([])} aria-label="Dismiss these notes" className={smallButton}>
               Dismiss
             </button>
           </div>
-          <ul className="mt-2 list-disc pl-5 text-base">
+          <ul className="mt-1 list-disc pl-5 text-base">
             {warnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
@@ -94,7 +94,7 @@ export function RecipeEditor({
         </section>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-10">
         <LivePreview recipe={previewRecipe} stepIndex={shownStep} />
         <div className="grid gap-8 lg:col-start-1 lg:row-start-1">
           <DetailsSection form={form} onChange={patch} error={error} />
@@ -116,7 +116,11 @@ export function RecipeEditor({
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-5 mt-8 border-t border-[var(--rule)] bg-white px-5 py-3 sm:-mx-6 sm:px-6">
+      {/* The negative margin takes back the room AppShell leaves for the bottom bar, so nothing shows under this one. */}
+      <div
+        data-action-bar
+        className="sticky bottom-0 z-20 -mx-5 -mb-28 mt-8 border-t border-[var(--rule)] bg-white px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6 lg:-mx-12 lg:-mb-16 lg:px-12"
+      >
         <div aria-live="polite" className="empty:hidden">
           {attempted && issues.length > 0 && (
             <p className={`mb-2 ${errorClass}`}>
@@ -135,19 +139,19 @@ export function RecipeEditor({
             <LoginPrompt message={failure.error} />
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-1">
           <button type="submit" disabled={saving} className={primaryButton}>
             {saving ? "Saving…" : "Save recipe"}
           </button>
           {onStartOver && (
-            <button type="button" className={linkButton} onClick={() => guard.ask(onStartOver)}>
+            <button type="button" className={quietButton} onClick={() => guard.ask(onStartOver)}>
               Start over
             </button>
           )}
-          <Link href={recipeId ? `/recipes/${recipeId}` : "/my"} className={linkButton}>
+          <Link href={recipeId ? `/recipes/${recipeId}` : "/my"} className={quietButton}>
             Cancel
           </Link>
-          {dirty && <span className="label">Unsaved changes</span>}
+          {dirty && <span className="label ml-auto">Unsaved changes</span>}
         </div>
       </div>
 

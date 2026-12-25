@@ -7,7 +7,7 @@ import { Field } from "./Field";
 import { StepPicture } from "./StepPicture";
 import { StepTimer } from "./StepTimer";
 import { StepUses } from "./StepUses";
-import { errorClass, hintClass, inputClass, secondaryButton, smallButton } from "./ui";
+import { errorClass, hintClass, inputClass, selectClass, smallButton } from "./ui";
 
 const STATION_LABEL = {
   board: "Cutting board",
@@ -60,11 +60,11 @@ export function StepCard({
       onFocusCapture={onActivate}
       onPointerDownCapture={onActivate}
       aria-current={active ? "step" : undefined}
-      className="border-t border-[var(--rule)] py-5"
+      className="border-b border-[var(--rule)] py-5"
     >
       <div className="flex items-center gap-2">
-        <h3 className="text-xl font-semibold">Step {index + 1}</h3>
-        <span className="ml-auto flex gap-2">
+        <h3 className="text-base font-bold">Step {index + 1}</h3>
+        <span className="-mr-2.5 ml-auto flex">
           <button id={`${at}-up`} type="button" className={smallButton} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move step ${index + 1} up`}>
             Up
           </button>
@@ -77,7 +77,7 @@ export function StepCard({
         </span>
       </div>
 
-      <div className="mt-3 grid gap-5">
+      <div className="mt-2 grid gap-5">
         <Field id={`${at}-title`} label="Short title">
           {(props) => (
             <input
@@ -111,7 +111,7 @@ export function StepCard({
               {length} / {TEXT_LIMIT} characters
               {tooLong && ": long for a step screen. Try splitting it in two."}
             </p>
-            <button type="button" className={secondaryButton} onClick={() => onChange(guessStep(step))}>
+            <button type="button" className={`${smallButton} -mr-2.5 ml-auto`} onClick={() => onChange(guessStep(step))}>
               Guess from text
             </button>
           </div>
@@ -122,7 +122,7 @@ export function StepCard({
             {(props) => (
               <select
                 {...props}
-                className={`${inputClass} capitalize`}
+                className={`${selectClass} capitalize`}
                 value={step.technique}
                 onChange={(event) => onChange({ ...step, technique: event.target.value as Technique })}
               >
@@ -144,7 +144,7 @@ export function StepCard({
             {(props) => (
               <select
                 {...props}
-                className={inputClass}
+                className={selectClass}
                 value={step.heat}
                 onChange={(event) => onChange({ ...step, heat: event.target.value as Heat | "" })}
               >

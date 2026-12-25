@@ -21,13 +21,13 @@ export function StepTimer({
     <fieldset className="min-w-0">
       <legend className={labelClass}>Timers</legend>
       {step.timers.length > 0 && (
-        <ul className="mt-2 grid gap-3">
+        <ul>
           {step.timers.map((timer, n) => {
             const at = `step-${index}-timer-${n}`;
             const which = <span className="sr-only">, timer {n + 1}</span>;
             const edit = (patch: Partial<TimerForm>) => setForm((f) => updateStepTimer(f, step.key, timer.key, patch));
             return (
-              <li key={timer.key} className="rounded-[16px] border border-[var(--rule)] p-3">
+              <li key={timer.key} className="border-b border-[var(--rule)] py-3">
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <Field id={`${at}-minutes`} label={<>Minutes{which}</>} error={error(`${at}-minutes`)}>
                     {(props) => (
@@ -65,7 +65,7 @@ export function StepTimer({
                     )}
                   </Field>
                 </div>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <label htmlFor={`${at}-mode`} className="flex min-h-11 items-center gap-3 text-base">
                     <input
                       id={`${at}-mode`}
@@ -80,7 +80,7 @@ export function StepTimer({
                   </label>
                   <button
                     type="button"
-                    className={`${smallButton} ml-auto`}
+                    className={`${smallButton} -mr-2.5 ml-auto`}
                     aria-label={`Remove timer ${n + 1} of step ${index + 1}`}
                     onClick={() => {
                       focusAfter(addId);

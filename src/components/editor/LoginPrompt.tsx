@@ -1,11 +1,10 @@
 import { inlineLink } from "@/components/ui/styles";
-import { sectionTitle } from "./ui";
 
 export function LoginPrompt({ message = "Log in to save recipes" }: { message?: string }) {
   return (
-    <div role="alert" className="rounded-[16px] border border-[var(--rule)] p-4 text-base">
-      <p className={`${sectionTitle} text-xl`}>{message}</p>
-      <p className="mt-1">
+    <div role="alert" className="text-base">
+      <p className="font-semibold">{message}</p>
+      <p>
         <a href="/login" target="_blank" className={inlineLink}>
           Log in
         </a>{" "}
