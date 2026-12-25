@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { TECHNIQUES, VESSELS } from "@/lib/recipe/types";
+import { MAX_TIMER_NAME, MAX_TIMER_SECONDS, runnableTimers, TECHNIQUES, VESSELS } from "@/lib/recipe/types";
 import type { Recipe, StepTimer, TokenShape, Vessel } from "@/lib/recipe/types";
 
 export type StoredRecipe = Recipe & {
@@ -39,9 +39,9 @@ export type RecipeRow = Prisma.RecipeGetPayload<{ include: ReturnType<typeof rec
 
 /** The version before step_timers still saves its timer in the step's own columns. */
 function timersOf(step: RecipeRow["steps"][number]): StepTimer[] {
-  if (step.timers.length > 0) return step.timers.map(({ seconds, mode, label }) => ({ seconds, mode, label }));
+  if (step.timers.length > 0) return runnableTimers(step.timers.map(({ seconds, mode, label }) => ({ seconds, mode, label })));
   if (step.timerSeconds === null || !step.timerMode) return [];
-  return [{ seconds: step.timerSeconds, mode: step.timerMode, label: step.timerLabel ?? "" }];
+  return runnableTimers([{ seconds: step.timerSeconds, mode: step.timerMode, label: step.timerLabel ?? "" }]);
 }
 
 export function toStoredRecipe(row: RecipeRow): StoredRecipe {
@@ -116,9 +116,9 @@ const recipeInputSchema = z
           heat: z.enum(["low", "medium", "high"]).optional(),
           timers: z.array(
             z.object({
-              seconds: z.number().int().positive("Timer must be longer than 0 seconds"),
+              seconds: z.number().int().positive("Timer must be longer than 0 seconds").max(MAX_TIMER_SECONDS, "Timer can run for 24 hours at most"),
               mode: z.enum(["stay", "background"]),
-              label: z.string(),
+              label: z.string().max(MAX_TIMER_NAME, `Timer name can have ${MAX_TIMER_NAME} characters at most`),
             }),
           ),
           cue: optionalText,

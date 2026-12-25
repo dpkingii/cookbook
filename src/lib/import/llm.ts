@@ -4,7 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { TECHNIQUES, VESSELS, type Ingredient, type Step } from "@/lib/recipe/types";
 import { acceptTitle } from "./annotate";
-import { buildDraft, noteRepeatedIngredients, parseIngredients, type DraftInput } from "./draft";
+import { buildDraft, limitTimers, noteRepeatedIngredients, parseIngredients, type DraftInput } from "./draft";
 import { attachUnusedIngredients, createStepContext } from "./steps";
 import { guessToken } from "./tokens";
 import type { RecipeDraft } from "./types";
@@ -178,12 +178,13 @@ export function draftFromLlmSteps(input: DraftInput, out: LlmSteps): RecipeDraft
       text: s.text,
       technique: s.technique as Step["technique"],
       ...(s.heat && { heat: s.heat }),
-      timers: s.timers.filter((t) => t.seconds > 0),
+      timers: s.timers,
       ...(s.cue && { cue: s.cue }),
       uses: s.uses.filter((u) => ids.has(u.ingredientId)).map((u) => (u.again ? { ingredientId: u.ingredientId, portion: 0 } : { ingredientId: u.ingredientId })),
       scene: { vessel: s.vessel, contents: [...new Set(s.contents)].filter((id) => ids.has(id)) },
     };
   });
+  limitTimers(steps, warnings);
   const context = createStepContext();
   for (const step of steps) for (const use of step.uses) context.used.add(use.ingredientId);
   attachUnusedIngredients(steps, ingredients, context);

@@ -45,6 +45,23 @@ describe("draftFromLlmSteps", () => {
     expect(draft.steps[0].timers).toEqual(timers);
   });
 
+  it("leaves out a wait over 24 hours, saying so, and shortens a long name", () => {
+    const timers = [
+      { seconds: 172_800, mode: "background", label: "Chill" },
+      { seconds: 60, mode: "stay", label: "x".repeat(300) },
+    ];
+    const draft = draftFromLlmSteps(input, { ingredients: [], steps: [step("Add the greens and toss.", { timers })] });
+    expect(draft.steps[0].timers).toEqual([{ seconds: 60, mode: "stay", label: "x".repeat(200) }]);
+    expect(draft.warnings).toContain("Step 1 has a wait of more than 24 hours, too long for a timer");
+  });
+
+  it("does the same without a model", () => {
+    const draft = buildDraft({ ...input, steps: [{ text: "Marinate the greens for 48 hours." }] });
+    expect(draft.steps[0].timers).toEqual([]);
+    expect(draft.cookMinutes).toBe(0);
+    expect(draft.warnings).toContain("Step 1 has a wait of more than 24 hours, too long for a timer");
+  });
+
   it("keeps a title made of the recipe's words and drops any other", () => {
     const draft = draftFromLlmSteps(input, { ingredients: [], steps: [step("Mince the garlic.", { title: "Mince garlic." }), step("Add the greens and toss.", { title: "Wilt the spinach" })] });
     expect(draft.steps[0].title).toBe("Mince garlic");

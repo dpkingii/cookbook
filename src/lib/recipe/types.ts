@@ -73,6 +73,14 @@ export interface StepTimer {
   label: string;
 }
 
+/** A saved cook can hold no more than this, so nothing may offer a longer one. */
+export const MAX_TIMER_SECONDS = 86_400;
+export const MAX_TIMER_NAME = 200;
+
+/** The timers a cook can run. One for days is left out: no page stays open that long. */
+export const runnableTimers = (timers: readonly StepTimer[]): StepTimer[] =>
+  timers.filter((t) => t.seconds > 0 && t.seconds <= MAX_TIMER_SECONDS).map((t) => ({ ...t, label: t.label.slice(0, MAX_TIMER_NAME) }));
+
 export interface StepUse {
   ingredientId: string;
   /** Portion of the ingredient line used here, 0–1. Defaults to 1. */

@@ -1,4 +1,4 @@
-import { totalTimerSeconds, type Difficulty, type Ingredient, type Recipe, type Step } from "@/lib/recipe/types";
+import { MAX_TIMER_SECONDS, runnableTimers, totalTimerSeconds, type Difficulty, type Ingredient, type Recipe, type Step } from "@/lib/recipe/types";
 import { guessToken } from "./tokens";
 import { parseIngredientLine } from "./ingredient";
 import { consolidate } from "./consolidate";
@@ -98,6 +98,13 @@ function difficultyOf(steps: number, ingredients: number): Difficulty {
   return "medium";
 }
 
+export function limitTimers(steps: Step[], warnings: string[]): void {
+  steps.forEach((step, i) => {
+    if (step.timers.some((t) => t.seconds > MAX_TIMER_SECONDS)) warnings.push(`Step ${i + 1} has a wait of more than 24 hours, too long for a timer`);
+    step.timers = runnableTimers(step.timers);
+  });
+}
+
 export function buildDraft(input: DraftInput): RecipeDraft {
   const ingredients = buildIngredients(input.ingredientLines);
   const build = (lenient: boolean) => {
@@ -114,6 +121,7 @@ export function buildDraft(input: DraftInput): RecipeDraft {
   if (!ingredients.length) ctx.warnings.push("No ingredients were found.");
   attachUnusedIngredients(steps, ingredients, ctx);
   noteRepeatedIngredients(ingredients, steps);
+  limitTimers(steps, ctx.warnings);
 
   const timerMinutes = Math.round(steps.reduce((sum, s) => sum + totalTimerSeconds(s), 0) / 60);
   let prep = input.prepMinutes ?? null;

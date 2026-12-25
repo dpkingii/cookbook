@@ -95,6 +95,10 @@ describe("applyAnnotations", () => {
     expect(applyAnnotations(withTimers([]), answer([fry, greens])).steps[0].timers).toEqual([fry, greens]);
   });
 
+  it("ignores a wait over 24 hours", () => {
+    expect(applyAnnotations(withTimers([]), answer([{ ...fry, seconds: 172_800 }, greens])).steps[0].timers).toEqual([greens]);
+  });
+
   it("leaves a step untitled when the title uses a word that is not in the recipe", () => {
     const out = applyAnnotations(recipe, { steps: [{ title: "Char the shallots", timers: [] }, { title: "Serve", timers: [] }] });
     expect(out.steps[0]).toEqual(recipe.steps[0]);

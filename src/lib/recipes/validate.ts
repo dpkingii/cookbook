@@ -1,3 +1,4 @@
+import { MAX_TIMER_NAME, MAX_TIMER_SECONDS } from "@/lib/recipe/types";
 import { isBlankIngredient, parseQuantity, timerSecondsOf, type FormState } from "./form";
 
 export interface Issue {
@@ -34,6 +35,11 @@ export function validateForm(form: FormState): Issue[] {
         add(field, `${at}: timer minutes and seconds must be whole numbers`);
       } else if (timerSecondsOf(timer) <= 0) {
         add(field, `${at}: set the timer to at least 1 second, or remove it`);
+      } else if (timerSecondsOf(timer) > MAX_TIMER_SECONDS) {
+        add(field, `${at}: a timer can run for 24 hours at most`);
+      }
+      if (timer.label.trim().length > MAX_TIMER_NAME) {
+        add(`step-${i}-timer-${n}-label`, `${at}: keep the timer's name to ${MAX_TIMER_NAME} characters`);
       }
     });
   });

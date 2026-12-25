@@ -72,4 +72,15 @@ describe("validateForm", () => {
     ];
     expect(validateForm(form)).toEqual([{ field: "step-0-timer-1-minutes", message: "Step 1, timer 2: timer minutes and seconds must be whole numbers" }]);
   });
+
+  it("refuses a timer over 24 hours or a name over 200 characters, which the server would not accept from a cook", () => {
+    const form = valid();
+    form.steps[0].timers = [{ ...blankTimer(), minutes: "1440", label: "x".repeat(200) }];
+    expect(validateForm(form)).toEqual([]);
+    form.steps[0].timers = [{ ...blankTimer(), minutes: "1440", seconds: "1", label: ` ${"x".repeat(201)}` }];
+    expect(validateForm(form)).toEqual([
+      { field: "step-0-timer-0-minutes", message: "Step 1: a timer can run for 24 hours at most" },
+      { field: "step-0-timer-0-label", message: "Step 1: keep the timer's name to 200 characters" },
+    ]);
+  });
 });

@@ -53,7 +53,7 @@ export function StepTimer({
                       />
                     )}
                   </Field>
-                  <Field id={`${at}-label`} label={<>Name{which}</>} className="col-span-2">
+                  <Field id={`${at}-label`} label={<>Name{which}</>} error={error(`${at}-label`)} className="col-span-2">
                     {(props) => (
                       <input
                         {...props}

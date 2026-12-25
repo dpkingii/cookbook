@@ -114,6 +114,15 @@ describe("toStoredRecipe", () => {
     expect(onlyOld.timers).toEqual([{ seconds: 60, mode: "background", label: "" }]);
   });
 
+  it("leaves out a saved timer over 24 hours and shortens a long name, so a cook of the recipe can be saved", () => {
+    const timers = [
+      { ...row.steps[0].timers[0], seconds: 86_401 },
+      { ...row.steps[0].timers[1], seconds: 86_400, label: "x".repeat(201) },
+    ];
+    const [step] = toStoredRecipe({ ...row, steps: [{ ...row.steps[0], timers }] }).steps;
+    expect(step.timers).toEqual([{ seconds: 86_400, mode: "background", label: "x".repeat(200) }]);
+  });
+
   it("reads a step's picture, and leaves it out when the stage should guess", () => {
     expect(recipe.steps[0].scene).toEqual({ vessel: "oven", contents: [ING_A] });
     expect(recipe.steps[1].scene).toBeUndefined();
@@ -209,6 +218,16 @@ describe("buildRecipeRows", () => {
       "zero timer",
       { ...input, steps: [{ ...input.steps[0], timers: [{ seconds: 0, mode: "stay" as const, label: "x" }] }] },
       /Timer must be longer/,
+    ],
+    [
+      "a timer over 24 hours",
+      { ...input, steps: [{ ...input.steps[0], timers: [{ seconds: 86_401, mode: "stay" as const, label: "x" }] }] },
+      /Timer can run for 24 hours at most/,
+    ],
+    [
+      "a long timer name",
+      { ...input, steps: [{ ...input.steps[0], timers: [{ seconds: 60, mode: "stay" as const, label: "x".repeat(201) }] }] },
+      /Timer name can have 200 characters at most/,
     ],
     [
       "duplicate ingredient id",

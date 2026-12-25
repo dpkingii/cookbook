@@ -1,4 +1,4 @@
-import type { Recipe, StepTimer } from "@/lib/recipe/types";
+import { runnableTimers, type Recipe, type StepTimer } from "@/lib/recipe/types";
 
 const MAX_TITLE = 40;
 const SMALL_WORDS = new Set(["a", "an", "the", "and", "with", "in", "to", "of", "for", "until", "on"]);
@@ -49,7 +49,7 @@ export function applyAnnotations(recipe: Recipe, answer: { steps: { title: strin
   const recipeText = [recipe.title, ...recipe.ingredients.map((i) => i.name), ...recipe.steps.map((s) => s.text)].join(" ");
   const steps = recipe.steps.map((step, i) => {
     const title = acceptTitle(answer.steps[i].title, recipeText);
-    const timers = answer.steps[i].timers.filter((t) => t.seconds > 0);
+    const timers = runnableTimers(answer.steps[i].timers);
     return { ...step, ...(title && { title }), timers: addWaits(step.timers, timers) };
   });
   return { ...recipe, steps };
