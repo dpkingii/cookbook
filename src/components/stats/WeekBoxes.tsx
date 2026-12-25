@@ -13,7 +13,7 @@ export function WeekBoxes({ cooked, today }: { cooked: readonly boolean[]; today
           <li key={day} className="text-center">
             <span
               aria-hidden
-              className={`grid aspect-square place-items-center rounded-[12px] ${done ? "bg-[var(--ink)] text-white" : "bg-[var(--tile)]"}`}
+              className={`grid aspect-square place-items-center rounded-[12px] border ${done ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--rule)] bg-[var(--tile)]"}`}
             >
               {done && <Check size={20} strokeWidth={2.5} />}
             </span>

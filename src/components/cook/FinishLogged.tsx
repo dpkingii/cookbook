@@ -19,15 +19,13 @@ export interface LocalSummary {
 const amountOf = (seconds: number) =>
   seconds < 60 ? { value: seconds, unit: seconds === 1 ? "second" : "seconds" } : { value: Math.round(seconds / 60), unit: Math.round(seconds / 60) === 1 ? "minute" : "minutes" };
 
-function Total({ label, before, after, accent }: { label: string; before: number; after: number; accent?: boolean }) {
+function Total({ label, before, after }: { label: string; before: number; after: number }) {
   const shown = useCountUp(before, after);
   const delta = after - before;
   return (
     <div className={listRow}>
       <span className="flex-1 text-base">{label}</span>
-      {delta > 0 && (
-        <span className={`tabular-nums ${accent ? "tag" : "text-sm text-[var(--mute)]"}`}>+{formatMinutes(delta)}</span>
-      )}
+      {delta > 0 && <span className="text-sm tabular-nums text-[var(--mute)]">+{formatMinutes(delta)}</span>}
       <span className="min-w-16 text-right text-base font-semibold tabular-nums">{formatMinutes(shown)}</span>
     </div>
   );
@@ -36,7 +34,7 @@ function Total({ label, before, after, accent }: { label: string; before: number
 function Rows({ recap }: { recap: Recap }) {
   return (
     <div className="mt-6">
-      <Total label="Today" before={recap.today.before} after={recap.today.after} accent />
+      <Total label="Today" before={recap.today.before} after={recap.today.after} />
       <Total label="This week" before={recap.week.before} after={recap.week.after} />
       <div className={listRow + " border-b"}>
         <span className="text-base">Session</span>

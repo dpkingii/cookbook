@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { RATINGS } from "@/components/cook/ratings";
 import { ring } from "@/components/site/focus";
+import { heading } from "@/components/ui/styles";
 import { photoUrl } from "@/lib/photos/client";
 import { lastWith, type PastCook } from "@/lib/sessions/past-cook";
 import { EmptyPlate } from "./EmptyPlate";
-
-const TILT = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2"];
 
 /** Every time the viewer has cooked this recipe, oldest on the left, so the row reads as progress. */
 export function PastCooks({ cooks }: { cooks: PastCook[] }) {
@@ -16,15 +15,15 @@ export function PastCooks({ cooks }: { cooks: PastCook[] }) {
   return (
     <section aria-labelledby="past" className="mt-10">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="past" className="text-xl font-bold tracking-[-0.01em]">
+        <h2 id="past" className={heading}>
           Your cooks · {cooks.length}
         </h2>
         {photos >= 2 && <p className="text-sm text-[var(--mute)]">First plate to latest</p>}
       </div>
 
       <ol className="-mx-5 mt-2 flex gap-4 overflow-x-auto px-5 pb-4 pt-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-1">
-        {cooks.map((c, i) => (
-          <li key={c.id} className={`w-36 shrink-0 ${TILT[i % TILT.length]} motion-reduce:rotate-0`}>
+        {cooks.map((c) => (
+          <li key={c.id} className="w-36 shrink-0">
             <Link
               href={`/history/${c.id}`}
               className={`sheet block p-1.5 ${ring}`}

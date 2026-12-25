@@ -1,4 +1,4 @@
-import { buttonGhost, buttonPrimary, heading, input } from "@/components/ui/styles";
+import { buttonGhost, buttonPrimary, heading, input, quietButton } from "@/components/ui/styles";
 import type { Vessel } from "@/lib/recipe/types";
 import { cn } from "@/lib/utils";
 
@@ -26,12 +26,6 @@ export const selectClass = cn(inputClass, "min-h-[50px] border-r-[10px]");
 export const primaryButton = cn(buttonPrimary, "gap-2 disabled:cursor-wait");
 
 export const secondaryButton = cn(buttonGhost, "gap-2");
-
-/** For an action that should not compete with the page it sits on. */
-export const quietButton = cn(
-  buttonGhost,
-  "min-h-11 gap-2 border-transparent px-3 font-medium text-[var(--mute)] hover:text-[var(--ink)]",
-);
 
 /** For reorder and remove controls; give it visible text. */
 export const smallButton = cn(quietButton, "px-2.5 text-sm");

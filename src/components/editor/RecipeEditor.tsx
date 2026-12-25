@@ -12,7 +12,8 @@ import { IngredientsSection } from "./IngredientsSection";
 import { LivePreview } from "./LivePreview";
 import { LoginPrompt } from "./LoginPrompt";
 import { StepsSection } from "./StepsSection";
-import { errorClass, primaryButton, quietButton, sectionTitle, smallButton } from "./ui";
+import { quietButton } from "@/components/ui/styles";
+import { errorClass, primaryButton, sectionTitle, smallButton } from "./ui";
 import { useLeaveGuard } from "./useLeaveGuard";
 
 export function RecipeEditor({
@@ -151,7 +152,7 @@ export function RecipeEditor({
           <Link href={recipeId ? `/recipes/${recipeId}` : "/my"} className={quietButton}>
             Cancel
           </Link>
-          {dirty && <span className="label ml-auto">Unsaved changes</span>}
+          {dirty && <span className={`label ml-auto ${onStartOver ? "max-sm:hidden" : ""}`}>Unsaved changes</span>}
         </div>
       </div>
 

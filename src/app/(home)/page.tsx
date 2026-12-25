@@ -5,7 +5,7 @@ import { DishPicture } from "@/components/site/DishPicture";
 import { ring } from "@/components/site/focus";
 import { RecipeList } from "@/components/site/RecipeList";
 import { SearchField } from "@/components/site/SearchField";
-import { pageTitle, textLink } from "@/components/ui/styles";
+import { heading, pageTitle, textLink } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import {
   countRecipes,
@@ -31,7 +31,7 @@ function Section({
   return (
     <section aria-labelledby={id} className="mt-6 lg:mt-10">
       <div className="mb-2 flex min-h-11 items-center justify-between gap-4">
-        <h2 id={id} className="text-xl font-bold tracking-[-0.01em]">
+        <h2 id={id} className={heading}>
           {title}
         </h2>
         {more}

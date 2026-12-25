@@ -10,9 +10,8 @@ import { AppShell } from "@/components/site/AppShell";
 import { BackButton } from "@/components/site/BackButton";
 import { DishPicture } from "@/components/site/DishPicture";
 import { ring } from "@/components/site/focus";
-import { quietButton } from "@/components/editor/ui";
 import { formatMinutes, plural } from "@/components/stats/format";
-import { buttonPrimary, pageTitle } from "@/components/ui/styles";
+import { buttonPrimary, heading, pageTitle, quietButton } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { getRecipe } from "@/lib/db/recipes";
 import { scaleOf, scaleRecipe } from "@/lib/recipe/scale";
@@ -20,8 +19,6 @@ import { titleOf } from "@/lib/recipe/types";
 import { listPastCooks } from "@/lib/sessions/past";
 import { canResume } from "@/lib/sessions/queries";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
-
-const heading = "text-xl font-bold tracking-[-0.01em]";
 
 export async function generateMetadata({ params }: PageProps<"/recipes/[id]">) {
   const viewerId = (await getViewer())?.id ?? null;

@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 /** Shared class strings for the Cookbook look. See docs/design.md. */
 
 const focus = "focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]";
@@ -7,6 +9,12 @@ const press =
 export const buttonPrimary = `inline-flex min-h-[52px] items-center justify-center rounded-[14px] bg-[var(--button)] px-6 text-base font-semibold text-white hover:opacity-90 ${press} ${focus}`;
 
 export const buttonGhost = `inline-flex min-h-[52px] items-center justify-center rounded-[14px] border border-[var(--rule)] bg-white px-4 text-base font-semibold text-[var(--ink)] hover:bg-[var(--tile)] ${press} ${focus}`;
+
+/** For an action that should not compete with the page it sits on. */
+export const quietButton = cn(
+  buttonGhost,
+  "min-h-11 gap-2 border-transparent bg-transparent px-3 font-medium text-[var(--mute)] hover:bg-[var(--wash)] hover:text-[var(--ink)]",
+);
 
 export const textLink = `font-semibold text-[var(--live)] underline-offset-4 hover:underline ${focus}`;
 

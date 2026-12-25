@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { photoUrl, uploadPhoto } from "@/lib/photos/client";
-import { quietButton } from "@/components/editor/ui";
-import { buttonGhost } from "@/components/ui/styles";
+import { buttonGhost, quietButton } from "@/components/ui/styles";
 import { EmptyPlate } from "./EmptyPlate";
 import { PhotoButton } from "./PhotoButton";
 

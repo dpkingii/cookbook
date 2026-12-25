@@ -147,7 +147,7 @@ function Pace({ sessions }: { sessions: FinishedSession[] }) {
               <span className="text-[var(--mute)]">Recipe</span>
               <span
                 aria-hidden
-                className="h-2 rounded-full bg-[var(--rule)]"
+                className="h-2 rounded-full bg-[var(--mute)]"
                 style={{
                   width: `${Math.max(1, (e.plannedMinutes / scale) * 100)}%`,
                 }}

@@ -4,7 +4,8 @@ import { useId, useRef, useState, useTransition, type KeyboardEvent } from "reac
 import { importFromText, importFromUrl } from "@/lib/recipes/actions";
 import type { RecipeDraft } from "@/lib/import";
 import { Field } from "./Field";
-import { inputClass, primaryButton, quietButton } from "./ui";
+import { quietButton } from "@/components/ui/styles";
+import { inputClass, primaryButton } from "./ui";
 
 const SAMPLE = `Garlic noodles
 
