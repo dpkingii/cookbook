@@ -71,6 +71,7 @@ export async function createRecipe(input: RecipeInput, ownerId: string): Promise
     });
     await tx.recipeIngredient.createMany({ data: rows.ingredients });
     await tx.recipeStep.createMany({ data: rows.steps });
+    await tx.stepTimer.createMany({ data: rows.timers });
     await tx.stepIngredient.createMany({ data: rows.uses });
   });
   return id;
@@ -97,6 +98,7 @@ export async function updateRecipe(id: string, input: RecipeInput, ownerId: stri
     await tx.recipeStep.deleteMany({ where: { recipeId: id } });
     await tx.recipeIngredient.createMany({ data: rows.ingredients });
     await tx.recipeStep.createMany({ data: rows.steps });
+    await tx.stepTimer.createMany({ data: rows.timers });
     await tx.stepIngredient.createMany({ data: rows.uses });
     return true;
   });

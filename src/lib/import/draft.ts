@@ -1,4 +1,4 @@
-import type { Difficulty, Ingredient, Recipe, Step } from "@/lib/recipe/types";
+import { totalTimerSeconds, type Difficulty, type Ingredient, type Recipe, type Step } from "@/lib/recipe/types";
 import { guessToken } from "./tokens";
 import { parseIngredientLine } from "./ingredient";
 import { consolidate } from "./consolidate";
@@ -109,13 +109,13 @@ export function buildDraft(input: DraftInput): RecipeDraft {
   if (!steps.length) ({ context: ctx, steps } = build(true));
   if (!steps.length) {
     ctx.warnings.push("No steps were found, so a placeholder step was added.");
-    steps.push({ text: "Follow the original recipe.", technique: "rest", uses: [] });
+    steps.push({ text: "Follow the original recipe.", technique: "rest", timers: [], uses: [] });
   }
   if (!ingredients.length) ctx.warnings.push("No ingredients were found.");
   attachUnusedIngredients(steps, ingredients, ctx);
   noteRepeatedIngredients(ingredients, steps);
 
-  const timerMinutes = Math.round(steps.reduce((sum, s) => sum + (s.timer?.seconds ?? 0), 0) / 60);
+  const timerMinutes = Math.round(steps.reduce((sum, s) => sum + totalTimerSeconds(s), 0) / 60);
   let prep = input.prepMinutes ?? null;
   let cook = input.cookMinutes ?? null;
   const total = input.totalMinutes ?? null;

@@ -1,4 +1,4 @@
-import type { Recipe, Technique } from "@/lib/recipe/types";
+import { totalTimerSeconds, type Recipe, type Technique } from "@/lib/recipe/types";
 import type { PlayerState, Timer } from "./reducer";
 
 const PLAUSIBLE_FRACTION = 0.25;
@@ -30,7 +30,7 @@ export function hasUnfinishedStayTimer(state: PlayerState): boolean {
 }
 
 export function stepProgress(state: PlayerState, recipe: Recipe, now: number): number | null {
-  if (!recipe.steps[state.currentStep]?.timer) return null;
+  if (!recipe.steps[state.currentStep]?.timers.length) return null;
   const t = timerForStep(state, state.currentStep);
   if (!t || t.status === "cancelled") return null;
   if (t.status !== "running") return 1;
@@ -54,7 +54,7 @@ export interface SessionSummary {
 export function summary(state: PlayerState, recipe: Recipe): SessionSummary {
   const finished = state.finishedAt !== null;
   const duration = finished ? elapsedMs(state, state.finishedAt!) : 0;
-  const timerMs = recipe.steps.reduce((sum, s) => sum + (s.timer?.seconds ?? 0), 0) * 1000;
+  const timerMs = recipe.steps.reduce((sum, s) => sum + totalTimerSeconds(s), 0) * 1000;
   const techniques = [...new Set(state.completed.map((i) => recipe.steps[i]?.technique).filter((t) => t !== undefined))];
   return {
     durationSeconds: Math.round(duration / 1000),

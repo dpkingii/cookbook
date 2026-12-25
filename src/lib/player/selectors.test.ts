@@ -220,8 +220,16 @@ describe("summary", () => {
     expect(summary(s.state, DEMO_RECIPE)).toMatchObject({ durationSeconds: 0, plausible: false });
   });
 
+  it("counts every timer of a step towards plausibility", () => {
+    const [boil, ...rest] = DEMO_RECIPE.steps;
+    const two: Recipe = { ...DEMO_RECIPE, steps: [{ ...boil, timers: [...boil.timers, { seconds: 1000, mode: "stay", label: "More" }] }, ...rest] };
+    const before = (480 + 240 + 45 + 600 + 540 + 60) * 250;
+    expect(summary(cook(two).at(before).run((c) => finish(c, {})).state, two).plausible).toBe(false);
+    expect(summary(cook(two).at(before + 250_000).run((c) => finish(c, {})).state, two).plausible).toBe(true);
+  });
+
   it("treats any finished session of a timer-less recipe as plausible", () => {
-    const noTimers: Recipe = { ...DEMO_RECIPE, steps: DEMO_RECIPE.steps.map((step) => ({ ...step, timer: undefined })) };
+    const noTimers: Recipe = { ...DEMO_RECIPE, steps: DEMO_RECIPE.steps.map((step) => ({ ...step, timers: [] })) };
     const s = cook(noTimers).at(5000).run((c) => finish(c, {}));
     expect(summary(s.state, noTimers).plausible).toBe(true);
   });

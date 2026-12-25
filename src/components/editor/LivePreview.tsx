@@ -18,7 +18,7 @@ export function LivePreview({ recipe, stepIndex }: { recipe: Recipe; stepIndex: 
       <div className="flex items-center gap-3 lg:block">
         <div className="w-36 shrink-0 overflow-hidden rounded-[16px] border border-[var(--rule)] bg-white lg:w-full">
           {step ? (
-            <Stage recipe={recipe} stepIndex={stepIndex} progress={step.timer ? progress / 100 : null} />
+            <Stage recipe={recipe} stepIndex={stepIndex} progress={step.timers.length ? progress / 100 : null} />
           ) : (
             <p className="p-6 text-center text-[var(--mute)]">Add a step to see it play.</p>
           )}
@@ -32,7 +32,7 @@ export function LivePreview({ recipe, stepIndex }: { recipe: Recipe; stepIndex: 
               {VESSEL_LABEL[sceneAt(recipe, stepIndex, null).vessel]}
               {step.heat ? `, ${step.heat} heat` : ""}
             </p>
-            {step.timer && (
+            {step.timers.length > 0 && (
               <label className="mt-1 block text-sm font-medium lg:mt-3 lg:text-base">
                 Timer progress
                 <input

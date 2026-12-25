@@ -1,6 +1,7 @@
 import type { CookingSession } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import type { PlayerEvent } from "@/lib/player";
+import { normalizeRecipe } from "@/lib/recipe/legacy";
 import type { Recipe } from "@/lib/recipe/types";
 import type { FinishedSession } from "@/lib/stats";
 import { fromRow } from "./rows";
@@ -51,7 +52,7 @@ function toEntry(row: CookingSession & { photo: { createdAt: Date } | null }): S
   return {
     id: row.id,
     recipeId: row.recipeId,
-    recipe: row.recipeSnapshot as unknown as Recipe,
+    recipe: normalizeRecipe(row.recipeSnapshot),
     startedAt: row.startedAt,
     finishedAt: row.finishedAt,
     durationSeconds: row.durationSeconds,

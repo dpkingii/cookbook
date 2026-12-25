@@ -1,3 +1,5 @@
+import { TECHNIQUE_NOTES } from "./technique-notes";
+
 export const STATIONS = ["board", "bowl", "pan", "pot", "oven", "rest"] as const;
 export type Station = (typeof STATIONS)[number];
 
@@ -79,10 +81,11 @@ export interface StepUse {
 }
 
 export interface Step {
+  title?: string;
   text: string;
   technique: Technique;
   heat?: Heat;
-  timer?: StepTimer;
+  timers: StepTimer[];
   cue?: string;
   uses: StepUse[];
   /** Absent on recipes typed by hand: the stage then guesses it from the techniques. */
@@ -106,4 +109,13 @@ export interface Recipe {
 
 export function stationOf(step: Step): Station {
   return TECHNIQUE_STATION[step.technique];
+}
+
+export function titleOf(step: Step): string {
+  const onlyTimer = step.timers.length === 1 ? step.timers[0].label : "";
+  return step.title || onlyTimer || TECHNIQUE_NOTES[step.technique].name;
+}
+
+export function totalTimerSeconds(step: Step): number {
+  return step.timers.reduce((sum, timer) => sum + timer.seconds, 0);
 }

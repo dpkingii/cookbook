@@ -20,11 +20,15 @@ const draft: Omit<Recipe, "id"> = {
       text: "Boil the noodles for 8 minutes.",
       technique: "boil",
       heat: "high",
-      timer: { seconds: 495, mode: "stay", label: "Noodles" },
+      title: "Boil the noodles",
+      timers: [
+        { seconds: 495, mode: "stay", label: "Noodles" },
+        { seconds: 60, mode: "background", label: "Rinse water" },
+      ],
       cue: "Al dente",
       uses: [{ ingredientId: "noodles" }],
     },
-    { text: "Toss with garlic.", technique: "whisk", uses: [{ ingredientId: "garlic", portion: 0.5 }, { ingredientId: "noodles", portion: 0 }] },
+    { text: "Toss with garlic.", technique: "whisk", timers: [], uses: [{ ingredientId: "garlic", portion: 0.5 }, { ingredientId: "noodles", portion: 0 }] },
   ],
 };
 
@@ -66,8 +70,10 @@ describe("draftToForm / formToInput", () => {
   });
 
   it("splits timer seconds into minutes and seconds", () => {
-    const step = draftToForm(draft).steps[0];
-    expect([step.timerOn, step.timerMinutes, step.timerSeconds]).toEqual([true, "8", "15"]);
+    const [first, second] = draftToForm(draft).steps[0].timers;
+    expect([first.minutes, first.seconds]).toEqual(["8", "15"]);
+    expect([second.minutes, second.seconds]).toEqual(["1", "0"]);
+    expect(first.key).not.toBe(second.key);
   });
 
   it("drops blank ingredient rows and uses of removed ingredients", () => {
@@ -79,13 +85,19 @@ describe("draftToForm / formToInput", () => {
     expect(input.steps[0].uses).toEqual([{ ingredientId: "noodles" }]);
   });
 
-  it("omits timer and heat when switched off", () => {
+  it("omits heat when switched off, and timers that are removed or empty", () => {
     const form = draftToForm(draft);
-    form.steps[0].timerOn = false;
+    form.steps[0].timers = [{ key: "t", minutes: "0", seconds: "", mode: "stay", label: "" }];
     form.steps[0].heat = "";
     const step = formToInput(form).steps[0];
-    expect(step.timer).toBeUndefined();
+    expect(step.timers).toEqual([]);
     expect(step.heat).toBeUndefined();
+  });
+
+  it("leaves out a blank title", () => {
+    const form = draftToForm(draft);
+    form.steps[0].title = "  ";
+    expect(formToInput(form).steps[0].title).toBeUndefined();
   });
 
   it("keeps the public flag and defaults new forms to private", () => {

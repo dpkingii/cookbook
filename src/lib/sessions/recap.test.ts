@@ -24,7 +24,7 @@ if (!reachable) {
 }
 
 const tag = `r${randomUUID().slice(0, 8)}`;
-const seed = SEED_RECIPES.find((r) => r.steps.some((s) => s.timer))!;
+const seed = SEED_RECIPES.find((r) => r.steps.some((s) => s.timers.length > 0))!;
 const HOUR = 3_600_000;
 const draft: Partial<Recipe> = { ...seed };
 delete draft.id;

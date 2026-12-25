@@ -1,10 +1,11 @@
 import { initialState, reduce, type PlayerEvent } from "@/lib/player";
-import type { Recipe, Technique } from "@/lib/recipe/types";
+import { totalTimerSeconds, type Recipe, type Technique } from "@/lib/recipe/types";
 
 export interface TimelineStep {
   index: number;
   text: string;
   technique: Technique;
+  /** Every timer of the step added up, or null if it has none. */
   timerSeconds: number | null;
   spentSeconds: number;
   reached: boolean;
@@ -58,7 +59,7 @@ export function buildTimeline(recipe: Recipe, events: readonly PlayerEvent[]): T
       index,
       text: step.text,
       technique: step.technique,
-      timerSeconds: step.timer?.seconds ?? null,
+      timerSeconds: step.timers.length > 0 ? totalTimerSeconds(step) : null,
       spentSeconds: Math.round(spent[index] / 1000),
       reached: reached.has(index) || state.completed.includes(index),
       completed: state.completed.includes(index),

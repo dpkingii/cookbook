@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyForm, type FormState, type IngredientForm } from "./form";
+import { blankTimer, emptyForm, type FormState, type IngredientForm } from "./form";
 import {
   guessStep,
   ingredientsFromLines,
@@ -98,14 +98,20 @@ describe("guessStep", () => {
     const guessed = guessStep(step);
     expect(guessed.technique).toBe("simmer");
     expect(guessed.heat).toBe("low");
-    expect([guessed.timerOn, guessed.timerMinutes, guessed.timerSeconds]).toEqual([true, "10", "0"]);
+    expect(guessed.timers.map((t) => [t.minutes, t.seconds])).toEqual([["10", "0"]]);
   });
 
   it("leaves the timer alone when the text names no duration", () => {
-    const step = { ...emptyForm().steps[0], text: "Chop the onion.", timerOn: true, timerMinutes: "3" };
+    const step = { ...emptyForm().steps[0], text: "Chop the onion.", timers: [{ ...blankTimer(), minutes: "3" }] };
     const guessed = guessStep(step);
     expect(guessed.technique).toBe("chop");
-    expect(guessed.timerMinutes).toBe("3");
+    expect(guessed.timers).toEqual(step.timers);
+  });
+
+  it("replaces only the first timer", () => {
+    const timers = [{ ...blankTimer(), minutes: "3" }, { ...blankTimer(), minutes: "20" }];
+    const guessed = guessStep({ ...emptyForm().steps[0], text: "Simmer for 10 minutes.", timers });
+    expect(guessed.timers.map((t) => t.minutes)).toEqual(["10", "20"]);
   });
 });
 

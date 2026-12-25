@@ -8,7 +8,7 @@ async function main() {
     if (steps.length === 0) continue;
     console.log(`\n## ${slug.replace(/^recipes-/, "")} (${draft.steps.length} steps)`);
     for (const { s, i } of steps) {
-      const timer = s.timer ? ` [${s.timer.seconds}s ${s.timer.mode}]` : "";
+      const timer = s.timers.map((t) => ` [${t.seconds}s ${t.mode}]`).join("");
       console.log(`${String(i + 1).padStart(2)} ${s.technique.padEnd(8)} ${s.heat ?? "-"}${timer} | ${s.text}`);
     }
   }

@@ -7,6 +7,8 @@ export type TimerStatus = "running" | "ringing" | "done" | "cancelled";
 export interface Timer {
   id: string;
   stepIndex: number;
+  /** Which of the step's timers; absent means the first. */
+  timerIndex?: number;
   label: string;
   mode: TimerMode;
   seconds: number;
@@ -107,6 +109,7 @@ const handlers: { [T in PlayerEventType]: Handler<T> } = {
     const timer: Timer = {
       id: e.timerId,
       stepIndex: e.stepIndex,
+      timerIndex: e.timerIndex,
       label: e.label,
       mode: e.mode,
       seconds: e.seconds,

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { TECHNIQUES, VESSELS } from "@/lib/recipe/types";
-import type { Recipe, TokenShape, Vessel } from "@/lib/recipe/types";
+import type { Recipe, StepTimer, TokenShape, Vessel } from "@/lib/recipe/types";
 
 export type StoredRecipe = Recipe & {
   ownerId: string | null;
@@ -31,11 +31,18 @@ export const recipeInclude = (viewerId: string | null) =>
   ({
     cuisine: true,
     ingredients: { orderBy: { position: "asc" } },
-    steps: { orderBy: { position: "asc" }, include: { ingredients: true } },
+    steps: { orderBy: { position: "asc" }, include: { ingredients: true, timers: { orderBy: { position: "asc" } } } },
     favoritedBy: { where: { userId: viewerId ?? NO_USER }, select: { id: true } },
   }) satisfies Prisma.RecipeInclude;
 
 export type RecipeRow = Prisma.RecipeGetPayload<{ include: ReturnType<typeof recipeInclude> }>;
+
+/** The version before step_timers still saves its timer in the step's own columns. */
+function timersOf(step: RecipeRow["steps"][number]): StepTimer[] {
+  if (step.timers.length > 0) return step.timers.map(({ seconds, mode, label }) => ({ seconds, mode, label }));
+  if (step.timerSeconds === null || !step.timerMode) return [];
+  return [{ seconds: step.timerSeconds, mode: step.timerMode, label: step.timerLabel ?? "" }];
+}
 
 export function toStoredRecipe(row: RecipeRow): StoredRecipe {
   return {
@@ -57,13 +64,11 @@ export function toStoredRecipe(row: RecipeRow): StoredRecipe {
       token: { shape: ing.tokenShape as TokenShape, color: ing.tokenColor },
     })),
     steps: row.steps.map((step) => ({
+      title: step.title ?? undefined,
       text: step.text,
       technique: step.technique,
       heat: step.heat ?? undefined,
-      timer:
-        step.timerSeconds != null && step.timerMode
-          ? { seconds: step.timerSeconds, mode: step.timerMode, label: step.timerLabel ?? "" }
-          : undefined,
+      timers: timersOf(step),
       cue: step.cue ?? undefined,
       uses: step.ingredients.map((use) => ({
         ingredientId: use.ingredientId,
@@ -105,16 +110,17 @@ const recipeInputSchema = z
     steps: z
       .array(
         z.object({
+          title: z.string().trim().optional(),
           text: z.string().trim().min(1, "Step text is required"),
           technique: z.enum(TECHNIQUES),
           heat: z.enum(["low", "medium", "high"]).optional(),
-          timer: z
-            .object({
+          timers: z.array(
+            z.object({
               seconds: z.number().int().positive("Timer must be longer than 0 seconds"),
               mode: z.enum(["stay", "background"]),
               label: z.string(),
-            })
-            .optional(),
+            }),
+          ),
           cue: optionalText,
           uses: z.array(
             z.object({
@@ -197,16 +203,17 @@ export function buildRecipeRows(input: RecipeInput, recipeId: string) {
         id: stepIds[position],
         recipeId,
         position,
+        title: step.title || null,
         text: step.text,
         technique: step.technique,
         heat: step.heat,
-        timerSeconds: step.timer?.seconds,
-        timerMode: step.timer?.mode,
-        timerLabel: step.timer?.label,
         cue: step.cue,
         vessel: step.scene?.vessel,
         contents: step.scene?.contents.map((id) => ingredientIds.get(id)!) ?? [],
       }),
+    ),
+    timers: recipe.steps.flatMap((step, i) =>
+      step.timers.map((timer, position): Prisma.StepTimerCreateManyInput => ({ stepId: stepIds[i], position, ...timer })),
     ),
     uses: recipe.steps.flatMap((step, i) =>
       step.uses.map(

@@ -20,7 +20,7 @@ function show({ slug, draft }: { slug: string; draft: RecipeDraft }) {
     console.log(`  - ${i.id} | ${i.quantity ?? ""} ${i.unit ?? ""} ${i.name}${i.note ? ` [${i.note}]` : ""} {${i.token.shape}${i.token.color === "#c9bfae" ? " DEFAULT" : ""}}`);
   }
   draft.steps.forEach((s, n) => {
-    const timer = s.timer ? ` timer=${s.timer.seconds}s/${s.timer.mode}/${s.timer.label}` : "";
+    const timer = s.timers.map((t) => ` timer=${t.seconds}s/${t.mode}/${t.label}`).join("");
     console.log(`${n + 1}. [${s.technique}${s.heat ? `/${s.heat}` : ""}${timer}${s.cue ? ` cue="${s.cue}"` : ""}] ${s.text}`);
     console.log(`     uses: ${s.uses.map((u) => u.ingredientId + (u.portion === 0 ? "(0)" : "")).join(", ")}`);
   });
@@ -35,7 +35,7 @@ function audit(recipes: { slug: string; draft: RecipeDraft }[]) {
     draft.steps.forEach((s, n) => {
       const tag = `${slug}#${n + 1}`;
       if (s.text.length > 160) rows.push(`long(${s.text.length}) ${tag}`);
-      if (s.timer && (s.timer.seconds > 3 * 3600 || s.timer.seconds < 5)) rows.push(`odd timer ${s.timer.seconds}s ${tag}: ${s.text}`);
+      for (const { seconds } of s.timers) if (seconds > 3 * 3600 || seconds < 5) rows.push(`odd timer ${seconds}s ${tag}: ${s.text}`);
     });
   }
   console.log("neutral-token ingredient names:");

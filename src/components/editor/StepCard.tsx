@@ -140,7 +140,7 @@ export function StepCard({
             </Field>
           </div>
 
-          <StepTimer index={index} step={step} error={error(`${at}-timer-minutes`)} onChange={onChange} />
+          <StepTimer index={index} step={step} error={error(`${at}-timer-0-minutes`)} onChange={onChange} />
 
           <Field id={`${at}-cue`} label="What done looks like" hint="Optional. Shown while cooking, for example “golden at the edges”.">
             {(props) => (

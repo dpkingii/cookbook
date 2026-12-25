@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyForm } from "./form";
+import { blankTimer, emptyForm } from "./form";
 import { validateForm } from "./validate";
 
 function valid() {
@@ -60,7 +60,16 @@ describe("validateForm", () => {
 
   it("rejects an empty timer", () => {
     const form = valid();
-    Object.assign(form.steps[0], { timerOn: true, timerMinutes: "0", timerSeconds: "0" });
-    expect(validateForm(form)).toEqual([{ field: "step-0-timer-minutes", message: "Step 1: set the timer to at least 1 second, or turn it off" }]);
+    form.steps[0].timers = [{ ...blankTimer(), minutes: "0", seconds: "0" }];
+    expect(validateForm(form)).toEqual([{ field: "step-0-timer-0-minutes", message: "Step 1: set the timer to at least 1 second, or turn it off" }]);
+  });
+
+  it("checks every timer of a step", () => {
+    const form = valid();
+    form.steps[0].timers = [
+      { ...blankTimer(), minutes: "2" },
+      { ...blankTimer(), seconds: "soon" },
+    ];
+    expect(validateForm(form)).toEqual([{ field: "step-0-timer-1-minutes", message: "Step 1: timer minutes and seconds must be whole numbers" }]);
   });
 });

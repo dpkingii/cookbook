@@ -38,6 +38,7 @@ export function StepScreen({
 }) {
   const i = state.currentStep;
   const step = recipe.steps[i];
+  const firstTimer = step.timers[0];
   const timer = timerForStep(state, i);
   const running = timer?.status === "running";
   const rang = timer?.status === "ringing" || timer?.status === "done";
@@ -88,20 +89,20 @@ export function StepScreen({
             </div>
           )}
 
-          {step.timer && (
+          {firstTimer && (
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
               {running && timer ? (
                 <>
                   <button type="button" onClick={() => run((ctx) => cancelTimer(ctx, timer.id))} className={buttonGhost}>
                     Cancel timer
                   </button>
-                  {step.timer.mode === "background" && (
+                  {firstTimer.mode === "background" && (
                     <span className="text-base text-[var(--mute)]">Keeps running. Move on.</span>
                   )}
                 </>
               ) : (
                 <button type="button" onClick={() => run(startStepTimer)} className={buttonGhost}>
-                  {rang ? "Run it again" : "Start timer"} · {formatDuration(step.timer.seconds)}
+                  {rang ? "Run it again" : "Start timer"} · {formatDuration(firstTimer.seconds)}
                 </button>
               )}
             </div>

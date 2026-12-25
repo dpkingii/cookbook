@@ -21,7 +21,7 @@ export function HeroStage({ recipe }: { recipe: Recipe }) {
 
   return (
     <figure className="sheet overflow-hidden">
-      <Stage recipe={recipe} stepIndex={stepIndex} progress={step.timer ? (tick % 12) / 11 : null} />
+      <Stage recipe={recipe} stepIndex={stepIndex} progress={step.timers.length ? (tick % 12) / 11 : null} />
       <figcaption className="border-t border-[var(--rule)] px-4 py-3">
         <span className="label">
           Step {stepIndex + 1} of {recipe.steps.length}

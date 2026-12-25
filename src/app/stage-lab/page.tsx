@@ -58,6 +58,7 @@ function single(technique: Technique, heat?: Heat): Recipe {
       {
         text: technique,
         technique,
+        timers: [],
         heat: heated && technique !== "drain" ? (heat ?? fallbackHeat) : undefined,
         uses: uses.map((ingredientId) => ({ ingredientId })),
       },
@@ -122,7 +123,7 @@ function NewStations({ narrow = false }: { narrow?: boolean }) {
         <h2 className="mb-4 text-xl font-semibold">Seed recipes at the bowl and oven</h2>
         <div className={`grid gap-3 ${narrow ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-4"}`}>
           {SEED_STEPS.map(({ r, k, st }) => (
-            <Frame key={`${r.id}-${k}`} r={r} k={k} p={st.timer ? 0.5 : null}>
+            <Frame key={`${r.id}-${k}`} r={r} k={k} p={st.timers.length ? 0.5 : null}>
               {st.technique} <span className="text-[var(--mute)]">· {r.title} #{k + 1}</span>
             </Frame>
           ))}
@@ -159,7 +160,7 @@ export default function StageLab() {
     return () => window.removeEventListener("keydown", onKey);
   }, [last]);
 
-  const progress = noTimer || !step.timer ? null : pct / 100;
+  const progress = noTimer || !step.timers.length ? null : pct / 100;
 
   if (only === "new" || only === "narrow") {
     return (
@@ -211,7 +212,7 @@ export default function StageLab() {
               <p className="label mb-1">
                 {step.technique}
                 {step.heat ? ` · ${step.heat} heat` : " · no heat"}
-                {step.timer ? ` · ${Math.round(step.timer.seconds / 60)} min` : ""}
+                {step.timers[0] ? ` · ${Math.round(step.timers[0].seconds / 60)} min` : ""}
               </p>
               <p className="text-2xl font-semibold leading-snug">{step.text}</p>
               {step.cue && <p className="mt-1 text-sm text-[var(--mute)]">Look for: {step.cue}</p>}
@@ -225,7 +226,7 @@ export default function StageLab() {
                   min={0}
                   max={100}
                   value={pct}
-                  disabled={noTimer || !step.timer}
+                  disabled={noTimer || !step.timers.length}
                   onChange={(e) => setPct(Number(e.target.value))}
                   className="flex-1 accent-[var(--ink)]"
                 />
@@ -234,7 +235,7 @@ export default function StageLab() {
               <label className="mt-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={noTimer} onChange={(e) => setNoTimer(e.target.checked)} />
                 No timer (progress = null)
-                {!step.timer && <span className="text-[var(--mute)]">· this step has no timer</span>}
+                {!step.timers.length && <span className="text-[var(--mute)]">· this step has no timer</span>}
               </label>
             </div>
 

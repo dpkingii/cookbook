@@ -166,7 +166,7 @@ export function draftFromLlmSteps(input: DraftInput, out: LlmSteps): RecipeDraft
       text: s.text,
       technique: s.technique as Step["technique"],
       ...(s.heat && { heat: s.heat }),
-      ...(s.timer && s.timer.seconds > 0 && { timer: s.timer }),
+      timers: s.timer && s.timer.seconds > 0 ? [s.timer] : [],
       ...(s.cue && { cue: s.cue }),
       uses: s.uses.filter((u) => ids.has(u.ingredientId)).map((u) => (u.again ? { ingredientId: u.ingredientId, portion: 0 } : { ingredientId: u.ingredientId })),
       scene: { vessel: s.vessel, contents: [...new Set(s.contents)].filter((id) => ids.has(id)) },

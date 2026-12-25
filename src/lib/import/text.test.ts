@@ -48,7 +48,7 @@ describe("draftFromText with headings", () => {
     expect(draft.steps[0].text.startsWith("Season the chicken")).toBe(true);
     expect(draft.steps.map((s) => s.technique)).toContain("sear");
     expect(draft.steps.at(-1)?.technique).toBe("plate");
-    expect(draft.steps.some((s) => s.timer?.seconds === 300)).toBe(true);
+    expect(draft.steps.some((s) => s.timers[0]?.seconds === 300)).toBe(true);
   });
 });
 

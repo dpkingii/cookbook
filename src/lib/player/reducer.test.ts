@@ -202,6 +202,12 @@ describe("timers", () => {
     ]);
   });
 
+  it("timer_started remembers which of the step's timers it is", () => {
+    const [at, boil] = boilTimer(2000);
+    const { state } = play([...cooking, [at, { ...boil, timerIndex: 1 } as EventInput]]);
+    expect(state.timers[0].timerIndex).toBe(1);
+  });
+
   it("ignores a duplicate timer id or a second active timer on the same step", () => {
     const { state } = play([...cooking, boilTimer(2000), boilTimer(3000), boilTimer(4000, "t-boil-2")]);
     expect(state.timers).toHaveLength(1);

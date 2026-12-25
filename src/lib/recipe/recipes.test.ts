@@ -17,7 +17,7 @@ describe("seed recipes", () => {
     for (const step of recipe.steps) {
       expect(TECHNIQUES).toContain(step.technique);
       expect(step.text.length).toBeGreaterThan(0);
-      if (step.timer) expect(step.timer.seconds).toBeGreaterThan(0);
+      for (const timer of step.timers) expect(timer.seconds).toBeGreaterThan(0);
       for (const use of step.uses) {
         expect(ids, `${step.text} uses ${use.ingredientId}`).toContain(use.ingredientId);
         used.add(use.ingredientId);

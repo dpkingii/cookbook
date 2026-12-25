@@ -1,4 +1,4 @@
-import type { StepForm } from "@/lib/recipes/form";
+import { blankTimer, type StepForm, type TimerForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
 import { checkbox, inputClass } from "./ui";
 
@@ -13,7 +13,9 @@ export function StepTimer({
   error?: string;
   onChange: (next: StepForm) => void;
 }) {
-  const at = `step-${index}-timer`;
+  const at = `step-${index}-timer-0`;
+  const timer = step.timers[0];
+  const edit = (change: Partial<TimerForm>) => onChange({ ...step, timers: [{ ...timer, ...change }, ...step.timers.slice(1)] });
   return (
     <fieldset className="min-w-0">
       <legend className="sr-only">Timer</legend>
@@ -21,13 +23,13 @@ export function StepTimer({
         <input
           id={`${at}-on`}
           type="checkbox"
-          checked={step.timerOn}
-          onChange={(event) => onChange({ ...step, timerOn: event.target.checked })}
+          checked={Boolean(timer)}
+          onChange={(event) => onChange({ ...step, timers: event.target.checked ? [blankTimer()] : [] })}
           className={checkbox}
         />
         This step has a timer
       </label>
-      {step.timerOn && (
+      {timer && (
         <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Field id={`${at}-minutes`} label="Minutes" error={error}>
             {(props) => (
@@ -36,8 +38,8 @@ export function StepTimer({
                 inputMode="numeric"
                 placeholder="0"
                 className={inputClass}
-                value={step.timerMinutes}
-                onChange={(event) => onChange({ ...step, timerMinutes: event.target.value })}
+                value={timer.minutes}
+                onChange={(event) => edit({ minutes: event.target.value })}
               />
             )}
           </Field>
@@ -48,8 +50,8 @@ export function StepTimer({
                 inputMode="numeric"
                 placeholder="0"
                 className={inputClass}
-                value={step.timerSeconds}
-                onChange={(event) => onChange({ ...step, timerSeconds: event.target.value })}
+                value={timer.seconds}
+                onChange={(event) => edit({ seconds: event.target.value })}
               />
             )}
           </Field>
@@ -58,8 +60,8 @@ export function StepTimer({
               <select
                 {...props}
                 className={inputClass}
-                value={step.timerMode}
-                onChange={(event) => onChange({ ...step, timerMode: event.target.value as StepForm["timerMode"] })}
+                value={timer.mode}
+                onChange={(event) => edit({ mode: event.target.value as TimerForm["mode"] })}
               >
                 <option value="stay">Stay on this step</option>
                 <option value="background">Run in the background</option>
@@ -72,8 +74,8 @@ export function StepTimer({
                 {...props}
                 placeholder="Noodles"
                 className={inputClass}
-                value={step.timerLabel}
-                onChange={(event) => onChange({ ...step, timerLabel: event.target.value })}
+                value={timer.label}
+                onChange={(event) => edit({ label: event.target.value })}
               />
             )}
           </Field>

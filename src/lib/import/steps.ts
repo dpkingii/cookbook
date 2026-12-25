@@ -258,8 +258,9 @@ export function structureStep(text: string, ingredients: Ingredient[], context: 
       timer = detectTimer(timed ? timed.raw : raw, technique);
     }
     const prev = context.previous;
-    if (!timer && prev && !prev.timer && (COOKING.includes(prev.technique) || PASSIVE.includes(prev.technique))) {
-      prev.timer = detectDelayedTimer(raw, prev.technique);
+    if (!timer && prev && !prev.timers.length && (COOKING.includes(prev.technique) || PASSIVE.includes(prev.technique))) {
+      const delayed = detectDelayedTimer(raw, prev.technique);
+      if (delayed) prev.timers = [delayed];
     }
     const cue = detectCue(shownRaw);
     const groupText = group.sentences.map((x) => x.text).join(" ");
@@ -272,7 +273,7 @@ export function structureStep(text: string, ingredients: Ingredient[], context: 
       text: stepText,
       technique,
       ...(heat && { heat }),
-      ...(timer && { timer }),
+      timers: timer ? [timer] : [],
       ...(cue && { cue }),
       uses,
     };

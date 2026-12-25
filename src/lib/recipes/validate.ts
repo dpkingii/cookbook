@@ -1,4 +1,4 @@
-import { isBlankIngredient, parseQuantity, type FormState } from "./form";
+import { isBlankIngredient, parseQuantity, timerSecondsOf, type FormState } from "./form";
 
 export interface Issue {
   field: string;
@@ -27,14 +27,14 @@ export function validateForm(form: FormState): Issue[] {
   if (form.steps.length === 0) add("add-step", "Add at least one step");
   form.steps.forEach((step, i) => {
     if (!step.text.trim()) add(`step-${i}-text`, `Step ${i + 1} has no text`);
-    if (!step.timerOn) return;
-    const minutes = step.timerMinutes.trim();
-    const seconds = step.timerSeconds.trim();
-    if ((minutes && !isWhole(minutes)) || (seconds && !isWhole(seconds))) {
-      add(`step-${i}-timer-minutes`, `Step ${i + 1}: timer minutes and seconds must be whole numbers`);
-    } else if ((Number(minutes) || 0) * 60 + (Number(seconds) || 0) <= 0) {
-      add(`step-${i}-timer-minutes`, `Step ${i + 1}: set the timer to at least 1 second, or turn it off`);
-    }
+    step.timers.forEach((timer, n) => {
+      const field = `step-${i}-timer-${n}-minutes`;
+      if ([timer.minutes, timer.seconds].some((text) => text.trim() && !isWhole(text))) {
+        add(field, `Step ${i + 1}: timer minutes and seconds must be whole numbers`);
+      } else if (timerSecondsOf(timer) <= 0) {
+        add(field, `Step ${i + 1}: set the timer to at least 1 second, or turn it off`);
+      }
+    });
   });
 
   return issues;

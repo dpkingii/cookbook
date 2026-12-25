@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_RECIPE } from "@/lib/recipe/demo";
+import type { Recipe } from "@/lib/recipe/types";
 import {
   acknowledgeTimer,
   back,
@@ -179,12 +180,21 @@ describe("timers", () => {
       at: T0 + 2000,
       timerId: expect.any(String),
       stepIndex: 0,
+      timerIndex: 0,
       endsAt: T0 + 2000 + 480_000,
       seconds: 480,
       label: "Water to a boil",
       mode: "background",
     });
     expect(e.id).not.toBe((e as { timerId: string }).timerId);
+  });
+
+  it("startStepTimer starts the step's other timers by index", () => {
+    const [boil, ...rest] = DEMO_RECIPE.steps;
+    const recipe: Recipe = { ...DEMO_RECIPE, steps: [{ ...boil, timers: [...boil.timers, { seconds: 30, mode: "stay", label: "Salt" }] }, ...rest] };
+    const ctx = { ...cookingSession().ctx(), recipe };
+    expect(startStepTimer(ctx, 1)).toMatchObject([{ stepIndex: 0, timerIndex: 1, seconds: 30, label: "Salt", mode: "stay" }]);
+    expect(startStepTimer(ctx, 2)).toEqual([]);
   });
 
   it("startStepTimer does nothing on a step without a timer or with one already active", () => {

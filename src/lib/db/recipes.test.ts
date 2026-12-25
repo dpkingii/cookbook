@@ -40,11 +40,15 @@ const base: RecipeInput = {
       text: "Toast the bread.",
       technique: "broil",
       heat: "high",
-      timer: { seconds: 120, mode: "stay", label: "Toasting" },
+      title: "Toast the bread",
+      timers: [
+        { seconds: 120, mode: "stay", label: "Toasting" },
+        { seconds: 30, mode: "background", label: "Cooling" },
+      ],
       cue: "Golden edges",
       uses: [{ ingredientId: "bread" }],
     },
-    { text: "Zest over the top.", technique: "plate", uses: [{ ingredientId: "lemon", portion: 0.5, note: "light" }] },
+    { text: "Zest over the top.", technique: "plate", timers: [], uses: [{ ingredientId: "lemon", portion: 0.5, note: "light" }] },
   ],
 };
 
@@ -187,7 +191,7 @@ describe.skipIf(!reachable)("recipes database", () => {
       isPublic: true,
       cuisine: `${tag}-Brand New`,
       ingredients: [base.ingredients[0]],
-      steps: [{ text: "Just toast.", technique: "broil", uses: [{ ingredientId: "bread" }] }],
+      steps: [{ text: "Just toast.", technique: "broil", timers: [], uses: [{ ingredientId: "bread" }] }],
     };
 
     expect(await db.updateRecipe(id, next, ownerId)).toBe(true);

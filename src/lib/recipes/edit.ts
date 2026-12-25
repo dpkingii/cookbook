@@ -2,7 +2,7 @@ import { detectHeat, detectTechnique } from "@/lib/import/technique";
 import { detectTimer } from "@/lib/import/timer";
 import { parseIngredientLine } from "@/lib/import/ingredient";
 import { guessToken } from "@/lib/import/tokens";
-import { formatQuantity, type FormState, type IngredientForm, type StepForm, type Token } from "./form";
+import { formatQuantity, timerToForm, type FormState, type IngredientForm, type StepForm, type Token } from "./form";
 
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length || from === to) return list as T[];
@@ -88,12 +88,5 @@ export function guessStep(step: StepForm): StepForm {
   const next: StepForm = { ...step, technique, heat: detectHeat(step.text) ?? step.heat, scene: undefined };
   const timer = detectTimer(step.text, technique);
   if (!timer) return next;
-  return {
-    ...next,
-    timerOn: true,
-    timerMinutes: String(Math.floor(timer.seconds / 60)),
-    timerSeconds: String(timer.seconds % 60),
-    timerMode: timer.mode,
-    timerLabel: timer.label,
-  };
+  return { ...next, timers: [timerToForm(timer), ...step.timers.slice(1)] };
 }

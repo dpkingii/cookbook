@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
-import type { Difficulty, Recipe } from "@/lib/recipe/types";
+import { normalizeRecipe } from "@/lib/recipe/legacy";
+import type { Difficulty } from "@/lib/recipe/types";
 import type { CatalogueRecipe } from "@/lib/stats";
 import { PAGE_SIZE } from "@/components/site/Pager";
 import { RESUME_WINDOW_MS } from "@/lib/sessions/queries";
@@ -181,7 +182,7 @@ export async function listInProgress(viewerId: string, now = new Date()): Promis
   return sessions.flatMap((s) => {
     if (seen.has(s.recipeId!)) return [];
     seen.add(s.recipeId!);
-    const recipe = s.recipeSnapshot as unknown as Pick<Recipe, "title" | "steps">;
+    const recipe = normalizeRecipe(s.recipeSnapshot);
     const steps = recipe.steps.length;
     return [{ recipeId: s.recipeId!, title: recipe.title, steps, step: Math.min(steps, (latest.get(s.id) ?? 0) + 1) }];
   });

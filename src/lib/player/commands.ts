@@ -54,15 +54,16 @@ export const back = (ctx: CommandContext) =>
 export const goTo = (ctx: CommandContext, stepIndex: number) =>
   emit(ctx, [{ type: "step_entered", stepIndex }]);
 
-export const startStepTimer = (ctx: CommandContext) => {
+export const startStepTimer = (ctx: CommandContext, timerIndex = 0) => {
   const stepIndex = ctx.state.currentStep;
-  const timer = ctx.recipe.steps[stepIndex]?.timer;
+  const timer = ctx.recipe.steps[stepIndex]?.timers[timerIndex];
   if (!timer) return [];
   return emit(ctx, [
     {
       type: "timer_started",
       timerId: ctx.makeId(),
       stepIndex,
+      timerIndex,
       endsAt: ctx.now + timer.seconds * 1000,
       seconds: timer.seconds,
       label: timer.label,

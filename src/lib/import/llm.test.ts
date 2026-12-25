@@ -31,7 +31,7 @@ describe("draftFromLlmSteps", () => {
     });
     expect(draft.steps.map((s) => s.technique)).toEqual(["mince", "fry"]);
     expect(draft.steps[0]).not.toHaveProperty("heat");
-    expect(draft.steps[1].timer).toEqual({ seconds: 30, mode: "stay", label: "Fry the garlic" });
+    expect(draft.steps[1].timers).toEqual([{ seconds: 30, mode: "stay", label: "Fry the garlic" }]);
     expect(draft.steps[1].uses).toEqual([{ ingredientId: "garlic", portion: 0 }, { ingredientId: "greens" }]);
     expect(draft.warnings).toEqual([]);
   });

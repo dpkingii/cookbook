@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { summary, replay } from "@/lib/player";
 import { SEED_RECIPES } from "@/lib/recipe/seed-recipes";
 import type { RecipeInput } from "@/lib/db/mapping";
-import type { Recipe } from "@/lib/recipe/types";
+import { totalTimerSeconds, type Recipe } from "@/lib/recipe/types";
 import { ingestBody, MAX_EVENTS_PER_REQUEST } from "./schema";
 import { simulateCook } from "./simulate";
 import { buildTimeline } from "./timeline";
@@ -12,6 +12,7 @@ process.env.DATABASE_URL = "postgresql://nickpeng@localhost:5432/cookbook_test";
 
 const { prisma } = await import("@/lib/db/client");
 const { createRecipe, getRecipe } = await import("@/lib/db/recipes");
+const { listInProgress } = await import("@/lib/db/browse");
 const { ingestEvents } = await import("./ingest");
 const { getActiveSession, getSessionDetail, listSessions } = await import("./queries");
 
@@ -24,7 +25,7 @@ if (!reachable) {
 }
 
 const tag = `s${randomUUID().slice(0, 8)}`;
-const seed = SEED_RECIPES.find((r) => r.steps.some((s) => s.timer))!;
+const seed = SEED_RECIPES.find((r) => r.steps.some((s) => s.timers.length > 0))!;
 const HOUR = 3_600_000;
 const draft: Partial<Recipe> = { ...seed };
 delete draft.id;
@@ -60,6 +61,13 @@ describe("ingest body schema", () => {
     expect(parse({ events: [{ ...event, at: Date.now() + 24 * HOUR }] }).success).toBe(false);
   });
 
+  it("keeps which of the step's timers was started, and accepts an old event without it", () => {
+    const timer = { ...event, type: "timer_started", timerId: "t", stepIndex: 0, endsAt: event.at + 60_000, seconds: 60, label: "", mode: "stay" };
+    const parsed = parse({ events: [{ ...timer, timerIndex: 1 }, { ...timer, id: randomUUID() }] });
+    expect(parsed.success && parsed.data.events.map((e) => "timerIndex" in e && e.timerIndex)).toEqual([1, false]);
+    expect(parse({ events: [{ ...timer, timerIndex: -1 }] }).success).toBe(false);
+  });
+
   it("drops fields it does not know about", () => {
     const parsed = parse({ events: [{ ...event, durationSeconds: 1 }] });
     expect(parsed.success && parsed.data.events[0]).not.toHaveProperty("durationSeconds");
@@ -73,13 +81,26 @@ describe("timeline", () => {
     expect(timeline.finished).toBe(true);
     expect(timeline.steps.every((s) => s.completed && s.reached)).toBe(true);
     seed.steps.forEach((step, i) => {
-      const expected = 25 + (step.timer?.seconds ?? 0);
+      const expected = 25 + totalTimerSeconds(step);
       expect(timeline.steps[i].spentSeconds).toBeGreaterThanOrEqual(expected);
       expect(timeline.steps[i].spentSeconds).toBeLessThanOrEqual(expected + 12);
     });
-    const withTimers = seed.steps.filter((s) => s.timer).length;
-    expect(timeline.timers).toHaveLength(withTimers);
+    expect(timeline.timers).toHaveLength(seed.steps.flatMap((s) => s.timers).length);
     expect(timeline.timers.every((t) => t.outcome === "rang" && t.endedOffset! > t.startedOffset)).toBe(true);
+  });
+});
+
+describe("a step with two timers", () => {
+  const [step] = seed.steps.filter((s) => s.timers.length > 0);
+  const timers = [step.timers[0], { seconds: 90, mode: "background" as const, label: "Second" }];
+  const recipe: Recipe = { ...seed, steps: [{ ...step, timers }] };
+  const events = cook(recipe, 1_700_000_000_000);
+
+  it("is cooked and shown with both", () => {
+    const timeline = buildTimeline(recipe, events);
+    expect(timeline.timers.map((t) => [t.label, t.outcome])).toEqual([[timers[0].label, "rang"], ["Second", "rang"]]);
+    expect(timeline.steps[0].timerSeconds).toBe(timers[0].seconds + 90);
+    expect(replay(recipe, events).timers.map((t) => t.timerIndex)).toEqual([0, 1]);
   });
 });
 
@@ -163,6 +184,21 @@ describe.skipIf(!reachable)("session ingestion", () => {
     });
     expect([...row.techniques].sort()).toEqual([...expected.techniques].sort());
     expect(row.techniques.length).toBeGreaterThan(0);
+  });
+
+  it("still opens, resumes and settles a cook stored with one timer per step", async () => {
+    const sessionId = randomUUID();
+    const events = cook(recipe, Date.now() - 2 * HOUR).map((e) => ({ ...e, ...("timerIndex" in e && { timerIndex: undefined }) }));
+    await send(sessionId, events.slice(0, -1));
+    const steps = recipe.steps.map(({ timers, ...step }) => ({ ...step, timer: timers[0] }));
+    await prisma.cookingSession.update({ where: { id: sessionId }, data: { recipeSnapshot: JSON.parse(JSON.stringify({ ...recipe, steps })) } });
+
+    expect((await listInProgress(ownerId)).find((p) => p.recipeId === recipe.id)).toMatchObject({ steps: steps.length });
+    expect(await send(sessionId, events.slice(-1), events.length - 1)).toEqual({ ok: true, finished: true });
+    const { entry, events: stored } = (await getSessionDetail(ownerId, sessionId))!;
+    expect(entry.recipe.steps.map((s) => s.timers)).toEqual(recipe.steps.map((s) => s.timers));
+    expect(entry).toMatchObject({ plausible: true, durationSeconds: summary(replay(recipe, events), recipe).durationSeconds });
+    expect(replay(entry.recipe, stored)).toEqual(replay(recipe, events));
   });
 
   it("settles to the same summary however the batches are split or ordered", async () => {

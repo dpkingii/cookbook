@@ -62,18 +62,18 @@ function stepFlags(step: Step, onHeat: boolean): string[] {
   if (CUTTING.includes(step.technique)) {
     const cook = STRICT_COOK.exec(t);
     const cut = CUT_VERB.exec(t);
-    if (cook && (!cut || cook.index < cut.index || step.timer || step.heat)) out.push("cut-on-cooking");
+    if (cook && (!cut || cook.index < cut.index || step.timers.length || step.heat)) out.push("cut-on-cooking");
   }
   if (step.technique === "drain" && MIX_VERB.test(t)) out.push("drain-on-mixing");
-  if (step.technique === "rest" && !step.timer && !REST_WORD.test(t)) out.push("rest-fallback");
-  if (step.timer) {
-    const { seconds } = step.timer;
+  if (step.technique === "rest" && !step.timers.length && !REST_WORD.test(t)) out.push("rest-fallback");
+  for (const { seconds } of step.timers) {
     if (seconds < 10) out.push("timer-short");
     if (seconds > 3 * 3600 && !PASSIVE_OK.includes(step.technique)) out.push("timer-long");
     const spans = durations(t);
     const match = spans.filter((s) => Math.abs(s.seconds - seconds) <= seconds * 0.25 + 1);
     if (match.length && match.every((s) => s.when)) out.push("timer-when");
-  } else if (COOKING.includes(step.technique)) {
+  }
+  if (!step.timers.length && COOKING.includes(step.technique)) {
     if (durations(t).some((s) => !s.when && s.seconds >= 10)) out.push("cook-no-timer");
   }
   if (t.length > 160) out.push("long-text");
