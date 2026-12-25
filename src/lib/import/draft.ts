@@ -32,8 +32,13 @@ function slug(name: string): string {
 }
 
 export function buildIngredients(lines: string[]): Ingredient[] {
+  return parseIngredients(lines).map((p) => p.ingredient);
+}
+
+/** Each ingredient beside the line it was read from. */
+export function parseIngredients(lines: string[]): { line: string; ingredient: Ingredient }[] {
   const taken = new Set<string>();
-  const out: Ingredient[] = [];
+  const out: { line: string; ingredient: Ingredient }[] = [];
   for (const line of lines) {
     if (!line.trim()) continue;
     const parsed = parseIngredientLine(line);
@@ -43,12 +48,15 @@ export function buildIngredients(lines: string[]): Ingredient[] {
     for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
     taken.add(id);
     out.push({
-      id,
-      name: parsed.name,
-      quantity: parsed.quantity,
-      unit: parsed.unit,
-      ...(parsed.note && { note: parsed.note }),
-      token: guessToken(parsed.name),
+      line: line.trim(),
+      ingredient: {
+        id,
+        name: parsed.name,
+        quantity: parsed.quantity,
+        unit: parsed.unit,
+        ...(parsed.note && { note: parsed.note }),
+        token: guessToken(parsed.name),
+      },
     });
   }
   return out;
