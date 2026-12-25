@@ -403,11 +403,16 @@ test.describe("with reduced motion", () => {
   });
 });
 
-test("tapping a technique explains it, and the bottom bar reaches Cook and Profile", async ({ page }) => {
+test("old Cook links lead to search, and tapping a technique explains it", async ({ page }) => {
+  await page.goto("/cook?q=beef");
+  await expect(page).toHaveURL(/\/recipes\?q=beef$/);
+  await expect(page.getByRole("searchbox")).toHaveValue("beef");
   await page.goto("/cook");
-  await expect(page.getByRole("heading", { level: 1, name: "What are you making?" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "What are you cooking?" })).toBeVisible();
   await page.getByRole("searchbox").fill("pomodoro");
   await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/recipes\?q=pomodoro$/);
   await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
   await page.getByRole("link", { name: "Cook this" }).click();
   await page.getByRole("button", { name: /^Start cooking/ }).click();
@@ -417,8 +422,44 @@ test("tapping a technique explains it, and the bottom bar reaches Cook and Profi
   await expect(sheet).toContainText("bubbling hard");
   await sheet.getByRole("button", { name: "Got it" }).click();
   await expect(sheet).toBeHidden();
+});
 
-  await page.goto("/profile");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Techniques", { exact: true }).first()).toBeVisible();
+test("the bottom bar reaches Home, Add and Profile, where a guest can log in", async ({ page }) => {
+  const tab = (name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name });
+  await page.goto("/");
+  await expect(tab("Home")).toHaveAttribute("aria-current", "page");
+  await tab("Profile").click();
+  await expect(tab("Profile")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await tab("Add").click();
+  await expect(page).toHaveURL(/\/recipes\/new$/);
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Add from a link" }).click();
+  await expect(page.getByLabel("Recipe link")).toBeVisible();
+});
+
+test("a cook in progress can be picked up from Home", async ({ page }) => {
+  await startPomodoro(page);
+  await page.getByRole("button", { name: /^Next step/ }).click();
+  await expect(page.getByText("Step 2 of 10")).toBeVisible();
+  const card = page.getByRole("region", { name: "Pick up where you left off" }).getByRole("link", { name: /Garlic & Basil Pomodoro/ });
+  // Home reads the cook from the server, which hears of each step a moment later.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("cookbook:outbox"))).toBe("[]");
+  await page.goto("/");
+  await expect(card).toContainText("Step 2 of 10");
+  await card.click();
+  await expect(page.getByText("Step 2 of 10")).toBeVisible();
+});
+
+test("dish pictures are drawn as they come into view, without moving the page", async ({ page }) => {
+  await page.goto("/");
+  const pictures = page.getByRole("region", { name: "Recipes", exact: true }).getByRole("listitem");
+  await expect(pictures.first().locator("svg").first()).toBeVisible();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  await expect(pictures.last().locator("svg")).toHaveCount(0);
+  await pictures.last().scrollIntoViewIfNeeded();
+  await expect(pictures.last().locator("svg").first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(height);
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
 });

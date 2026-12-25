@@ -9,7 +9,7 @@ import { RecipeEditor } from "./RecipeEditor";
 
 type Stage = { kind: "import" } | { kind: "draft"; recipe: EditableRecipe; warnings: string[] } | { kind: "scratch" };
 
-export function NewRecipeFlow({ canSave }: { canSave: boolean }) {
+export function NewRecipeFlow({ canSave, fromLink }: { canSave: boolean; fromLink: boolean }) {
   const [stage, setStage] = useState<Stage>({ kind: "import" });
   const [round, setRound] = useState(0);
   const startOver = () => {
@@ -35,6 +35,7 @@ export function NewRecipeFlow({ canSave }: { canSave: boolean }) {
       {stage.kind === "import" ? (
         <div className="max-w-xl">
           <ImportPanel
+            fromLink={fromLink}
             onDraft={(draft: RecipeDraft) => {
               const { warnings, ...recipe } = draft;
               setStage({ kind: "draft", recipe, warnings });

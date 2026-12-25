@@ -103,7 +103,7 @@ export function DetailsSection({
               {form.isPublic ? "Public: everyone can find this recipe" : "Private: only you can see this recipe"}
             </span>
             <span className={`block ${hintClass}`}>
-              Public recipes appear in the catalogue on the home page.
+              Public recipes appear in everyone&rsquo;s recipe list.
             </span>
           </span>
         </label>

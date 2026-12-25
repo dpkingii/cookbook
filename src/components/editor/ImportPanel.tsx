@@ -30,9 +30,17 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-export function ImportPanel({ onDraft, onScratch }: { onDraft: (draft: RecipeDraft) => void; onScratch: () => void }) {
+export function ImportPanel({
+  fromLink,
+  onDraft,
+  onScratch,
+}: {
+  fromLink: boolean;
+  onDraft: (draft: RecipeDraft) => void;
+  onScratch: () => void;
+}) {
   const uid = useId();
-  const [tab, setTab] = useState<TabId>("text");
+  const [tab, setTab] = useState<TabId>(fromLink ? "url" : "text");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);

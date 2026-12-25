@@ -65,7 +65,7 @@ export default async function MyRecipesPage({ searchParams }: { searchParams: Pr
             </h2>
             {mine.rows.length ? (
               <>
-                <RecipeList rows={mine.rows} showVisibility />
+                <RecipeList rows={mine.rows} viewerId={member!.id} showVisibility />
                 <Pager page={mine.page} pages={mine.pages} params={{}} />
               </>
             ) : (
@@ -79,9 +79,9 @@ export default async function MyRecipesPage({ searchParams }: { searchParams: Pr
               Favourites · {favourites.length}
             </h2>
             {favourites.length ? (
-              <RecipeList rows={favourites} />
+              <RecipeList rows={favourites} viewerId={member!.id} />
             ) : (
-              <Empty href="/" action="Browse recipes">
+              <Empty href="/recipes" action="Browse recipes">
                 No favourites yet. Tap Favourite on any recipe page and it will wait for you here.
               </Empty>
             )}

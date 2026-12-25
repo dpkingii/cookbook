@@ -1,12 +1,13 @@
 import type { Prisma } from "@prisma/client";
 import { normalizeRecipe } from "@/lib/recipe/legacy";
-import type { Difficulty } from "@/lib/recipe/types";
+import type { Difficulty, Recipe } from "@/lib/recipe/types";
 import type { CatalogueRecipe } from "@/lib/stats";
 import { PAGE_SIZE } from "@/components/site/Pager";
 import { RESUME_WINDOW_MS } from "@/lib/sessions/queries";
 import { prisma } from "./client";
+import { recipeInclude, toStoredRecipe } from "./mapping";
 
-/** Read-only queries for lists: one flat row per recipe, no steps or ingredients loaded. */
+/** Read-only queries for lists. Rows are flat, with no steps or ingredients; `listDishRecipes` loads those for the pictures. */
 
 const NO_USER = "00000000-0000-0000-0000-000000000000";
 
@@ -36,6 +37,8 @@ const rowSelect = (viewerId: string | null) =>
   }) satisfies Prisma.RecipeSelect;
 
 type Row = Prisma.RecipeGetPayload<{ select: ReturnType<typeof rowSelect> }>;
+
+const NEWEST_FIRST = [{ createdAt: "desc" }, { id: "asc" }] satisfies Prisma.RecipeOrderByWithRelationInput[];
 
 const visibleTo = (viewerId: string | null): Prisma.RecipeWhereInput =>
   viewerId ? { OR: [{ isPublic: true }, { userId: viewerId }] } : { isPublic: true };
@@ -102,26 +105,49 @@ export async function listRecipePage(query: RecipeQuery & { page?: string }) {
   const rows = await prisma.recipe.findMany({
     where,
     select: rowSelect(query.viewerId),
-    orderBy: [{ createdAt: query.scope === "mine" || query.scope === "favorites" ? "desc" : "asc" }, { id: "asc" }],
+    orderBy: NEWEST_FIRST,
     skip: (page - 1) * PAGE_SIZE,
     take: PAGE_SIZE,
   });
   return { rows: await toRows(rows, query.viewerId), total, page, pages };
 }
 
+/** The viewer's own recipes, topped up with public ones, and how many of the rows are their own. */
+export async function listHomeRecipes(viewerId: string | null, take: number) {
+  const list = (where: Prisma.RecipeWhereInput, limit: number) =>
+    prisma.recipe.findMany({ where, select: rowSelect(viewerId), orderBy: NEWEST_FIRST, take: limit });
+  const own = viewerId ? await list({ userId: viewerId }, take) : [];
+  const rest = own.length < take ? await list({ isPublic: true, id: { notIn: own.map((r) => r.id) } }, take - own.length) : [];
+  return { rows: await toRows([...own, ...rest], viewerId), own: own.length };
+}
+
+export function countRecipes(viewerId: string | null): Promise<number> {
+  return prisma.recipe.count({ where: visibleTo(viewerId) });
+}
+
+/** Whole recipes, by id, for drawing their dishes. Ids the viewer cannot see are left out. */
+export async function listDishRecipes(ids: string[], viewerId: string | null): Promise<Map<string, Recipe>> {
+  if (ids.length === 0) return new Map();
+  const rows = await prisma.recipe.findMany({
+    where: { AND: [{ id: { in: ids } }, visibleTo(viewerId)] },
+    include: recipeInclude(viewerId),
+  });
+  return new Map(rows.map((r) => [r.id, toStoredRecipe(r)]));
+}
+
 export async function listFavouriteRows(viewerId: string, take?: number) {
   const rows = await prisma.recipe.findMany({
     where: { AND: [visibleTo(viewerId), { favoritedBy: { some: { userId: viewerId } } }] },
     select: rowSelect(viewerId),
-    orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+    orderBy: NEWEST_FIRST,
     take,
   });
   return toRows(rows, viewerId);
 }
 
-export async function listCuisineNames(): Promise<string[]> {
+export async function listCuisineNames(viewerId: string | null): Promise<string[]> {
   const rows = await prisma.cuisine.findMany({
-    where: { recipes: { some: { isPublic: true } } },
+    where: { recipes: { some: visibleTo(viewerId) } },
     select: { name: true },
     orderBy: { name: "asc" },
   });
@@ -155,6 +181,8 @@ export interface InProgress {
   title: string;
   step: number;
   steps: number;
+  /** The recipe as it was when the cook started. */
+  recipe: Recipe;
 }
 
 export async function listInProgress(viewerId: string, now = new Date()): Promise<InProgress[]> {
@@ -184,7 +212,7 @@ export async function listInProgress(viewerId: string, now = new Date()): Promis
     seen.add(s.recipeId!);
     const recipe = normalizeRecipe(s.recipeSnapshot);
     const steps = recipe.steps.length;
-    return [{ recipeId: s.recipeId!, title: recipe.title, steps, step: Math.min(steps, (latest.get(s.id) ?? 0) + 1) }];
+    return [{ recipeId: s.recipeId!, title: recipe.title, steps, step: Math.min(steps, (latest.get(s.id) ?? 0) + 1), recipe }];
   });
 }
 
