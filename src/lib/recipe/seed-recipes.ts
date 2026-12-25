@@ -29,6 +29,7 @@ const FRIED_RICE: Recipe = {
   ],
   steps: [
     {
+      title: "Slice the chicken",
       text: "Slice the chicken thighs into thin, bite-size pieces.",
       technique: "slice",
       timers: [],
@@ -36,6 +37,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "chicken" }],
     },
     {
+      title: "Marinate the chicken",
       text: "Toss the chicken with half the soy sauce, the shaoxing wine and cornstarch, and leave it to marinate.",
       technique: "marinate",
       timers: [{ seconds: 600, mode: "background", label: "Marinating chicken" }],
@@ -48,6 +50,7 @@ const FRIED_RICE: Recipe = {
       ],
     },
     {
+      title: "Break up the rice",
       text: "Break up the cold rice with your fingers and let it sit on the counter.",
       technique: "rest",
       timers: [{ seconds: 300, mode: "background", label: "Rice loosening" }],
@@ -55,6 +58,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "rice" }],
     },
     {
+      title: "Mince ginger, slice scallions",
       text: "Mince the ginger and garlic. Slice the scallions thin, keeping whites and greens apart.",
       technique: "mince",
       timers: [],
@@ -62,6 +66,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "ginger" }, { ingredientId: "garlic" }, { ingredientId: "scallions" }],
     },
     {
+      title: "Whisk the eggs",
       text: "Whisk the eggs with a pinch of white pepper.",
       technique: "whisk",
       timers: [],
@@ -69,6 +74,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "eggs" }, { ingredientId: "pepper", portion: 0.5 }],
     },
     {
+      title: "Sear the chicken",
       text: "Heat the wok until it smokes, then sear the chicken in a single layer with a spoonful of oil. Lift it out.",
       technique: "sear",
       heat: "high",
@@ -77,6 +83,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "chicken" }, { ingredientId: "oil", portion: 0.35 }],
     },
     {
+      title: "Scramble the eggs",
       text: "Add a little oil and pour in the eggs. Scramble into soft curds and lift them out.",
       technique: "fry",
       heat: "high",
@@ -85,6 +92,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "eggs" }, { ingredientId: "oil", portion: 0.25 }],
     },
     {
+      title: "Stir-fry ginger and garlic",
       text: "Stir-fry the ginger, garlic and scallion whites in the remaining oil.",
       technique: "saute",
       heat: "medium",
@@ -98,6 +106,7 @@ const FRIED_RICE: Recipe = {
       ],
     },
     {
+      title: "Toss the rice and peas",
       text: "Add the rice and peas. Press, toss and repeat over the highest heat.",
       technique: "fry",
       heat: "high",
@@ -106,6 +115,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "rice" }, { ingredientId: "peas" }],
     },
     {
+      title: "Return chicken and eggs",
       text: "Return the chicken and eggs, then add the rest of the soy, white pepper, sesame oil and scallion greens. Toss to combine.",
       technique: "saute",
       heat: "high",
@@ -121,6 +131,7 @@ const FRIED_RICE: Recipe = {
       ],
     },
     {
+      title: "Serve in warm bowls",
       text: "Serve straight from the wok into warm bowls.",
       technique: "plate",
       timers: [],
@@ -155,6 +166,7 @@ const SHEET_PAN: Recipe = {
   ],
   steps: [
     {
+      title: "Heat the oven",
       text: "Slide a rack into the upper third and heat the oven to 220°C.",
       technique: "bake",
       heat: "high",
@@ -163,6 +175,7 @@ const SHEET_PAN: Recipe = {
       uses: [],
     },
     {
+      title: "Cut cauliflower into florets",
       text: "Cut the cauliflower into florets about the size of a walnut.",
       technique: "chop",
       timers: [],
@@ -170,6 +183,7 @@ const SHEET_PAN: Recipe = {
       uses: [{ ingredientId: "cauliflower" }],
     },
     {
+      title: "Slice carrots and onion",
       text: "Slice the carrots into thick diagonal coins and the onion into wedges.",
       technique: "slice",
       timers: [],
@@ -177,6 +191,7 @@ const SHEET_PAN: Recipe = {
       uses: [{ ingredientId: "carrots" }, { ingredientId: "onion" }],
     },
     {
+      title: "Toss vegetables with oil",
       text: "Pile everything onto a sheet pan with the chickpeas. Add the oil, cumin, paprika and most of the salt, and toss to coat.",
       technique: "season",
       timers: [],
@@ -193,6 +208,7 @@ const SHEET_PAN: Recipe = {
       ],
     },
     {
+      title: "Roast the vegetables",
       text: "Roast on the upper rack.",
       technique: "roast",
       heat: "high",
@@ -201,6 +217,7 @@ const SHEET_PAN: Recipe = {
       uses: [],
     },
     {
+      title: "Mince the garlic",
       text: "Mince the garlic.",
       technique: "mince",
       timers: [],
@@ -208,6 +225,7 @@ const SHEET_PAN: Recipe = {
       uses: [{ ingredientId: "garlic" }],
     },
     {
+      title: "Whisk the lemon yoghurt",
       text: "Whisk the yoghurt with the lemon zest and juice, garlic, remaining oil and a pinch of salt.",
       technique: "whisk",
       timers: [],
@@ -221,6 +239,7 @@ const SHEET_PAN: Recipe = {
       ],
     },
     {
+      title: "Stir and roast again",
       text: "Pull the pan, stir the vegetables over and roast again.",
       technique: "roast",
       heat: "high",
@@ -229,6 +248,7 @@ const SHEET_PAN: Recipe = {
       uses: [],
     },
     {
+      title: "Broil until charred",
       text: "Switch the oven to broil for a last blast of char.",
       technique: "broil",
       heat: "high",
@@ -237,6 +257,7 @@ const SHEET_PAN: Recipe = {
       uses: [],
     },
     {
+      title: "Rest the vegetables",
       text: "Let the vegetables rest on the pan.",
       technique: "rest",
       timers: [{ seconds: 180, mode: "background", label: "Resting" }],
@@ -244,6 +265,7 @@ const SHEET_PAN: Recipe = {
       uses: [],
     },
     {
+      title: "Pile vegetables onto the yoghurt",
       text: "Swoosh the yoghurt onto a platter, pile the vegetables on top and scatter with torn parsley.",
       technique: "plate",
       timers: [],

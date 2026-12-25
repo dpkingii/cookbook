@@ -22,6 +22,7 @@ export const DEMO_RECIPE: Recipe = {
   ],
   steps: [
     {
+      title: "Boil salted water",
       text: "Put a large pot of well-salted water on to boil.",
       technique: "boil",
       heat: "high",
@@ -30,6 +31,7 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "salt", portion: 0, note: "a big pinch extra" }],
     },
     {
+      title: "Chop the onion",
       text: "Finely chop the onion.",
       technique: "chop",
       timers: [],
@@ -37,6 +39,7 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "onion" }],
     },
     {
+      title: "Mince the garlic",
       text: "Mince the garlic.",
       technique: "mince",
       timers: [],
@@ -44,6 +47,7 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "garlic" }],
     },
     {
+      title: "Sweat the onion",
       text: "Sweat the onion in the olive oil.",
       technique: "saute",
       heat: "medium",
@@ -52,6 +56,7 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "oil" }, { ingredientId: "onion" }],
     },
     {
+      title: "Stir in the garlic",
       text: "Add the garlic and stir until fragrant.",
       technique: "saute",
       heat: "medium",
@@ -60,6 +65,7 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "garlic" }],
     },
     {
+      title: "Simmer the tomatoes",
       text: "Add the tomatoes and salt, then simmer.",
       technique: "simmer",
       heat: "low",
@@ -68,6 +74,7 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "tomatoes" }, { ingredientId: "salt" }],
     },
     {
+      title: "Boil the spaghetti",
       text: "Drop the spaghetti into the boiling water.",
       technique: "boil",
       heat: "high",
@@ -76,12 +83,14 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "spaghetti" }],
     },
     {
+      title: "Drain the pasta",
       text: "Drain the pasta, saving a cup of the water.",
       technique: "drain",
       timers: [],
       uses: [{ ingredientId: "spaghetti", portion: 0 }],
     },
     {
+      title: "Toss pasta in the sauce",
       text: "Toss the pasta through the sauce with torn basil.",
       technique: "saute",
       heat: "low",
@@ -90,6 +99,7 @@ export const DEMO_RECIPE: Recipe = {
       uses: [{ ingredientId: "spaghetti", portion: 0 }, { ingredientId: "basil" }],
     },
     {
+      title: "Finish with parmesan",
       text: "Plate and finish with parmesan.",
       technique: "plate",
       timers: [],

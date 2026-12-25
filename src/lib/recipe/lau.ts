@@ -64,6 +64,7 @@ const BEEF_CHOW_FUN: Recipe = {
   ],
   steps: [
     {
+      title: "Slice the flank steak",
       text: "Slice the flank steak across the grain, about ¼ inch thick.",
       technique: "slice",
       timers: [],
@@ -71,12 +72,14 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: uses("beef"),
     },
     {
+      title: "Cut onion and scallions",
       text: "Slice the onion thin and cut the scallions into 1-inch pieces, whites and greens apart.",
       technique: "slice",
       timers: [],
       uses: uses("onion", "scallions"),
     },
     {
+      title: "Whisk the marinade",
       text: "Whisk the marinade until smooth.",
       technique: "whisk",
       timers: [],
@@ -84,6 +87,7 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: uses("soda", "starch", "m-oyster", "m-soy", "m-tamari", "pepper", "m-water", "wine", "sugar"),
     },
     {
+      title: "Coat beef in the marinade",
       text: "Coat the beef in the marinade, then stir in the oil to seal it.",
       technique: "marinate",
       timers: [{ seconds: 600, mode: "background", label: "Beef marinating" }],
@@ -91,6 +95,7 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: [...again("beef"), ...uses("m-oil")],
     },
     {
+      title: "Pull the noodles apart",
       text: "Gently pull the rice noodles apart so no strands are stuck together.",
       technique: "rest",
       timers: [],
@@ -98,12 +103,14 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: uses("noodles"),
     },
     {
+      title: "Stir the sauce together",
       text: "Stir the tamari, soy sauce and oyster sauce together for the sauce.",
       technique: "whisk",
       timers: [],
       uses: uses("s-tamari", "s-soy", "s-oyster"),
     },
     {
+      title: "Sear the beef",
       text: "Get the wok smoking hot, add oil, then sear the beef and take it out.",
       technique: "sear",
       heat: "high",
@@ -112,6 +119,7 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: [{ ingredientId: "oil", portion: 0.67 }, ...again("beef")],
     },
     {
+      title: "Fry onion and scallion whites",
       text: "Wipe the wok. Fry the onion and scallion whites until fragrant.",
       technique: "fry",
       heat: "high",
@@ -119,6 +127,7 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: [{ ingredientId: "oil", portion: 0.33 }, ...again("onion", "scallions")],
     },
     {
+      title: "Toss noodles in the sauce",
       text: "Add the noodles and the sauce. Toss slowly, then add the sprouts and scallion greens.",
       technique: "fry",
       heat: "high",
@@ -127,6 +136,7 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: [...again("noodles", "s-soy"), ...uses("sprouts")],
     },
     {
+      title: "Return beef, add sesame oil",
       text: "Return the beef and cook everything together. Off the heat, add the sesame oil.",
       technique: "fry",
       heat: "high",
@@ -134,6 +144,7 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: [...again("beef"), ...uses("sesame")],
     },
     {
+      title: "Taste and plate",
       text: "Taste, adjust and plate for the middle of the table.",
       technique: "plate",
       timers: [],
@@ -170,6 +181,7 @@ const CHAR_SIU: Recipe = {
   ],
   steps: [
     {
+      title: "Cut and prick the pork",
       text: "Cut the pork into long strips about 1 inch thick, then prick both sides all over with a fork.",
       technique: "slice",
       timers: [],
@@ -177,19 +189,25 @@ const CHAR_SIU: Recipe = {
       uses: uses("pork"),
     },
     {
+      title: "Mix the marinade",
       text: "Mix the marinade until smooth, mashing in the bean curd.",
       technique: "whisk",
       timers: [],
       uses: uses("garlic-salt", "brown-sugar", "oyster", "soy", "hoisin", "red-wine", "shaoxing", "bean-curd", "five-spice", "colour"),
     },
     {
+      title: "Massage and refrigerate the pork",
       text: "Massage the marinade into the pork for two minutes, seal it in a bag and refrigerate overnight.",
       technique: "marinate",
-      timers: [{ seconds: 28800, mode: "background", label: "Pork marinating" }],
+      timers: [
+        { seconds: 120, mode: "stay", label: "Massage pork" },
+        { seconds: 28800, mode: "background", label: "Pork marinating" },
+      ],
       cue: "At least 6 hours, no more than 24",
       uses: again("pork"),
     },
     {
+      title: "Heat the oven",
       text: "Heat the oven to 425°F / 218°C. Lay the pork on a rack over a foil-lined tray with a splash of water underneath.",
       technique: "roast",
       heat: "high",
@@ -197,6 +215,7 @@ const CHAR_SIU: Recipe = {
       uses: again("pork"),
     },
     {
+      title: "Roast and baste the pork",
       text: "Roast, then baste both sides with leftover marinade.",
       technique: "roast",
       heat: "high",
@@ -204,6 +223,7 @@ const CHAR_SIU: Recipe = {
       uses: again("pork"),
     },
     {
+      title: "Roast and baste again",
       text: "Roast again, then baste both sides with marinade a second time.",
       technique: "roast",
       heat: "high",
@@ -211,6 +231,7 @@ const CHAR_SIU: Recipe = {
       uses: again("pork"),
     },
     {
+      title: "Roast and baste with honey",
       text: "Thin the honey with the water. Roast, then baste both sides with the honey.",
       technique: "roast",
       heat: "high",
@@ -218,6 +239,7 @@ const CHAR_SIU: Recipe = {
       uses: [...uses("honey", "water"), ...again("pork")],
     },
     {
+      title: "Char the edges",
       text: "Give it a final blast until the edges char.",
       technique: "broil",
       heat: "high",
@@ -226,12 +248,14 @@ const CHAR_SIU: Recipe = {
       uses: again("pork"),
     },
     {
+      title: "Baste and rest the pork",
       text: "Baste once more with honey and let the pork rest before slicing.",
       technique: "rest",
       timers: [{ seconds: 300, mode: "background", label: "Resting" }],
       uses: again("pork", "honey"),
     },
     {
+      title: "Slice and serve the pork",
       text: "Slice across the grain and serve.",
       technique: "plate",
       timers: [],
@@ -268,6 +292,7 @@ const CONGEE: Recipe = {
   ],
   steps: [
     {
+      title: "Rinse the rice",
       text: "Rinse the rice three times, swirling with your hand and draining each time.",
       technique: "drain",
       timers: [],
@@ -275,6 +300,7 @@ const CONGEE: Recipe = {
       uses: uses("rice"),
     },
     {
+      title: "Boil the water",
       text: "Put the water on to boil.",
       technique: "boil",
       heat: "high",
@@ -282,12 +308,14 @@ const CONGEE: Recipe = {
       uses: uses("water"),
     },
     {
+      title: "Cut ginger and green onion",
       text: "Cut the ginger into thin strips. Chop the green onion and cilantro small.",
       technique: "chop",
       timers: [],
       uses: uses("ginger", "scallion", "cilantro"),
     },
     {
+      title: "Slice and massage the chicken",
       text: "Slice the chicken thin. Massage in the cornstarch, oyster sauce, bouillon and water, then stir in the oil.",
       technique: "marinate",
       timers: [],
@@ -295,6 +323,7 @@ const CONGEE: Recipe = {
       uses: uses("chicken", "starch", "oyster", "m-bouillon", "m-water", "oil"),
     },
     {
+      title: "Add rice, stir once",
       text: "Once the water is boiling, add the rice and stir once. Then leave it alone.",
       technique: "boil",
       heat: "high",
@@ -303,6 +332,7 @@ const CONGEE: Recipe = {
       uses: again("rice"),
     },
     {
+      title: "Partly cover and cook",
       text: "Partly cover the pot and cook on medium.",
       technique: "simmer",
       heat: "medium",
@@ -311,6 +341,7 @@ const CONGEE: Recipe = {
       uses: again("rice"),
     },
     {
+      title: "Whisk the pot hard",
       text: "Whisk the pot hard to break the rice down.",
       technique: "simmer",
       heat: "medium",
@@ -319,6 +350,7 @@ const CONGEE: Recipe = {
       uses: again("rice"),
     },
     {
+      title: "Add the chicken",
       text: "Turn the heat to high. Add the chicken a little at a time, stirring so it doesn't clump.",
       technique: "boil",
       heat: "high",
@@ -327,6 +359,7 @@ const CONGEE: Recipe = {
       uses: again("chicken"),
     },
     {
+      title: "Stir in ginger and salt",
       text: "Stir in the ginger, salt and bouillon.",
       technique: "simmer",
       heat: "high",
@@ -334,6 +367,7 @@ const CONGEE: Recipe = {
       uses: [...again("ginger"), ...uses("salt", "bouillon")],
     },
     {
+      title: "Ladle into bowls",
       text: "Ladle into bowls and top with green onion and cilantro.",
       technique: "plate",
       timers: [],
@@ -363,6 +397,7 @@ const SEARED_SALMON: Recipe = {
   ],
   steps: [
     {
+      title: "Cut and dry the salmon",
       text: "Cut the salmon into pieces about 2 inches long and pat each one completely dry.",
       technique: "slice",
       timers: [],
@@ -370,12 +405,14 @@ const SEARED_SALMON: Recipe = {
       uses: uses("salmon"),
     },
     {
+      title: "Season the salmon",
       text: "Season both sides with white pepper and garlic salt, then let it sit.",
       technique: "season",
       timers: [{ seconds: 180, mode: "background", label: "Salmon seasoning" }],
       uses: [...again("salmon"), ...uses("pepper", "garlic-salt")],
     },
     {
+      title: "Dust with cornstarch",
       text: "Dust all four sides of each piece lightly in cornstarch.",
       technique: "season",
       timers: [],
@@ -383,6 +420,7 @@ const SEARED_SALMON: Recipe = {
       uses: [...again("salmon"), ...uses("starch")],
     },
     {
+      title: "Sear salmon skin side down",
       text: "Heat the oil on high until it shimmers. Sear the salmon skin side down.",
       technique: "sear",
       heat: "high",
@@ -391,6 +429,7 @@ const SEARED_SALMON: Recipe = {
       uses: [...uses("oil"), ...again("salmon")],
     },
     {
+      title: "Flip and sear flesh side",
       text: "Flip and sear the flesh side.",
       technique: "sear",
       heat: "high",
@@ -399,6 +438,7 @@ const SEARED_SALMON: Recipe = {
       uses: again("salmon"),
     },
     {
+      title: "Sear the narrow sides",
       text: "Sear the two narrow sides, then splash the wine around the edge of the pan.",
       technique: "sear",
       heat: "high",
@@ -407,6 +447,7 @@ const SEARED_SALMON: Recipe = {
       uses: [...again("salmon"), ...uses("wine")],
     },
     {
+      title: "Plate the salmon",
       text: "Plate straight away while the crust is crisp.",
       technique: "plate",
       timers: [],
@@ -441,24 +482,28 @@ const STIR_FRIED_BROCCOLI: Recipe = {
   ],
   steps: [
     {
+      title: "Soak and rinse the broccoli",
       text: "Soak the broccoli floret side down in salted water, swish it around, then rinse and drain.",
       technique: "drain",
       timers: [{ seconds: 150, mode: "background", label: "Broccoli soaking" }],
       uses: uses("broccoli", "soak-salt"),
     },
     {
+      title: "Stir the white sauce",
       text: "Stir the white sauce together until the cornstarch dissolves.",
       technique: "whisk",
       timers: [],
       uses: uses("salt", "sugar", "s-wine", "bouillon", "starch", "s-water"),
     },
     {
+      title: "Mix water and wine",
       text: "Mix the water and wine in a cup and set it by the stove.",
       technique: "whisk",
       timers: [],
       uses: uses("water", "wine"),
     },
     {
+      title: "Cut through the stems",
       text: "Cut through the stems only, then pull the florets apart into even pieces.",
       technique: "chop",
       timers: [],
@@ -466,6 +511,7 @@ const STIR_FRIED_BROCCOLI: Recipe = {
       uses: again("broccoli"),
     },
     {
+      title: "Stir-fry the broccoli",
       text: "Heat the wok on high, add the oil, then stir-fry the broccoli.",
       technique: "fry",
       heat: "high",
@@ -474,6 +520,7 @@ const STIR_FRIED_BROCCOLI: Recipe = {
       uses: [...uses("oil"), ...again("broccoli")],
     },
     {
+      title: "Pour in water and cover",
       text: "Pour in the water and wine and cover the wok at once.",
       technique: "simmer",
       heat: "high",
@@ -482,6 +529,7 @@ const STIR_FRIED_BROCCOLI: Recipe = {
       uses: again("broccoli", "water"),
     },
     {
+      title: "Pour in the white sauce",
       text: "Stir the white sauce again, pour it in and toss until it thickens.",
       technique: "fry",
       heat: "high",
@@ -490,6 +538,7 @@ const STIR_FRIED_BROCCOLI: Recipe = {
       uses: again("broccoli", "starch"),
     },
     {
+      title: "Plate the broccoli",
       text: "Plate while it is still bright green.",
       technique: "plate",
       timers: [],
@@ -528,12 +577,14 @@ const EGG_DROP_SOUP: Recipe = {
   ],
   steps: [
     {
+      title: "Peel and slice the shrimp",
       text: "Peel the shrimp, slice each one in half lengthwise, rinse, then toss with white pepper and cornstarch.",
       technique: "slice",
       timers: [],
       uses: uses("shrimp", "m-pepper", "cornstarch"),
     },
     {
+      title: "Dice the carrot",
       text: "Peel the carrot, slice it thin, then chop the slices into small dice.",
       technique: "chop",
       timers: [],
@@ -541,12 +592,14 @@ const EGG_DROP_SOUP: Recipe = {
       uses: uses("carrot"),
     },
     {
+      title: "Cut tofu into small cubes",
       text: "Cut the tofu into thin strips, then into small cubes.",
       technique: "chop",
       timers: [],
       uses: uses("tofu"),
     },
     {
+      title: "Heat the broth",
       text: "Put the broth and hot water on high heat.",
       technique: "boil",
       heat: "high",
@@ -554,12 +607,14 @@ const EGG_DROP_SOUP: Recipe = {
       uses: uses("broth", "water"),
     },
     {
+      title: "Make the starch slurry",
       text: "Stir the potato starch into its water to make a slurry.",
       technique: "whisk",
       timers: [],
       uses: uses("potato-starch", "slurry-water"),
     },
     {
+      title: "Beat the eggs",
       text: "Beat the eggs with a spoonful of water, lifting the fork upward as you go.",
       technique: "whisk",
       timers: [],
@@ -567,6 +622,7 @@ const EGG_DROP_SOUP: Recipe = {
       uses: uses("eggs", "egg-water"),
     },
     {
+      title: "Add tofu and shrimp",
       text: "When the pot boils, add the tofu and shrimp and stir.",
       technique: "boil",
       heat: "high",
@@ -575,6 +631,7 @@ const EGG_DROP_SOUP: Recipe = {
       uses: again("tofu", "shrimp"),
     },
     {
+      title: "Pour in the slurry",
       text: "Stir the slurry again and pour it in slowly while stirring the soup.",
       technique: "simmer",
       heat: "medium",
@@ -583,6 +640,7 @@ const EGG_DROP_SOUP: Recipe = {
       uses: again("potato-starch"),
     },
     {
+      title: "Pour in the egg",
       text: "Turn off the heat. Pour the egg in a thin stream while stirring gently in one direction.",
       technique: "simmer",
       timers: [],
@@ -590,12 +648,14 @@ const EGG_DROP_SOUP: Recipe = {
       uses: again("eggs"),
     },
     {
+      title: "Season the soup",
       text: "Season with salt, white pepper, oil and sugar, and taste.",
       technique: "simmer",
       timers: [],
       uses: uses("salt", "pepper", "oil", "sugar"),
     },
     {
+      title: "Serve with carrot on top",
       text: "Pour into a serving bowl and scatter the carrot on top.",
       technique: "plate",
       timers: [],
@@ -634,36 +694,42 @@ const EGG_FRIED_RICE: Recipe = {
   ],
   steps: [
     {
+      title: "Rinse and cook the rice",
       text: "Rinse the rice three times, drain well and cook it with the water in a rice cooker.",
       technique: "boil",
       timers: [{ seconds: 1200, mode: "background", label: "Rice cooking" }],
       uses: uses("rice", "rice-water"),
     },
     {
+      title: "Dice green onion and carrot",
       text: "Dice the green parts of the onion. Cut the carrot into strips, then small dice.",
       technique: "chop",
       timers: [],
       uses: uses("scallion", "carrot"),
     },
     {
+      title: "Crack and season the eggs",
       text: "Crack the eggs into a bowl and season with salt.",
       technique: "whisk",
       timers: [],
       uses: uses("eggs", "egg-salt"),
     },
     {
+      title: "Leave the rice to steam",
       text: "When the rice is done, leave it covered to steam.",
       technique: "rest",
       timers: [{ seconds: 120, mode: "background", label: "Rice steaming" }],
       uses: again("rice"),
     },
     {
+      title: "Microwave the vegetables",
       text: "Microwave the carrot, corn and peas with the water for 2 minutes, then drain.",
       technique: "drain",
       timers: [{ seconds: 120, mode: "background", label: "Vegetables" }],
       uses: [...uses("peas", "veg-water"), ...again("carrot")],
     },
     {
+      title: "Fluff the rice",
       text: "Fluff the rice with chopsticks to let the steam out.",
       technique: "rest",
       timers: [{ seconds: 90, mode: "stay", label: "Fluff rice" }],
@@ -671,6 +737,7 @@ const EGG_FRIED_RICE: Recipe = {
       uses: again("rice"),
     },
     {
+      title: "Pour in the eggs",
       text: "Heat the wok until barely smoking, add the oil, lower the heat and pour in the beaten eggs.",
       technique: "fry",
       heat: "medium",
@@ -679,6 +746,7 @@ const EGG_FRIED_RICE: Recipe = {
       uses: [...uses("oil"), ...again("eggs")],
     },
     {
+      title: "Stir-fry the rice",
       text: "Add the rice onto the eggs and stir-fry on high, pressing out clumps with the flat of the spatula.",
       technique: "fry",
       heat: "high",
@@ -687,6 +755,7 @@ const EGG_FRIED_RICE: Recipe = {
       uses: again("rice"),
     },
     {
+      title: "Add the vegetables",
       text: "Add the vegetables and toss.",
       technique: "fry",
       heat: "high",
@@ -694,6 +763,7 @@ const EGG_FRIED_RICE: Recipe = {
       uses: again("carrot", "peas"),
     },
     {
+      title: "Season and toss the rice",
       text: "On low heat, pour the two soy sauces, salt, sugar and bouillon over the rice. Back to high and toss.",
       technique: "fry",
       heat: "high",
@@ -702,6 +772,7 @@ const EGG_FRIED_RICE: Recipe = {
       uses: uses("light-soy", "dark-soy", "salt", "sugar", "bouillon"),
     },
     {
+      title: "Add oil and green onion",
       text: "Add the finishing oil and green onion and give it a last toss.",
       technique: "fry",
       heat: "high",
@@ -709,6 +780,7 @@ const EGG_FRIED_RICE: Recipe = {
       uses: [...uses("finish-oil"), ...again("scallion")],
     },
     {
+      title: "Flip rice onto a plate",
       text: "Pack into a bowl and flip onto a plate for a neat mound.",
       technique: "plate",
       timers: [],
@@ -739,12 +811,14 @@ const STEAMED_EGG: Recipe = {
   ],
   steps: [
     {
+      title: "Chop the scallions",
       text: "Chop the scallions for the garnish.",
       technique: "chop",
       timers: [],
       uses: uses("scallions"),
     },
     {
+      title: "Boil water in the wok",
       text: "Set a steamer rack in the wok, add water to come a third of the way up your bowl, cover and bring to a boil.",
       technique: "boil",
       heat: "high",
@@ -752,12 +826,14 @@ const STEAMED_EGG: Recipe = {
       uses: [],
     },
     {
+      title: "Beat the eggs",
       text: "Beat the eggs with the salt, bouillon and oil.",
       technique: "whisk",
       timers: [],
       uses: uses("eggs", "salt", "bouillon", "oil"),
     },
     {
+      title: "Stir in the warm water",
       text: "Stir the warm water into the eggs, half a cup per egg.",
       technique: "whisk",
       timers: [],
@@ -765,6 +841,7 @@ const STEAMED_EGG: Recipe = {
       uses: uses("water"),
     },
     {
+      title: "Pour in eggs and cover",
       text: "Put the empty bowl on the rack, pour the egg mixture in and cover the wok.",
       technique: "boil",
       heat: "high",
@@ -773,6 +850,7 @@ const STEAMED_EGG: Recipe = {
       uses: again("eggs"),
     },
     {
+      title: "Steam the eggs gently",
       text: "Lower the heat and steam gently, lid on.",
       technique: "simmer",
       heat: "low",
@@ -781,12 +859,14 @@ const STEAMED_EGG: Recipe = {
       uses: again("eggs"),
     },
     {
+      title: "Top with scallions and pepper",
       text: "Lift the lid and top with scallions and white pepper.",
       technique: "season",
       timers: [],
       uses: [...again("scallions"), ...uses("pepper")],
     },
     {
+      title: "Lift out and serve",
       text: "Lift the bowl out with oven mitts and serve.",
       technique: "plate",
       timers: [],
@@ -823,18 +903,21 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
   ],
   steps: [
     {
+      title: "Cut green beans and mushrooms",
       text: "Cut the ends off the green beans and cut them in half, or into 1.5\u20132 inch pieces. Cut the roots off the mushrooms and cut them to the same size. Wash and drain both.",
       technique: "slice",
       timers: [],
       uses: uses("beans", "mushrooms"),
     },
     {
+      title: "Cut pepper, garlic and chilies",
       text: "Cut the pepper into thin strips, slice the garlic thinly and cut the chilies in half.",
       technique: "slice",
       timers: [],
       uses: uses("pepper", "garlic", "chilies"),
     },
     {
+      title: "Boil the green beans",
       text: "Bring a pot of water to a boil. Add the olive oil and salt, drop in the green beans, stir and cover.",
       technique: "boil",
       heat: "high",
@@ -843,18 +926,21 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: [...uses("olive-oil", "boil-salt"), ...again("beans")],
     },
     {
+      title: "Drain the green beans",
       text: "Drain the green beans in a colander. You don't need to save the broth.",
       technique: "drain",
       timers: [],
       uses: again("beans"),
     },
     {
+      title: "Mix the slurry",
       text: "Mix the cornstarch and water into a small slurry.",
       technique: "whisk",
       timers: [],
       uses: uses("starch", "water"),
     },
     {
+      title: "Heat the wok",
       text: "Heat the wok on high for 2\u20133 minutes, add the corn oil and heat until it shimmers.",
       technique: "fry",
       heat: "high",
@@ -863,6 +949,7 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: uses("oil"),
     },
     {
+      title: "Fry garlic and chilies",
       text: "Stir the garlic and chilies constantly.",
       technique: "fry",
       heat: "high",
@@ -870,6 +957,7 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: again("garlic", "chilies"),
     },
     {
+      title: "Cook the green beans",
       text: "Add the blanched green beans and cook.",
       technique: "fry",
       heat: "high",
@@ -877,6 +965,7 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: again("beans"),
     },
     {
+      title: "Add the bean sauce",
       text: "Add the ground bean sauce, sugar, salt and chicken bouillon and stir.",
       technique: "fry",
       heat: "high",
@@ -884,6 +973,7 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: uses("bean-sauce", "sugar", "salt", "bouillon"),
     },
     {
+      title: "Add mushrooms and pepper",
       text: "Add the mushrooms and pepper and stir.",
       technique: "fry",
       heat: "high",
@@ -891,6 +981,7 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: again("mushrooms", "pepper"),
     },
     {
+      title: "Stir in the slurry",
       text: "Re-stir the slurry, add it and keep stirring.",
       technique: "fry",
       heat: "high",
@@ -898,6 +989,7 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: again("starch", "water"),
     },
     {
+      title: "Taste and plate",
       text: "Taste and adjust if needed, then plate the green beans.",
       technique: "plate",
       timers: [],
