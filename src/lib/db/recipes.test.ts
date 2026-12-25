@@ -72,11 +72,14 @@ function normalise(stored: Recipe | StoredRecipe) {
     ingredients: recipe.ingredients.map((ing) => ({ ...ing, id: ids.get(ing.id) })),
     steps: recipe.steps.map((step) => ({
       ...step,
-      uses: step.uses.map((use) => ({
-        ingredientId: ids.get(use.ingredientId),
-        note: use.note,
-        ...(use.portion !== undefined && use.portion !== 1 && { portion: use.portion }),
-      })),
+      // step_ingredients has no position, so the database returns a step's uses in no fixed order.
+      uses: step.uses
+        .map((use) => ({
+          ingredientId: ids.get(use.ingredientId),
+          note: use.note,
+          ...(use.portion !== undefined && use.portion !== 1 && { portion: use.portion }),
+        }))
+        .sort((a, b) => a.ingredientId!.localeCompare(b.ingredientId!)),
     })),
   };
 }
