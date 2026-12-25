@@ -6,7 +6,7 @@ import { Pager } from "@/components/site/Pager";
 import { RecipeList } from "@/components/site/RecipeList";
 import { SearchField } from "@/components/site/SearchField";
 import { plural } from "@/components/stats/format";
-import { display, inlineLink } from "@/components/ui/styles";
+import { inlineLink, pageTitle } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { countRecipes, listCuisineNames, listRecipePage } from "@/lib/db/browse";
 
@@ -33,7 +33,7 @@ export default async function RecipesPage({ searchParams }: PageProps<"/recipes"
   return (
     <AppShell>
       <BackLink href="/">Home</BackLink>
-      <h1 className={`${display} mt-1 text-[28px] leading-tight lg:text-4xl`}>Recipes</h1>
+      <h1 className={`${pageTitle} mt-1`}>Recipes</h1>
       <div className="mt-5">
         <SearchField count={count} defaultValue={q} />
       </div>

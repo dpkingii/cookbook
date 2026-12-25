@@ -5,7 +5,7 @@ import { DishPicture } from "@/components/site/DishPicture";
 import { ring } from "@/components/site/focus";
 import { RecipeList } from "@/components/site/RecipeList";
 import { SearchField } from "@/components/site/SearchField";
-import { display, textLink } from "@/components/ui/styles";
+import { pageTitle, textLink } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import {
   countRecipes,
@@ -74,7 +74,7 @@ export default async function Home() {
 
   return (
     <AppShell>
-      <h1 className={`${display} text-[28px] leading-tight lg:text-4xl`}>What are you cooking?</h1>
+      <h1 className={pageTitle}>What are you cooking?</h1>
       <div className="mt-5 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-3">
         <SearchField count={count} />
         <Link

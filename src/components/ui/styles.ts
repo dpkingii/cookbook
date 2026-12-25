@@ -18,8 +18,14 @@ export const input = `w-full rounded-[12px] border border-transparent bg-[var(--
 /** Recipe names, step text, page titles. */
 export const display = "font-bold tracking-[-0.02em] text-[var(--ink)]";
 
-/** Very large figures: session time, streak. */
-export const figure = "font-semibold leading-[0.92] tracking-[-0.04em] tabular-nums";
+/** The one h1 of a page. */
+export const pageTitle = `${display} text-[28px] leading-tight lg:text-4xl`;
+
+/** A section's h2. */
+export const heading = "text-lg font-bold tracking-[-0.01em] text-[var(--ink)]";
+
+/** The one large figure of a finish screen: session time, streak. */
+export const figure = "text-5xl font-bold leading-none tracking-[-0.03em] tabular-nums";
 
 /** A row in a hairline list. */
 export const listRow = "flex items-baseline justify-between gap-3 border-t border-[var(--rule)] py-3";

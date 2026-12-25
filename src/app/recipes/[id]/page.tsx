@@ -12,7 +12,7 @@ import { DishPicture } from "@/components/site/DishPicture";
 import { ring } from "@/components/site/focus";
 import { quietButton } from "@/components/editor/ui";
 import { formatMinutes, plural } from "@/components/stats/format";
-import { buttonPrimary, display } from "@/components/ui/styles";
+import { buttonPrimary, pageTitle } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { getRecipe } from "@/lib/db/recipes";
 import { scaleOf, scaleRecipe } from "@/lib/recipe/scale";
@@ -58,7 +58,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
         </div>
 
         <div className="min-w-0">
-          <h1 className={`${display} mt-6 break-words text-[28px] leading-tight lg:mt-0 lg:text-4xl`}>{recipe.title}</h1>
+          <h1 className={`${pageTitle} mt-6 break-words lg:mt-0`}>{recipe.title}</h1>
           {recipe.source && (
             <a
               href={recipe.source.url}
