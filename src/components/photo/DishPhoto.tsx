@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { photoUrl, uploadPhoto } from "@/lib/photos/client";
-import { buttonGhost, textLink } from "@/components/ui/styles";
+import { quietButton } from "@/components/editor/ui";
+import { buttonGhost } from "@/components/ui/styles";
 import { EmptyPlate } from "./EmptyPlate";
 import { PhotoButton } from "./PhotoButton";
 
@@ -47,7 +48,7 @@ export function DishPhoto({ sessionId, version: loaded, title }: { sessionId: st
   return (
     <div className="mt-6">
       {version === null ? (
-        <div className="sheet flex items-center gap-4 p-4">
+        <div className="tile flex items-center gap-4 p-4">
           <EmptyPlate className="w-24 shrink-0" />
           <div>
             <p className="text-base">No photo of this one yet.</p>
@@ -58,15 +59,13 @@ export function DishPhoto({ sessionId, version: loaded, title }: { sessionId: st
         </div>
       ) : (
         <>
-          <div className="sheet max-w-lg p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
-            <img src={photoUrl(sessionId, version)} alt={`Your ${title}`} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <PhotoButton className={textLink} onPhoto={save} onError={() => setProblem("unreadable")}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
+          <img src={photoUrl(sessionId, version)} alt={`Your ${title}`} className="aspect-[4/3] w-full max-w-lg rounded-[16px] object-cover" />
+          <div className="-ml-3 mt-1 flex flex-wrap gap-1">
+            <PhotoButton className={quietButton} onPhoto={save} onError={() => setProblem("unreadable")}>
               {busy ? "Saving…" : "Replace photo"}
             </PhotoButton>
-            <button type="button" disabled={busy} onClick={remove} className={textLink}>
+            <button type="button" disabled={busy} onClick={remove} className={quietButton}>
               Remove
             </button>
           </div>

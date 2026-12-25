@@ -19,23 +19,42 @@ export function CardsSkeleton() {
   );
 }
 
-export function PageSkeleton({ label, rows = 6, cards = false }: { label: string; rows?: number; cards?: boolean }) {
+/** The top of the page has the size and place of its back link, small label and title, so they don't move when it arrives. */
+export function PageSkeleton({
+  label,
+  rows = 6,
+  cards = false,
+  back = true,
+  reading = false,
+}: {
+  label: string;
+  rows?: number;
+  /** A grid of recipes, on a page with no small label over its title. */
+  cards?: boolean;
+  back?: boolean;
+  reading?: boolean;
+}) {
   return (
-    <AppShell>
+    <AppShell reading={reading}>
       <div aria-busy="true">
         <p className="sr-only" role="status">
           {label}
         </p>
-        <div className={`h-3 w-20 ${block}`} />
-        <div className={`mt-4 h-10 w-3/4 max-w-sm ${block}`} />
+        {back && (
+          <div className="flex min-h-11 items-center">
+            <div className={`h-4 w-20 ${block}`} />
+          </div>
+        )}
+        {!cards && <div className={`h-5 w-16 ${back ? "mt-2" : ""} ${block}`} />}
+        <div className={`h-[35px] w-3/4 max-w-sm lg:h-[45px] ${cards ? "my-[13px] lg:my-2" : "mt-1"} ${block}`} />
         {cards ? (
-          <div className="mt-10">
+          <div className="mt-[58px]">
             <CardsSkeleton />
           </div>
         ) : (
-          <div className="mt-10 border-b border-[var(--rule)]">
+          <div className="mt-6">
             {Array.from({ length: rows }, (_, i) => (
-              <div key={i} className="border-t border-[var(--rule)] py-4">
+              <div key={i} className="border-b border-[var(--rule)] py-4">
                 <div className={`h-5 w-2/3 ${block}`} />
                 <div className={`mt-2 h-3 w-1/2 ${block}`} />
               </div>
