@@ -95,6 +95,14 @@ describe("applyAnnotations", () => {
     expect(applyAnnotations(withTimers([]), answer([fry, greens])).steps[0].timers).toEqual([fry, greens]);
   });
 
+  it("never drops a saved timer over 24 hours, whatever the answer holds", () => {
+    const cure = { seconds: 2_419_200, mode: "background" as const, label: "Cure" };
+    const saved = [cure, fry];
+    for (const timers of [[], [greens], [cure, fry], [cure, fry, greens], [fry, greens]]) {
+      expect(applyAnnotations(withTimers(saved), answer(timers)).steps[0].timers).toBe(saved);
+    }
+  });
+
   it("ignores a wait over 24 hours", () => {
     expect(applyAnnotations(withTimers([]), answer([{ ...fry, seconds: 172_800 }, greens])).steps[0].timers).toEqual([greens]);
   });

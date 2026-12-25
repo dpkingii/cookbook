@@ -81,6 +81,21 @@ export const MAX_TIMER_NAME = 200;
 export const runnableTimers = (timers: readonly StepTimer[]): StepTimer[] =>
   timers.filter((t) => t.seconds > 0 && t.seconds <= MAX_TIMER_SECONDS).map((t) => ({ ...t, label: t.label.slice(0, MAX_TIMER_NAME) }));
 
+/** The recipe as it is cooked. The cooking screen and the saved cook must both use this, since events name a timer by its position. */
+export const cookable = <R extends { steps: Step[] }>(recipe: R): R => ({
+  ...recipe,
+  steps: recipe.steps.map((step) => ({ ...step, timers: runnableTimers(step.timers) })),
+});
+
+export const tooLong = (timer: StepTimer) => timer.seconds > MAX_TIMER_SECONDS || timer.label.length > MAX_TIMER_NAME;
+
+/** Takes `timer` out of `saved` if it is there unchanged, so a timer from before the limits can stay but not be copied. */
+export function takeSaved(saved: StepTimer[], timer: StepTimer): boolean {
+  const at = saved.findIndex((t) => t.seconds === timer.seconds && t.mode === timer.mode && t.label.trim() === timer.label.trim());
+  if (at >= 0) saved.splice(at, 1);
+  return at >= 0;
+}
+
 export interface StepUse {
   ingredientId: string;
   /** Portion of the ingredient line used here, 0–1. Defaults to 1. */

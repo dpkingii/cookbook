@@ -79,11 +79,11 @@ export async function createRecipe(input: RecipeInput, ownerId: string): Promise
 
 export async function updateRecipe(id: string, input: RecipeInput, ownerId: string): Promise<boolean> {
   if (!UUID.test(id)) return false;
-  const rows = buildRecipeRows(input, id);
 
   return prisma.$transaction(async (tx) => {
-    const owned = await tx.recipe.findFirst({ where: { id, userId: ownerId }, select: { id: true } });
+    const owned = await tx.recipe.findFirst({ where: { id, userId: ownerId }, include: recipeInclude(ownerId) });
     if (!owned) return false;
+    const rows = buildRecipeRows(input, id, toStoredRecipe(owned).steps.flatMap((step) => step.timers));
 
     const cuisine = await tx.cuisine.upsert({
       where: { name: rows.cuisineName },

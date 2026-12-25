@@ -106,6 +106,6 @@ export function guessStep(step: StepForm): StepForm {
   if (!timer) return next;
   const [first, ...others] = step.timers;
   const typed = first?.label.trim() && first.label !== first.guessedLabel;
-  const guessed = { ...timerToForm(timer), guessedLabel: timer.label };
+  const guessed = { ...timerToForm(timer), guessedLabel: timer.label, saved: first?.saved };
   return { ...next, timers: [typed ? { ...guessed, label: first.label } : guessed, ...others] };
 }

@@ -1,5 +1,5 @@
-import { MAX_TIMER_NAME, MAX_TIMER_SECONDS } from "@/lib/recipe/types";
-import { isBlankIngredient, parseQuantity, timerSecondsOf, type FormState } from "./form";
+import { MAX_TIMER_NAME, MAX_TIMER_SECONDS, takeSaved } from "@/lib/recipe/types";
+import { isBlankIngredient, parseQuantity, timerSecondsOf, type FormState, type TimerForm } from "./form";
 
 export interface Issue {
   field: string;
@@ -7,6 +7,9 @@ export interface Issue {
 }
 
 const isWhole = (text: string) => /^\d+$/.test(text.trim());
+
+const unchanged = (timer: TimerForm) =>
+  timer.saved !== undefined && takeSaved([timer.saved], { seconds: timerSecondsOf(timer), mode: timer.mode, label: timer.label });
 
 export function validateForm(form: FormState): Issue[] {
   const issues: Issue[] = [];
@@ -35,10 +38,10 @@ export function validateForm(form: FormState): Issue[] {
         add(field, `${at}: timer minutes and seconds must be whole numbers`);
       } else if (timerSecondsOf(timer) <= 0) {
         add(field, `${at}: set the timer to at least 1 second, or remove it`);
-      } else if (timerSecondsOf(timer) > MAX_TIMER_SECONDS) {
+      } else if (timerSecondsOf(timer) > MAX_TIMER_SECONDS && !unchanged(timer)) {
         add(field, `${at}: a timer can run for 24 hours at most`);
       }
-      if (timer.label.trim().length > MAX_TIMER_NAME) {
+      if (timer.label.trim().length > MAX_TIMER_NAME && !unchanged(timer)) {
         add(`step-${i}-timer-${n}-label`, `${at}: keep the timer's name to ${MAX_TIMER_NAME} characters`);
       }
     });

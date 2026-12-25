@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { MAX_TIMER_NAME, MAX_TIMER_SECONDS, runnableTimers, TECHNIQUES, VESSELS } from "@/lib/recipe/types";
+import { MAX_TIMER_NAME, MAX_TIMER_SECONDS, takeSaved, TECHNIQUES, tooLong, VESSELS } from "@/lib/recipe/types";
 import type { Recipe, StepTimer, TokenShape, Vessel } from "@/lib/recipe/types";
 
 export type StoredRecipe = Recipe & {
@@ -39,9 +39,9 @@ export type RecipeRow = Prisma.RecipeGetPayload<{ include: ReturnType<typeof rec
 
 /** The version before step_timers still saves its timer in the step's own columns. */
 function timersOf(step: RecipeRow["steps"][number]): StepTimer[] {
-  if (step.timers.length > 0) return runnableTimers(step.timers.map(({ seconds, mode, label }) => ({ seconds, mode, label })));
+  if (step.timers.length > 0) return step.timers.map(({ seconds, mode, label }) => ({ seconds, mode, label }));
   if (step.timerSeconds === null || !step.timerMode) return [];
-  return runnableTimers([{ seconds: step.timerSeconds, mode: step.timerMode, label: step.timerLabel ?? "" }]);
+  return [{ seconds: step.timerSeconds, mode: step.timerMode, label: step.timerLabel ?? "" }];
 }
 
 export function toStoredRecipe(row: RecipeRow): StoredRecipe {
@@ -116,9 +116,9 @@ const recipeInputSchema = z
           heat: z.enum(["low", "medium", "high"]).optional(),
           timers: z.array(
             z.object({
-              seconds: z.number().int().positive("Timer must be longer than 0 seconds").max(MAX_TIMER_SECONDS, "Timer can run for 24 hours at most"),
+              seconds: z.number().int().positive("Timer must be longer than 0 seconds"),
               mode: z.enum(["stay", "background"]),
-              label: z.string().max(MAX_TIMER_NAME, `Timer name can have ${MAX_TIMER_NAME} characters at most`),
+              label: z.string(),
             }),
           ),
           cue: optionalText,
@@ -155,7 +155,8 @@ const recipeInputSchema = z
     });
   });
 
-export function parseRecipeInput(input: RecipeInput): z.output<typeof recipeInputSchema> {
+/** `saved` holds the timers the recipe has now. One over the limits is only accepted if it is among them, unchanged. */
+export function parseRecipeInput(input: RecipeInput, saved: readonly StepTimer[] = []): z.output<typeof recipeInputSchema> {
   const result = recipeInputSchema.safeParse(input);
   if (!result.success) {
     const problems = result.error.issues.map((issue) => {
@@ -164,11 +165,20 @@ export function parseRecipeInput(input: RecipeInput): z.output<typeof recipeInpu
     });
     throw new Error(`Invalid recipe. ${problems.join("; ")}`);
   }
+  const left = [...saved];
+  for (const timer of result.data.steps.flatMap((step) => step.timers)) {
+    if (!tooLong(timer) || takeSaved(left, timer)) continue;
+    throw new Error(
+      timer.seconds > MAX_TIMER_SECONDS
+        ? "Invalid recipe. Timer can run for 24 hours at most"
+        : `Invalid recipe. Timer name can have ${MAX_TIMER_NAME} characters at most`,
+    );
+  }
   return result.data;
 }
 
-export function buildRecipeRows(input: RecipeInput, recipeId: string) {
-  const recipe = parseRecipeInput(input);
+export function buildRecipeRows(input: RecipeInput, recipeId: string, saved?: readonly StepTimer[]) {
+  const recipe = parseRecipeInput(input, saved);
   const ingredientIds = new Map(recipe.ingredients.map((ing) => [ing.id, randomUUID()]));
   const stepIds = recipe.steps.map(() => randomUUID());
 

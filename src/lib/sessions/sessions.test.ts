@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { addTimer, beginCooking, initialState, reduce, replay, start, summary, tick, type CommandContext, type PlayerEvent } from "@/lib/player";
+import { addTimer, beginCooking, initialState, reduce, replay, start, startStepTimer, summary, tick, type CommandContext, type PlayerEvent } from "@/lib/player";
 import { SEED_RECIPES } from "@/lib/recipe/seed-recipes";
 import type { RecipeInput } from "@/lib/db/mapping";
-import { totalTimerSeconds, type Recipe } from "@/lib/recipe/types";
+import { cookable, totalTimerSeconds, type Recipe } from "@/lib/recipe/types";
 import { ingestBody, MAX_EVENTS_PER_REQUEST } from "./schema";
 import { simulateCook } from "./simulate";
 import { buildTimeline } from "./timeline";
@@ -167,6 +167,35 @@ describe.skipIf(!reachable)("session ingestion", () => {
     const row = await prisma.cookingSession.findUniqueOrThrow({ where: { id: sessionId } });
     expect(row).toMatchObject({ userId: ownerId, recipeId: recipe.id, finishedAt: null, durationSeconds: null });
     expect((row.recipeSnapshot as { title: string }).title).toBe(recipe.title);
+  });
+
+  it("snapshots a recipe without its timer over 24 hours, so the timers' positions match the cooking screen's", async () => {
+    const own = await createRecipe({ ...(draft as RecipeInput), title: `${tag} cured`, cuisine: `${tag}-Fusion` }, ownerId);
+    cleanup.push(own);
+    const step = await prisma.recipeStep.findFirstOrThrow({ where: { recipeId: own, position: 0 } });
+    await prisma.stepTimer.deleteMany({ where: { stepId: step.id } });
+    await prisma.stepTimer.createMany({
+      data: [2_419_200, 60, 120].map((seconds, position) => ({ stepId: step.id, position, seconds, mode: "background" as const, label: `T${seconds}` })),
+    });
+
+    const cooked = cookable((await getRecipe(own, ownerId))!);
+    expect(cooked.steps[0].timers.map((t) => t.seconds)).toEqual([60, 120]);
+
+    const sessionId = randomUUID();
+    const now = Date.now() - HOUR;
+    let state = initialState(cooked);
+    const events = [start, beginCooking, (c: CommandContext) => startStepTimer(c, 1)].flatMap((command) => {
+      const made = command({ state, recipe: cooked, now, makeId: randomUUID });
+      state = reduce(state, made);
+      return made;
+    });
+    expect(ingestBody.safeParse({ recipeId: own, from: 0, events }).success).toBe(true);
+    expect(await send(sessionId, events, 0, ownerId, own)).toEqual({ ok: true, finished: false });
+
+    const { recipeSnapshot } = await prisma.cookingSession.findUniqueOrThrow({ where: { id: sessionId } });
+    const snapshot = recipeSnapshot as unknown as Recipe;
+    expect(snapshot.steps[0].timers).toEqual(cooked.steps[0].timers);
+    expect(snapshot.steps[0].timers[state.timers[0].timerIndex!].label).toBe(state.timers[0].label);
   });
 
   it("keeps the snapshot when the recipe is edited or deleted later", async () => {

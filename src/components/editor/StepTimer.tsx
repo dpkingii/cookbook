@@ -1,7 +1,8 @@
 import { addStepTimer, removeStepTimer, updateStepTimer } from "@/lib/recipes/edit";
-import type { FormState, StepForm, TimerForm } from "@/lib/recipes/form";
+import { MAX_TIMER_SECONDS } from "@/lib/recipe/types";
+import { timerSecondsOf, type FormState, type StepForm, type TimerForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
-import { checkbox, inputClass, labelClass, secondaryButton, smallButton } from "./ui";
+import { checkbox, hintClass, inputClass, labelClass, secondaryButton, smallButton } from "./ui";
 
 export function StepTimer({
   index,
@@ -65,6 +66,9 @@ export function StepTimer({
                     )}
                   </Field>
                 </div>
+                {timerSecondsOf(timer) > MAX_TIMER_SECONDS && !error(`${at}-minutes`) && (
+                  <p className={`${hintClass} mt-1`}>A timer can run for 24 hours at most, so this one is left out when you cook.</p>
+                )}
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <label htmlFor={`${at}-mode`} className="flex min-h-11 items-center gap-3 text-base">
                     <input

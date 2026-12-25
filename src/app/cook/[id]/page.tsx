@@ -3,6 +3,7 @@ import { getViewer } from "@/lib/auth/viewer";
 import { CookPlayer } from "@/components/cook/CookPlayer";
 import { getRecipe } from "@/lib/db/recipes";
 import { scaleOf } from "@/lib/recipe/scale";
+import { cookable } from "@/lib/recipe/types";
 import { listPastCooks } from "@/lib/sessions/past";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
 
@@ -17,5 +18,5 @@ export default async function CookPage({ params, searchParams }: PageProps<"/coo
   const recipe = await getRecipe((await params).id, viewerId);
   if (!recipe) notFound();
   const past = viewerId ? await listPastCooks(viewerId, recipe.id, await viewerTimeZone()) : [];
-  return <CookPlayer saved={recipe} scale={scaleOf(recipe, await searchParams).query} past={past} />;
+  return <CookPlayer saved={cookable(recipe)} scale={scaleOf(recipe, await searchParams).query} past={past} />;
 }

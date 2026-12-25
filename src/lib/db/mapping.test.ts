@@ -114,13 +114,9 @@ describe("toStoredRecipe", () => {
     expect(onlyOld.timers).toEqual([{ seconds: 60, mode: "background", label: "" }]);
   });
 
-  it("leaves out a saved timer over 24 hours and shortens a long name, so a cook of the recipe can be saved", () => {
-    const timers = [
-      { ...row.steps[0].timers[0], seconds: 86_401 },
-      { ...row.steps[0].timers[1], seconds: 86_400, label: "x".repeat(201) },
-    ];
-    const [step] = toStoredRecipe({ ...row, steps: [{ ...row.steps[0], timers }] }).steps;
-    expect(step.timers).toEqual([{ seconds: 86_400, mode: "background", label: "x".repeat(200) }]);
+  it("reads a timer over 24 hours as it was saved, so an edit elsewhere cannot lose it", () => {
+    const [step] = toStoredRecipe({ ...row, steps: [{ ...row.steps[0], timers: [{ ...row.steps[0].timers[0], seconds: 2_419_200 }] }] }).steps;
+    expect(step.timers).toEqual([{ seconds: 2_419_200, mode: "stay", label: "Toasting" }]);
   });
 
   it("reads a step's picture, and leaves it out when the stage should guess", () => {

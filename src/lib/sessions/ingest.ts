@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db/client";
 import { getRecipe } from "@/lib/db/recipes";
 import { replay, summary, type PlayerEvent } from "@/lib/player";
 import { normalizeRecipe } from "@/lib/recipe/legacy";
-import type { Recipe } from "@/lib/recipe/types";
+import { cookable, type Recipe } from "@/lib/recipe/types";
 import { fromRow, toRow } from "./rows";
 
 export type IngestResult = { ok: true; finished: boolean } | { ok: false; reason: "forbidden" | "recipe_not_found" };
@@ -43,7 +43,7 @@ export async function ingestEvents({ viewerId, sessionId, recipeId, from, events
           id: sessionId,
           userId: viewerId,
           recipeId: recipe.id,
-          recipeSnapshot: JSON.parse(JSON.stringify(snapshotOf(recipe))),
+          recipeSnapshot: JSON.parse(JSON.stringify(snapshotOf(cookable(recipe)))),
           startedAt: new Date(Math.min(...events.map((e) => e.at))),
         },
       ],

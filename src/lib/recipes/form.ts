@@ -22,6 +22,8 @@ export interface TimerForm {
   label: string;
   /** The name "Guess from text" gave it, so the next guess can tell it from one the person typed. */
   guessedLabel?: string;
+  /** What it was when the recipe was opened. */
+  saved?: StepTimer;
 }
 
 export interface StepForm {
@@ -91,6 +93,7 @@ export function timerToForm(timer: StepTimer): TimerForm {
     seconds: String(timer.seconds % 60),
     mode: timer.mode,
     label: timer.label,
+    saved: timer,
   };
 }
 
