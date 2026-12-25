@@ -10,6 +10,7 @@ import { StepBar } from "./StepBar";
 import { StepIngredients } from "./StepIngredients";
 import { StepProgress } from "./StepProgress";
 import { TimerDock } from "./TimerDock";
+import type { AskCancel } from "./TimerQuestion";
 import { TimesUp } from "./TimesUp";
 import type { Run } from "./useSession";
 import { DOUBLE_TAP_MS } from "./useTapGuard";
@@ -21,6 +22,7 @@ export function StepScreen({
   run,
   onNext,
   onBack,
+  onAskCancel,
 }: {
   recipe: Recipe;
   state: PlayerState;
@@ -28,6 +30,7 @@ export function StepScreen({
   run: Run;
   onNext: () => void;
   onBack: () => void;
+  onAskCancel: AskCancel;
 }) {
   const i = state.currentStep;
   const step = recipe.steps[i];
@@ -93,7 +96,7 @@ export function StepScreen({
         </section>
 
         <div className="relative flex flex-col gap-4 bg-white pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-white before:to-transparent lg:col-start-2 lg:pb-0">
-          <TimerDock recipe={recipe} state={state} now={now} run={run} />
+          <TimerDock recipe={recipe} state={state} now={now} run={run} onAskCancel={onAskCancel} />
           <div ref={bar}>
             <StepBar recipe={recipe} state={state} onNext={onNext} onBack={onBack} />
           </div>

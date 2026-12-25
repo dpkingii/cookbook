@@ -5,13 +5,14 @@ import type { Recipe } from "@/lib/recipe/types";
 import { focusRingInside } from "./focus";
 import { RunningCard, timerColumns } from "./RunningTimer";
 import { useDismissal } from "./useDismissal";
+import type { AskCancel } from "./TimerQuestion";
 import { useTapGuard, type TapGuard } from "./useTapGuard";
 
 export function FinishedCard({ timer, meant, onDismiss }: { timer: Timer; meant: TapGuard; onDismiss: () => void }) {
   return (
     <button
       type="button"
-      data-finished
+      data-finished={timer.id}
       onClick={(e) => meant(e) && onDismiss()}
       className={`flex h-full min-h-17 w-full flex-col justify-center gap-0.5 rounded-[14px] border-2 border-[var(--live)] bg-[var(--live-tint)] px-3 py-1.5 text-left ${focusRingInside}`}
     >
@@ -42,13 +43,13 @@ export function TimersWhileFinishing({
   timers,
   now,
   onAcknowledge,
-  onCancel,
+  onAskCancel,
 }: {
   recipe: Recipe;
   timers: readonly Timer[];
   now: number;
   onAcknowledge: (timerId: string) => void;
-  onCancel: (timerId: string) => void;
+  onAskCancel: AskCancel;
 }) {
   const { root, dismiss } = useDismissal(timers.length, "h1");
   const meant = useTapGuard();
@@ -65,7 +66,7 @@ export function TimersWhileFinishing({
         >
           {running.map((t) => (
             <li key={t.id}>
-              <RunningCard recipe={recipe} timer={t} now={now} crowded={running.length > 2} meant={meant} onCancel={() => dismiss(() => onCancel(t.id))} />
+              <RunningCard recipe={recipe} timer={t} now={now} crowded={running.length > 2} meant={meant} onCancel={() => onAskCancel(t, dismiss)} />
             </li>
           ))}
         </ul>

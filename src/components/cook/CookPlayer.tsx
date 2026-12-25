@@ -27,7 +27,7 @@ import { useSession } from "./useSession";
 import { CookClock } from "./CookClock";
 import { TimersWhileFinishing } from "./FinishedTimers";
 import { MiseScreen } from "./MiseScreen";
-import { TimerQuestion, type Ending } from "./TimerQuestion";
+import { TimerQuestion, type AskCancel, type Ending } from "./TimerQuestion";
 import { TimesUp } from "./TimesUp";
 import { StepScreen } from "./StepScreen";
 import { FinishScreen } from "./FinishScreen";
@@ -57,10 +57,15 @@ export function CookPlayer({
   const draft = useFinishDraft();
   const [question, setQuestion] = useState<{ ending: Ending; go: () => void } | null>(null);
   const questionChangedAt = useRef(0);
-  const lastTap = useRef({ x: 0, y: 0 });
+  const lastTap = useRef<{ x: number; y: number } | null>(null);
   const focusStep = useRef(false);
   const recipeHref = `/recipes/${recipe.id}${scale}`;
   const timers = activeTimers(state);
+  const cancelId = question && typeof question.ending === "object" ? question.ending.id : null;
+  const cancelling = timers.find((t) => t.id === cancelId && t.status === "running");
+  /** A timer that ends while its question is open has nothing left to cancel, so the question goes and it rings. */
+  const ending = cancelId ? (cancelling ?? null) : (question?.ending ?? null);
+  const rangInstead = cancelId !== null && !cancelling;
   const lastStep = state.currentStep === recipe.steps.length - 1;
   const cooking = state.phase === "cooking";
   const showWrapUp = state.phase === "finished" || (wrapUp && cooking);
@@ -107,6 +112,13 @@ export function CookPlayer({
     document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [stepping]);
 
+  useEffect(() => {
+    if (!rangInstead) return;
+    questionChangedAt.current = Date.now();
+    lastTap.current = null;
+    document.querySelector<HTMLElement>(`[data-finished="${cancelId}"]`)?.focus({ preventScroll: true });
+  }, [rangInstead, cancelId]);
+
   const backToSteps = () => {
     focusStep.current = true;
     setWrapUp(false);
@@ -119,14 +131,18 @@ export function CookPlayer({
 
   /** A question comes and goes under the finger, so the second half of a double tap would answer it or land on what it covered. */
   const dropDoubleTap = (e: MouseEvent) => {
-    const { x, y } = lastTap.current;
+    const last = lastTap.current;
     lastTap.current = { x: e.clientX, y: e.clientY };
     const keyed = e.detail === 0;
     if (Date.now() - questionChangedAt.current >= DOUBLE_TAP_MS) return;
-    if (!keyed && Math.hypot(e.clientX - x, e.clientY - y) >= SAME_SPOT_PX) return;
+    // With no last tap the question went by itself, and a tap anywhere may have been meant for it.
+    if (!keyed && last && Math.hypot(e.clientX - last.x, e.clientY - last.y) >= SAME_SPOT_PX) return;
     e.preventDefault();
     e.stopPropagation();
   };
+
+  const askCancel: AskCancel = (timer, dismiss) =>
+    ask({ ending: timer, go: () => dismiss(() => run((ctx) => cancelTimer(ctx, timer.id))) });
 
   // Paused timers wait for the cook to come back, so leaving costs them nothing.
   const counting = !state.paused && timers.some((t) => t.status === "running");
@@ -183,7 +199,7 @@ export function CookPlayer({
 
       {/* Before the screens, because closing it has to let go of the focus before the next screen can take it. */}
       <TimerQuestion
-        ending={question?.ending ?? null}
+        ending={ending}
         timers={timers}
         now={now}
         onConfirm={() => {
@@ -205,7 +221,7 @@ export function CookPlayer({
           onStart={() => run(beginCooking)}
         />
       )}
-      {stepping && <StepScreen recipe={recipe} state={state} now={now} run={run} onNext={goNext} onBack={goBack} />}
+      {stepping && <StepScreen recipe={recipe} state={state} now={now} run={run} onNext={goNext} onBack={goBack} onAskCancel={askCancel} />}
       {cooking && <TimesUp timers={ringingTimers(state)} />}
       {cooking && showWrapUp && (
         <TimersWhileFinishing
@@ -213,7 +229,7 @@ export function CookPlayer({
           timers={timers}
           now={now}
           onAcknowledge={(id) => run((ctx) => acknowledgeTimer(ctx, id))}
-          onCancel={(id) => run((ctx) => cancelTimer(ctx, id))}
+          onAskCancel={askCancel}
         />
       )}
       {showWrapUp && (

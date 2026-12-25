@@ -12,11 +12,24 @@ import {
   type PlayerState,
 } from "@/lib/player";
 import { StepTimers } from "./StepTimers";
+import type { AskCancel } from "./TimerQuestion";
 import { TimerRow } from "./TimerRow";
 import type { Run } from "./useSession";
 import { useTapGuard } from "./useTapGuard";
 
-export function TimerDock({ recipe, state, now, run }: { recipe: Recipe; state: PlayerState; now: number; run: Run }) {
+export function TimerDock({
+  recipe,
+  state,
+  now,
+  run,
+  onAskCancel,
+}: {
+  recipe: Recipe;
+  state: PlayerState;
+  now: number;
+  run: Run;
+  onAskCancel: AskCancel;
+}) {
   const meant = useTapGuard();
   const acknowledge = (id: string) => run((ctx) => acknowledgeTimer(ctx, id));
   const cancel = (id: string) => run((ctx) => cancelTimer(ctx, id));
@@ -41,7 +54,7 @@ export function TimerDock({ recipe, state, now, run }: { recipe: Recipe; state: 
         paused={state.paused}
         meant={meant}
         onAcknowledge={acknowledge}
-        onCancel={cancel}
+        onAskCancel={onAskCancel}
         onAdd={(seconds, label) => run((ctx) => addTimer(ctx, seconds, label))}
       />
     </aside>

@@ -913,15 +913,78 @@ test.describe("large text on a small phone", () => {
   }
 });
 
-test("a recipe's running timer can be cancelled from another step", async ({ page }) => {
-  await startPomodoro(page);
-  await page.getByRole("button", { name: "Start Water to a boil" }).click();
-  await page.getByRole("button", { name: /^Next step/ }).click();
-  const others = page.getByRole("list", { name: "Other timers" });
-  await expect(others.getByRole("timer")).toHaveCount(1);
-  await others.getByRole("button", { name: "Cancel Water to a boil" }).dblclick();
-  await expect(page.getByRole("timer")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add a timer" })).toBeFocused();
-  await expect(page.getByRole("dialog")).toBeHidden();
-  await expect(page.getByText("Step 2 of 10")).toBeVisible();
+test.describe("cancelling from a small timer card", () => {
+  const question = (page: Page, name: string) => page.getByRole("dialog", { name: `Cancel ${name}?` });
+
+  test("asks first on another step, for a recipe's timer and an added one", async ({ page }) => {
+    await page.clock.install();
+    await startPomodoro(page);
+    await page.getByRole("button", { name: "Start Water to a boil" }).click();
+    await page.getByRole("button", { name: /^Next step/ }).click();
+    await addTimer(page, "20 min");
+    const others = page.getByRole("list", { name: "Other timers" });
+    for (const [name, left] of [["Water to a boil", 1], ["20 min timer", 0]] as const) {
+      const cancel = others.getByRole("button", { name: `Cancel ${name}` });
+      await page.clock.runFor(1000);
+      await cancel.click();
+      await expect(question(page, name)).toContainText(/\d+:\d\d left\./);
+      await expect(page.getByRole("button", { name: "Keep timer" })).toBeFocused();
+      await page.clock.runFor(1000);
+      await page.keyboard.press("Enter");
+      await expect(question(page, name)).toBeHidden();
+      await expect(cancel).toBeFocused();
+      await expect(others.getByRole("timer")).toHaveCount(left + 1);
+
+      await page.clock.runFor(1000);
+      await cancel.dblclick();
+      await expect(question(page, name)).toBeVisible();
+      await page.clock.runFor(1000);
+      await page.getByRole("button", { name: "Cancel timer" }).click();
+      await expect(page.getByRole("timer")).toHaveCount(left);
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(page.getByRole("button", { name: "Add a timer" })).toBeFocused();
+    }
+    await expect(page.getByText("Step 2 of 10")).toBeVisible();
+  });
+
+  test("a timer's own step cancels it at once", async ({ page }) => {
+    await startPomodoro(page);
+    await page.getByRole("button", { name: "Start Water to a boil" }).click();
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Cancel Water to a boil" }).click();
+    await expect(page.getByRole("button", { name: "Start Water to a boil" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toBeHidden();
+  });
+
+  for (const place of ["the steps", "the finish screens"]) {
+    test(`asks on ${place}, and a timer that ends meanwhile closes the question and rings`, async ({ page }) => {
+      await page.clock.install();
+      await startPomodoro(page);
+      await addTimer(page, "1 min");
+      await addTimer(page, "20 min");
+      if (place !== "the steps") {
+        await page.getByRole("button", { name: /^Step 10:/ }).click();
+        await page.getByRole("button", { name: "Done cooking" }).click();
+      }
+      await page.getByRole("button", { name: "Cancel 1 min timer" }).click();
+      await expect(question(page, "1 min timer")).toBeVisible();
+      await page.clock.fastForward(61_000);
+      await expect(page.getByRole("dialog")).toBeHidden();
+      const ready = page.getByRole("button", { name: /^1 min timer Time's up/ });
+      await expect(ready).toBeVisible();
+      await expect(ready).toBeFocused();
+      await expect(timesUp(page)).toHaveText("Time's up: 1 min timer");
+      // A press meant for the question a moment ago does not dismiss it.
+      await page.keyboard.press("Enter");
+      await expect(ready).toBeVisible();
+
+      await page.clock.runFor(1000);
+      await page.getByRole("button", { name: "Cancel 20 min timer" }).click();
+      await page.clock.runFor(1000);
+      await page.getByRole("button", { name: "Cancel timer" }).click();
+      await expect(page.getByRole("timer")).toHaveCount(0);
+      await expect(page.getByRole("dialog")).toBeHidden();
+      await expect(ready).toBeFocused();
+    });
+  }
 });

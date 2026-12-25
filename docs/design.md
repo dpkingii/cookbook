@@ -101,8 +101,8 @@ A step's title is two to five words, an instruction in sentence case made of wor
 
 - A step can have several timers, listed in the recipe's order. One or two take a full line each; three or more sit two to a line, so they all stay in sight. With large text they wrap, and the time is always readable in full. From an hour up it reads h:mm:ss.
 - Every separate wait is its own timer. A range is one timer and so are alternatives.
-- A timer is either one to wait for ("stay") or one that runs while the cook moves on ("background"). Both keep counting on other steps. The longest is 24 hours.
-- Timers from other steps sit in a row, soonest first, each with its time, a bar and its step's vessel. More than three scroll sideways. The vessel gives way when a card is narrow, as with three or more on a phone. Each can be cancelled from the row.
+- A timer is either one to wait for ("stay") or one that runs while the cook moves on ("background"). Both keep counting on other steps. The longest is 24 hours. A longer one saved before that limit stays in the recipe until someone removes it, but is left out of the cook.
+- Timers from other steps sit in a row, soonest first, each with its time, a bar and its step's vessel. More than three scroll sideways. The vessel gives way when a card is narrow, as with three or more on a phone. Cancelling one of these small cards asks first; the full-size card on its own step does not.
 - **Add a timer** offers 1, 3, 5, 10, 15 and 20 minutes. Such a timer is named by its length ("5 min timer"), and belongs to no step. A second one of the same length while the first runs is "5 min timer 2".
 - A finished timer turns tomato, says "Time's up", chimes and vibrates, and stays until "Got it", on the finish screens too. It vibrates even when the browser allows no sound, which needs one tap after a reload. Screen readers hear it once.
 - The second half of a double tap on a timer is ignored, because cards move as they are dismissed.

@@ -5,6 +5,7 @@ import type { Timer } from "@/lib/player";
 import { AddTimer } from "./AddTimer";
 import { FinishedCard, FinishedList } from "./FinishedTimers";
 import { RunningCard, timerColumns } from "./RunningTimer";
+import type { AskCancel } from "./TimerQuestion";
 import { TimesUp } from "./TimesUp";
 import { useDismissal } from "./useDismissal";
 import type { TapGuard } from "./useTapGuard";
@@ -18,7 +19,7 @@ export function TimerRow({
   paused,
   meant,
   onAcknowledge,
-  onCancel,
+  onAskCancel,
   onAdd,
 }: {
   recipe: Recipe;
@@ -28,7 +29,7 @@ export function TimerRow({
   paused: boolean;
   meant: TapGuard;
   onAcknowledge: (timerId: string) => void;
-  onCancel: (timerId: string) => void;
+  onAskCancel: AskCancel;
   onAdd: (seconds: number, label: string) => void;
 }) {
   const { root, dismiss } = useDismissal(timers.length, "[data-add-timer]");
@@ -56,7 +57,7 @@ export function TimerRow({
                 {t.status === "ringing" ? (
                   <FinishedCard timer={t} meant={meant} onDismiss={() => acknowledge(t.id)} />
                 ) : (
-                  <RunningCard recipe={recipe} timer={t} now={now} crowded={crowded} meant={meant} onCancel={() => dismiss(() => onCancel(t.id))} />
+                  <RunningCard recipe={recipe} timer={t} now={now} crowded={crowded} meant={meant} onCancel={() => onAskCancel(t, dismiss)} />
                 )}
               </li>
             ))}
