@@ -152,7 +152,7 @@ export function RecipeEditor({
           <Link href={recipeId ? `/recipes/${recipeId}` : "/my"} className={quietButton}>
             Cancel
           </Link>
-          {dirty && <span className={`label ml-auto ${onStartOver ? "max-sm:hidden" : ""}`}>Unsaved changes</span>}
+          {dirty && <span className={`label ml-auto ${onStartOver ? "max-sm:sr-only" : ""}`}>Unsaved changes</span>}
         </div>
       </div>
 

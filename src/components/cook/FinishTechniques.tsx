@@ -54,7 +54,7 @@ export function FinishTechniques({
                 <Meter count={count} />
               </div>
               <p className="label">
-                {first ? <span className="tag mr-1">First time</span> : `${ordinal(count)} time.`}{" "}
+                {first ? <span className="font-semibold text-[var(--ink)]">First time.</span> : `${ordinal(count)} time.`}{" "}
                 {count >= SOLID ? "Solid." : `${SOLID - count} more and this one is solid.`}
               </p>
             </li>

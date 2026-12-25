@@ -37,5 +37,3 @@ export const figure = "text-5xl font-bold leading-none tracking-[-0.03em] tabula
 
 /** A row in a hairline list. */
 export const listRow = "flex items-baseline justify-between gap-3 border-t border-[var(--rule)] py-3";
-
-export const surface = "sheet";
