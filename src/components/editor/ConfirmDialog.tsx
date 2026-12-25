@@ -25,11 +25,16 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // The browser would pick the first button, the one that can't be taken back.
+      cancel.current?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -56,7 +61,7 @@ export function ConfirmDialog({
         <button type="button" onClick={onConfirm} disabled={busy} className={primaryButton}>
           {busy ? "Working…" : confirmLabel}
         </button>
-        <button type="button" onClick={onCancel} disabled={busy} className={secondaryButton} autoFocus>
+        <button ref={cancel} type="button" onClick={onCancel} disabled={busy} className={secondaryButton}>
           {cancelLabel}
         </button>
       </div>
