@@ -25,7 +25,7 @@ const TABLE: [shape: TokenShape, color: string, keywords: string][] = [
   ["liquid", "#8a3b24", "doubanjiang|toban djan|bean paste|fermented bean curd|maltose|malt syrup|caramel"],
   ["liquid", "#c9a35a", "mustard|mayonnaise|mayo|dressing|sauce|marinade|slurry|paste|tahini|miso|vanilla extract|extract"],
 
-  ["grain", WHITE, "garlic powder|onion powder|ginger powder|garlic salt|onion salt|celery salt|sea salt|kosher salt|salt"],
+  ["grain", WHITE, "garlic powder|onion powder|ginger powder|salt and pepper|salt pepper|garlic salt|onion salt|celery salt|sea salt|kosher salt|salt"],
   ["grain", "#e6dcc3", "white pepper"],
   ["grain", "#2b2622", "black pepper|peppercorn|ground pepper"],
   ["grain", "#c0392b", "paprika|cayenne|chili powder|chilli powder|chili flakes|chilli flakes|red pepper flakes|crushed red pepper|gochugaru"],
@@ -37,6 +37,8 @@ const TABLE: [shape: TokenShape, color: string, keywords: string][] = [
   ["grain", "#e8c34a", "corn kernel|sweetcorn|corn"],
   ["grain", WHITE, "desiccated coconut|shredded coconut|coconut flakes"],
   ["grain", "#b8864e", "peanut|almond|cashew|walnut|pecan|pistachio|hazelnut|nuts|pine nut"],
+
+  ["grain", GREEN, "dried (?:basil|parsley|mint|thyme|rosemary|oregano|sage|dill|tarragon|herbs?)|italian seasoning|herbes de provence"],
 
   ["strand", "#f3ead6", "rice noodle|egg noodle|noodle|spaghetti|linguine|fettuccine|tagliatelle|vermicelli|ramen|udon|soba|pasta|macaroni|penne|fusilli|rigatoni|lo mein|chow mein|angel hair|bucatini|orzo|glass noodle|cellophane"],
   ["strand", "#efe6c8", "bean sprout|beansprout|sprouts|enoki|rice stick|bean thread|chow fun|ho fun|mei fun|yee mein|e-fu|e fu|noodles"],
@@ -54,6 +56,7 @@ const TABLE: [shape: TokenShape, color: string, keywords: string][] = [
   ["bulb", "#cfd8a8", "fennel|kohlrabi|turnip|radish|daikon|beet|beetroot|jicama|lily bulb|daylily"],
 
   ["long", "#5d9440", "scallion|green onion|spring onion|leek|asparagus|green bean|snake bean|long bean|celery|chive stem|garlic chive|chinese chive"],
+  ["long", "#e9c46a", "french fries|fries"],
   ["long", "#e8832a", "carrot|sweet potato|yam|parsnip"],
   ["long", "#6a9a45", "cucumber|zucchini|courgette|okra|eggplant|aubergine"],
   ["long", "#c23b22", "chili|chilli|chile|jalapeno|jalapeño|serrano|thai pepper|red pepper|green pepper"],

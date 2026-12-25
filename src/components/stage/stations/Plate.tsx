@@ -180,7 +180,7 @@ export function Plate({ scene }: { scene: Scene }) {
                 rx={nest || sunk ? TOPPING.rx - 6 : 70}
                 ry={nest || sunk ? TOPPING.ry - 2 : 22}
                 color={cookedColor(it.ingredient, it.cooked)}
-                keep={leaf ? 0.75 : sunk ? 0.3 : 1}
+                keep={leaf ? 0.75 : sunk ? 0.6 : 1}
                 size={leaf ? 1.2 : 0.8}
               />
             </motion.g>

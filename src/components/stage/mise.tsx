@@ -13,6 +13,8 @@ export interface MiseMatch {
 
 /** How mise draws this ingredient, or null when mise has no drawing for it or it is poured or sprinkled. */
 export function miseFor(ing: Ingredient): MiseMatch | null {
+  // "Chicken bouillon" and "garlic powder" name a food mise can draw, but go in as a powder.
+  if (ing.token.shape === "grain" || ing.token.shape === "liquid") return null;
   const id = match(ing.name);
   if (!id) return null;
   const entry = CATALOG[id];
@@ -31,6 +33,14 @@ const WORDS: [RegExp, Cut][] = [
 ];
 
 const BY_TECHNIQUE: Partial<Record<Technique, Cut>> = { chop: "diced", mince: "minced", slice: "sliced" };
+
+/** The cut an ingredient was bought or listed in, such as "1 onion, diced" or "minced garlic", or null. */
+export function listedCut(ing: Ingredient): Cut | null {
+  const text = `${ing.name} ${ing.note ?? ""}`;
+  if (/\bflorets\b/i.test(text)) return "diced";
+  if (/\b(grated|crushed)\b/i.test(text)) return "minced";
+  return WORDS.find(([re]) => re.test(text))?.[1] ?? (/\bchopped\b/i.test(text) ? "diced" : null);
+}
 
 /**
  * The cut a step asks for. The sentence that names the ingredient wins over the technique, so "Cut the carrot into
