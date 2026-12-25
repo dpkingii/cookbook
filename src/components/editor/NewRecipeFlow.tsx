@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { textLink } from "@/components/ui/styles";
+import { inlineLink } from "@/components/ui/styles";
 import type { RecipeDraft } from "@/lib/import";
 import type { EditableRecipe } from "@/lib/recipes/form";
 import { ImportPanel } from "./ImportPanel";
@@ -9,7 +9,7 @@ import { RecipeEditor } from "./RecipeEditor";
 
 type Stage = { kind: "import" } | { kind: "draft"; recipe: EditableRecipe; warnings: string[] } | { kind: "scratch" };
 
-export function NewRecipeFlow({ canSave }: { canSave: boolean }) {
+export function NewRecipeFlow({ canSave, fromLink }: { canSave: boolean; fromLink: boolean }) {
   const [stage, setStage] = useState<Stage>({ kind: "import" });
   const [round, setRound] = useState(0);
   const startOver = () => {
@@ -20,13 +20,13 @@ export function NewRecipeFlow({ canSave }: { canSave: boolean }) {
   return (
     <>
       {!canSave && (
-        <p className="mb-6 max-w-xl border-l-2 border-[var(--ink)] pl-3 text-base text-[var(--mute)]">
+        <p className="mb-6 max-w-xl border-l-2 border-[var(--rule)] pl-3 text-base text-[var(--mute)]">
           You can try this without an account. To keep the recipe you will need to{" "}
-          <a href="/login" target="_blank" className={textLink}>
+          <a href="/login" target="_blank" className={inlineLink}>
             log in
           </a>{" "}
           or{" "}
-          <a href="/signup" target="_blank" className={textLink}>
+          <a href="/signup" target="_blank" className={inlineLink}>
             sign up
           </a>
           .
@@ -35,6 +35,7 @@ export function NewRecipeFlow({ canSave }: { canSave: boolean }) {
       {stage.kind === "import" ? (
         <div className="max-w-xl">
           <ImportPanel
+            fromLink={fromLink}
             onDraft={(draft: RecipeDraft) => {
               const { warnings, ...recipe } = draft;
               setStage({ kind: "draft", recipe, warnings });

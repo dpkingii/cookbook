@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Step } from "@/lib/recipe/types";
 import { consolidate } from "./consolidate";
 
-const step = (text: string, technique: Step["technique"], extra: Partial<Step> = {}): Step => ({ text, technique, uses: [], ...extra });
+const step = (text: string, technique: Step["technique"], extra: Partial<Step> = {}): Step => ({ text, technique, timers: [], uses: [], ...extra });
 
 describe("consolidate", () => {
   it("folds a bare filler step into the step before it", () => {
@@ -23,7 +23,7 @@ describe("consolidate", () => {
   it("keeps a heat step that does real work", () => {
     const out = consolidate([
       step("Fry the garlic on high heat.", "fry", { heat: "high" }),
-      step("Simmer on low heat.", "simmer", { heat: "low", timer: { seconds: 600, mode: "background", label: "Simmer" } }),
+      step("Simmer on low heat.", "simmer", { heat: "low", timers: [{ seconds: 600, mode: "background", label: "Simmer" }] }),
     ]);
     expect(out).toHaveLength(2);
   });
@@ -36,7 +36,7 @@ describe("consolidate", () => {
   it("keeps a filler step that carries a timer, heat or ingredients", () => {
     const out = consolidate([
       step("Boil the water.", "boil"),
-      step("Wait.", "rest", { timer: { seconds: 60, mode: "background", label: "Wait" } }),
+      step("Wait.", "rest", { timers: [{ seconds: 60, mode: "background", label: "Wait" }] }),
       step("Add salt.", "season", { uses: [{ ingredientId: "salt" }] }),
     ]);
     expect(out).toHaveLength(3);
@@ -45,7 +45,7 @@ describe("consolidate", () => {
   it("merges neighbouring untimed prep steps only in long recipes", () => {
     const prep = (n: number) => Array.from({ length: n }, (_, i) => step(`Slice item ${i}.`, "slice", { uses: [{ ingredientId: `i${i}` }] }));
     expect(consolidate(prep(4))).toHaveLength(4);
-    const long = [...prep(5), ...Array.from({ length: 9 }, (_, i) => step(`Fry batch ${i} in the pan.`, "fry", { timer: { seconds: 30, mode: "stay", label: "Fry" } }))];
+    const long = [...prep(5), ...Array.from({ length: 9 }, (_, i) => step(`Fry batch ${i} in the pan.`, "fry", { timers: [{ seconds: 30, mode: "stay", label: "Fry" }] }))];
     const out = consolidate(long);
     expect(out.length).toBeLessThan(long.length);
     expect(out[0].uses.map((u) => u.ingredientId)).toEqual(["i0", "i1", "i2", "i3", "i4"].slice(0, out[0].uses.length));
@@ -53,24 +53,24 @@ describe("consolidate", () => {
   });
 
   it("never merges across a timer or different techniques", () => {
-    const long = Array.from({ length: 14 }, (_, i) => step(`Boil pot ${i}.`, "boil", { timer: { seconds: 60, mode: "background", label: "Boil" } }));
+    const long = Array.from({ length: 14 }, (_, i) => step(`Boil pot ${i}.`, "boil", { timers: [{ seconds: 60, mode: "background", label: "Boil" }] }));
     expect(consolidate(long)).toHaveLength(14);
   });
 
   it("in a very long recipe, folds an untimed setup step into the timed step on the same station", () => {
-    const timer = { seconds: 30, mode: "stay" as const, label: "Fry" };
+    const timers = [{ seconds: 30, mode: "stay" as const, label: "Fry" }];
     const pairs = Array.from({ length: 8 }, (_, i) => [
       step(`Heat pan ${i}.`, "fry", { heat: "high" }),
-      step(`Fry batch ${i}.`, "fry", { timer, uses: [{ ingredientId: `b${i}` }] }),
+      step(`Fry batch ${i}.`, "fry", { timers, uses: [{ ingredientId: `b${i}` }] }),
     ]).flat();
     const out = consolidate(pairs);
     expect(out).toHaveLength(8);
-    expect(out[0]).toMatchObject({ text: "Heat pan 0. Fry batch 0.", technique: "fry", heat: "high", timer });
+    expect(out[0]).toMatchObject({ text: "Heat pan 0. Fry batch 0.", technique: "fry", heat: "high", timers });
   });
 
   it("leaves setup steps alone when the recipe is not long", () => {
-    const timer = { seconds: 30, mode: "stay" as const, label: "Fry" };
-    const out = consolidate([step("Heat the pan.", "fry"), step("Fry the beef.", "fry", { timer })]);
+    const timers = [{ seconds: 30, mode: "stay" as const, label: "Fry" }];
+    const out = consolidate([step("Heat the pan.", "fry"), step("Fry the beef.", "fry", { timers })]);
     expect(out).toHaveLength(2);
   });
 

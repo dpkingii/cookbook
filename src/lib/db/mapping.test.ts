@@ -41,12 +41,13 @@ const row: RecipeRow = {
       id: "s1",
       recipeId: "r",
       position: 0,
+      title: "Toast the bread",
       text: "Toast it",
       technique: "broil",
       heat: "high",
-      timerSeconds: 90,
-      timerMode: "stay",
-      timerLabel: "Toasting",
+      timerSeconds: null,
+      timerMode: null,
+      timerLabel: null,
       cue: null,
       vessel: "oven",
       contents: [ING_A],
@@ -54,11 +55,16 @@ const row: RecipeRow = {
         { id: "u1", stepId: "s1", ingredientId: ING_A, portion: 1, note: null },
         { id: "u2", stepId: "s1", ingredientId: ING_B, portion: 0.5, note: "half" },
       ],
+      timers: [
+        { id: "t1", stepId: "s1", position: 0, seconds: 90, mode: "stay", label: "Toasting" },
+        { id: "t2", stepId: "s1", position: 1, seconds: 30, mode: "background", label: "Cooling" },
+      ],
     },
     {
       id: "s2",
       recipeId: "r",
       position: 1,
+      title: null,
       text: "Serve",
       technique: "plate",
       heat: null,
@@ -69,6 +75,7 @@ const row: RecipeRow = {
       vessel: null,
       contents: [],
       ingredients: [],
+      timers: [],
     },
   ],
 };
@@ -90,10 +97,26 @@ describe("toStoredRecipe", () => {
     ]);
   });
 
-  it("maps timers and optional step fields", () => {
-    expect(recipe.steps[0].timer).toEqual({ seconds: 90, mode: "stay", label: "Toasting" });
+  it("maps timers, titles and optional step fields", () => {
+    expect(recipe.steps[0].timers).toEqual([
+      { seconds: 90, mode: "stay", label: "Toasting" },
+      { seconds: 30, mode: "background", label: "Cooling" },
+    ]);
+    expect(recipe.steps[0].title).toBe("Toast the bread");
     expect(recipe.steps[0].heat).toBe("high");
-    expect(recipe.steps[1]).toMatchObject({ timer: undefined, heat: undefined, cue: "golden" });
+    expect(recipe.steps[1]).toMatchObject({ title: undefined, timers: [], heat: undefined, cue: "golden" });
+  });
+
+  it("reads the step's old timer columns only when it has no timer rows", () => {
+    const old = { timerSeconds: 60, timerMode: "background" as const, timerLabel: null };
+    const [both, onlyOld] = toStoredRecipe({ ...row, steps: row.steps.map((step) => ({ ...step, ...old })) }).steps;
+    expect(both.timers.map((t) => t.label)).toEqual(["Toasting", "Cooling"]);
+    expect(onlyOld.timers).toEqual([{ seconds: 60, mode: "background", label: "" }]);
+  });
+
+  it("reads a timer over 24 hours as it was saved, so an edit elsewhere cannot lose it", () => {
+    const [step] = toStoredRecipe({ ...row, steps: [{ ...row.steps[0], timers: [{ ...row.steps[0].timers[0], seconds: 2_419_200 }] }] }).steps;
+    expect(step.timers).toEqual([{ seconds: 2_419_200, mode: "stay", label: "Toasting" }]);
   });
 
   it("reads a step's picture, and leaves it out when the stage should guess", () => {
@@ -122,7 +145,11 @@ const input: RecipeInput = {
     {
       text: "Boil",
       technique: "boil",
-      timer: { seconds: 600, mode: "stay", label: "Boil" },
+      title: " Boil the pasta ",
+      timers: [
+        { seconds: 600, mode: "stay", label: "Boil" },
+        { seconds: 60, mode: "background", label: "Steam dry" },
+      ],
       uses: [{ ingredientId: "pasta" }, { ingredientId: "salt", portion: 0.25 }],
     },
   ],
@@ -149,7 +176,21 @@ describe("buildRecipeRows", () => {
     const rows = buildRecipeRows(input, "rid");
     expect(rows.fields.title).toBe("Pasta");
     expect(rows.ingredients.map((i) => i.position)).toEqual([0, 1]);
-    expect(rows.steps[0]).toMatchObject({ timerSeconds: 600, timerMode: "stay", timerLabel: "Boil" });
+  });
+
+  it("saves a step's title and its timers in order, leaving the old timer columns alone", () => {
+    const rows = buildRecipeRows(input, "rid");
+    const stepId = rows.steps[0].id;
+    expect(rows.steps[0].title).toBe("Boil the pasta");
+    expect(rows.steps[0]).not.toHaveProperty("timerSeconds");
+    expect(rows.timers).toEqual([
+      { stepId, position: 0, seconds: 600, mode: "stay", label: "Boil" },
+      { stepId, position: 1, seconds: 60, mode: "background", label: "Steam dry" },
+    ]);
+  });
+
+  it("saves a blank title as none", () => {
+    expect(buildRecipeRows({ ...input, steps: [{ ...input.steps[0], title: "  " }] }, "rid").steps[0].title).toBeNull();
   });
 
   it("falls back to the Other cuisine", () => {
@@ -171,8 +212,18 @@ describe("buildRecipeRows", () => {
     ],
     [
       "zero timer",
-      { ...input, steps: [{ ...input.steps[0], timer: { seconds: 0, mode: "stay" as const, label: "x" } }] },
+      { ...input, steps: [{ ...input.steps[0], timers: [{ seconds: 0, mode: "stay" as const, label: "x" }] }] },
       /Timer must be longer/,
+    ],
+    [
+      "a timer over 24 hours",
+      { ...input, steps: [{ ...input.steps[0], timers: [{ seconds: 86_401, mode: "stay" as const, label: "x" }] }] },
+      /Timer can run for 24 hours at most/,
+    ],
+    [
+      "a long timer name",
+      { ...input, steps: [{ ...input.steps[0], timers: [{ seconds: 60, mode: "stay" as const, label: "x".repeat(201) }] }] },
+      /Timer name can have 200 characters at most/,
     ],
     [
       "duplicate ingredient id",

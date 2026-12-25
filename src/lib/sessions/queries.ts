@@ -1,15 +1,27 @@
-import type { CookingSession } from "@prisma/client";
+import type { CookingSession, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/client";
 import type { PlayerEvent } from "@/lib/player";
+import { normalizeRecipe } from "@/lib/recipe/legacy";
 import type { Recipe } from "@/lib/recipe/types";
 import type { FinishedSession } from "@/lib/stats";
 import { fromRow } from "./rows";
-
-export const RESUME_WINDOW_MS = 12 * 60 * 60_000;
+import { RESUME_WINDOW_MS } from "./window";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const eventOrder = [{ at: "asc" }, { seq: "asc" }] as const;
+
+/** Unfinished cooks recent enough to pick up again. Every "resume" in the app uses this. */
+export const resumable = (viewerId: string, now = new Date()) =>
+  ({
+    userId: viewerId,
+    finishedAt: null,
+    startedAt: { gte: new Date(now.getTime() - RESUME_WINDOW_MS) },
+  }) satisfies Prisma.CookingSessionWhereInput;
+
+export async function canResume(viewerId: string, recipeId: string, now?: Date): Promise<boolean> {
+  return (await prisma.cookingSession.count({ where: { ...resumable(viewerId, now), recipeId } })) > 0;
+}
 
 export async function getActiveSession(
   viewerId: string,
@@ -17,12 +29,7 @@ export async function getActiveSession(
   now = new Date(),
 ): Promise<{ sessionId: string; events: PlayerEvent[] } | null> {
   const row = await prisma.cookingSession.findFirst({
-    where: {
-      userId: viewerId,
-      recipeId,
-      finishedAt: null,
-      startedAt: { gte: new Date(now.getTime() - RESUME_WINDOW_MS) },
-    },
+    where: { ...resumable(viewerId, now), recipeId },
     orderBy: { startedAt: "desc" },
     include: { events: { orderBy: [...eventOrder] } },
   });
@@ -51,7 +58,7 @@ function toEntry(row: CookingSession & { photo: { createdAt: Date } | null }): S
   return {
     id: row.id,
     recipeId: row.recipeId,
-    recipe: row.recipeSnapshot as unknown as Recipe,
+    recipe: normalizeRecipe(row.recipeSnapshot),
     startedAt: row.startedAt,
     finishedAt: row.finishedAt,
     durationSeconds: row.durationSeconds,

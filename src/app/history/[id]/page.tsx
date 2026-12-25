@@ -6,9 +6,9 @@ import { AppShell } from "@/components/site/AppShell";
 import { BackLink } from "@/components/site/BackLink";
 import { DishPhoto } from "@/components/photo/DishPhoto";
 import { formatDate, formatTime } from "@/components/stats/format";
-import { TECHNIQUE_NOTES } from "@/lib/recipe/technique-notes";
+import { titleOf } from "@/lib/recipe/types";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
-import { buttonGhost } from "@/components/ui/styles";
+import { buttonGhost, heading, pageTitle } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { getSessionDetail } from "@/lib/sessions/queries";
 import { buildTimeline, type TimelineTimer } from "@/lib/sessions/timeline";
@@ -38,34 +38,35 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
   const timeline = buildTimeline(entry.recipe, events);
   const longest = Math.max(1, ...timeline.steps.map((s) => s.spentSeconds));
   const total = timeline.steps.reduce((sum, s) => sum + s.spentSeconds, 0);
+  const added = timeline.timers.filter((t) => t.stepIndex === null);
 
   return (
-    <AppShell tone="sky" reading>
+    <AppShell reading>
       <BackLink />
-      <p className="label-caps mt-2">
+      <p className="label mt-2">
         <time dateTime={entry.startedAt.toISOString()}>
           {formatDate(entry.startedAt, tz)}, {formatTime(entry.startedAt, tz)}
         </time>
         {entry.finishedAt === null && " · not finished"}
       </p>
-      <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{entry.recipe.title}</h1>
+      <h1 className={`${pageTitle} mt-1`}>{entry.recipe.title}</h1>
 
       {entry.finishedAt && <DishPhoto sessionId={entry.id} version={entry.photoVersion} title={entry.recipe.title} />}
 
-      <dl className="mt-6 grid grid-cols-3 border-y border-[var(--rule)] py-4">
+      <dl className="mt-6 grid grid-cols-3 gap-3 border-y border-[var(--rule)] py-4">
         {[
           ["Time", formatDuration(entry.durationSeconds ?? total)],
           ["Recipe says", `${entry.recipe.prepMinutes + entry.recipe.cookMinutes} min`],
           ["Rating", entry.rating ? RATINGS[entry.rating - 1] : "None"],
         ].map(([term, value]) => (
           <div key={term}>
-            <dt className="label-caps">{term}</dt>
-            <dd className="mt-1 font-serif text-xl font-medium tabular-nums">{value}</dd>
+            <dt className="label">{term}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
 
-      {entry.note && <p className="mt-6 border-l border-[var(--ink)] pl-3 font-serif text-xl italic">{entry.note}</p>}
+      {entry.note && <p className="mt-6 border-l-2 border-[var(--rule)] pl-3 text-lg leading-snug">{entry.note}</p>}
       {entry.finishedAt && !entry.plausible && (
         <p className="mt-4 text-sm text-[var(--mute)]">
           Faster than the timers allow, so this walkthrough does not count towards your skills.
@@ -73,31 +74,31 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
       )}
 
       <section aria-labelledby="steps" className="mt-10">
-        <h2 id="steps" className="label-caps">
+        <h2 id="steps" className={heading}>
           Step by step
         </h2>
         <p className="mt-1 text-sm text-[var(--mute)]">
           Time on each step, not counting pauses
           {timeline.pausedSeconds > 0 && ` (paused for ${formatDuration(timeline.pausedSeconds)})`}.
         </p>
-        <ol className="mt-3 border-b border-[var(--rule)]">
+        <ol className="mt-1">
           {timeline.steps.map((step) => {
             const timers = timeline.timers.filter((t) => t.stepIndex === step.index);
             return (
-              <li key={step.index} className="border-t border-[var(--rule)] py-4">
+              <li key={step.index} className="border-b border-[var(--rule)] py-4">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="label-caps">
-                    Step {step.index + 1} · {TECHNIQUE_NOTES[step.technique].name}
+                  <p className="text-base font-semibold">
+                    Step {step.index + 1} · {titleOf(entry.recipe.steps[step.index])}
                   </p>
-                  <p className="shrink-0 font-serif text-xl font-medium tabular-nums">
+                  <p className="shrink-0 text-base tabular-nums">
                     {step.reached ? formatDuration(step.spentSeconds) : "Not reached"}
                   </p>
                 </div>
-                <p className="mt-2 text-base leading-snug">{step.text}</p>
+                <p className="mt-1 text-base leading-snug">{step.text}</p>
                 {step.reached && (
-                  <div aria-hidden className="mt-3 h-1 bg-[var(--rule)]">
+                  <div aria-hidden className="mt-3 h-1 overflow-hidden rounded-full bg-[var(--rule)]">
                     <div
-                      className="h-1 bg-[var(--ink)]"
+                      className="h-1 rounded-full bg-[var(--ink)]"
                       style={{ width: `${Math.max(2, (step.spentSeconds / longest) * 100)}%` }}
                     />
                   </div>
@@ -120,6 +121,18 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
             );
           })}
         </ol>
+        {added.length > 0 && (
+          <>
+            <h3 className="mt-6 text-base font-semibold">Timers you added</h3>
+            <ul className="mt-1 grid gap-1 text-sm text-[var(--mute)]">
+              {added.map((t) => (
+                <li key={t.id}>
+                  {t.label}, {formatDuration(t.seconds)}; {timerLine(t)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <div className="mt-8 flex flex-wrap gap-3">

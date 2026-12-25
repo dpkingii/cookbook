@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { TECHNIQUE_NOTES } from "@/lib/recipe/technique-notes";
 import type { Technique } from "@/lib/recipe/types";
 import { buttonPrimary } from "@/components/ui/styles";
@@ -9,7 +9,16 @@ import { buttonPrimary } from "@/components/ui/styles";
  * The technique's name as a button. Tapping it opens a short explanation:
  * what it is, why, what right looks like, and the usual fix.
  */
-export function TechniqueNote({ technique, className = "" }: { technique: Technique; className?: string }) {
+export function TechniqueNote({
+  technique,
+  className = "",
+  children,
+}: {
+  technique: Technique;
+  className?: string;
+  /** Put inside the open note, such as announcements that the page behind it can't make meanwhile. */
+  children?: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const note = TECHNIQUE_NOTES[technique];
@@ -32,28 +41,29 @@ export function TechniqueNote({ technique, className = "" }: { technique: Techni
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}
-        className="m-0 mt-auto w-full max-w-none border-0 border-t-2 border-[var(--ink)] bg-white p-0 text-[var(--ink)] backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:border-2 sm:shadow-[6px_6px_0_var(--room)]"
+        className="m-0 mt-auto w-full max-w-none rounded-t-[20px] border-0 bg-white p-0 font-normal text-[var(--ink)] backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-[20px]"
       >
-        <div className="mx-auto max-w-xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 text-left normal-case tracking-normal">
-          <p className="label-caps">Technique</p>
-          <h2 id={titleId} className="mt-1 font-serif text-3xl font-medium tracking-[-0.02em]">
+        <div className="mx-auto max-w-xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 text-left">
+          {children}
+          <p className="label">Technique</p>
+          <h2 id={titleId} className="text-xl font-bold tracking-[-0.01em]">
             {note.name}
           </h2>
-          <p className="mt-3 text-lg leading-snug">{note.what}</p>
+          <p className="mt-2 text-base leading-snug">{note.what}</p>
 
           <dl className="mt-4">
             <div className="border-t border-[var(--rule)] py-3">
-              <dt className="label-caps">Why</dt>
-              <dd className="mt-1 text-base leading-snug">{note.why}</dd>
+              <dt className="text-base font-semibold">Why</dt>
+              <dd className="mt-0.5 text-base leading-snug">{note.why}</dd>
             </div>
             <div className="border-t border-[var(--rule)] py-3">
-              <dt className="label-caps">Going right</dt>
-              <dd className="mt-1 text-base leading-snug">{note.right}</dd>
+              <dt className="text-base font-semibold">Going right</dt>
+              <dd className="mt-0.5 text-base leading-snug">{note.right}</dd>
             </div>
             <div className="border-t border-[var(--rule)] py-3">
-              <dt className="label-caps">If something is off</dt>
-              <dd className="mt-1 text-base leading-snug">
-                <span className="font-medium">{note.fix.when}?</span>{" "}
+              <dt className="text-base font-semibold">If something is off</dt>
+              <dd className="mt-0.5 text-base leading-snug">
+                {note.fix.when}?{" "}
                 {note.fix.then.charAt(0).toUpperCase() + note.fix.then.slice(1)}
               </dd>
             </div>

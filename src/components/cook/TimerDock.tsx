@@ -1,55 +1,62 @@
 "use client";
 
 import type { Recipe } from "@/lib/recipe/types";
-import { dockTimers, remainingMs, ringingTimers, type PlayerState } from "@/lib/player";
-import { focusRing, wideColumn } from "./focus";
-import { formatClock } from "./format";
+import {
+  acknowledgeTimer,
+  addTimer,
+  cancelTimer,
+  otherTimers,
+  ringingTimers,
+  startStepTimer,
+  stepTimerRows,
+  type PlayerState,
+} from "@/lib/player";
+import { StepTimers } from "./StepTimers";
+import type { AskCancel } from "./TimerQuestion";
+import { TimerRow } from "./TimerRow";
+import type { Run } from "./useSession";
+import { useTapGuard } from "./useTapGuard";
 
 export function TimerDock({
   recipe,
   state,
   now,
-  onAcknowledge,
+  run,
+  onAskCancel,
 }: {
   recipe: Recipe;
   state: PlayerState;
   now: number;
-  onAcknowledge: (timerId: string) => void;
+  run: Run;
+  onAskCancel: AskCancel;
 }) {
-  const ringing = ringingTimers(state);
-  const running = dockTimers(state).filter((t) => t.status === "running");
-  if (ringing.length === 0 && running.length === 0) return null;
+  const meant = useTapGuard();
+  const acknowledge = (id: string) => run((ctx) => acknowledgeTimer(ctx, id));
+  const cancel = (id: string) => run((ctx) => cancelTimer(ctx, id));
 
   return (
-    <aside aria-label="Timers" className="border-t-2 border-[var(--ink)] bg-white">
-      <ul className={`mx-auto w-full max-w-xl divide-y divide-[var(--rule)] px-5 ${wideColumn}`}>
-        {ringing.map((t) => (
-          <li key={t.id}>
-            <button
-              type="button"
-              onClick={() => onAcknowledge(t.id)}
-              className={`my-2 flex min-h-14 w-full items-center justify-between gap-3 border-l-8 border-[var(--tomato)] pl-3 text-left ${focusRing}`}
-            >
-              <span>
-                <span className="tag mb-1">Ready · Step {t.stepIndex + 1}</span>
-                <span className="block font-serif text-xl font-medium leading-tight">{t.label} is ready</span>
-                <span className="block text-base text-[var(--mute)]">
-                  {recipe.steps[t.stepIndex].cue ?? "Check it now."}
-                </span>
-              </span>
-              <span className="shrink-0 border border-[var(--ink)] px-4 py-2 text-base font-medium">Got it</span>
-            </button>
-          </li>
-        ))}
-        {running.map((t) => (
-          <li key={t.id} className="flex min-h-11 items-center justify-between gap-3 py-1">
-            <span className="text-base">{t.label}</span>
-            <span className="font-serif text-2xl font-medium tabular-nums">
-              {formatClock(remainingMs(t, now))}
-            </span>
-          </li>
-        ))}
-      </ul>
+    <aside aria-label="Timers" className="@container flex flex-col gap-2">
+      <StepTimers
+        key={state.currentStep}
+        rows={stepTimerRows(state, recipe)}
+        now={now}
+        paused={state.paused}
+        meant={meant}
+        onStart={(i) => run((ctx) => startStepTimer(ctx, i))}
+        onCancel={cancel}
+        onAcknowledge={acknowledge}
+      />
+      <TimerRow
+        recipe={recipe}
+        timers={otherTimers(state)}
+        allRinging={ringingTimers(state)}
+        now={now}
+        paused={state.paused}
+        meant={meant}
+        onAcknowledge={acknowledge}
+        onAskCancel={onAskCancel}
+        onAdd={(seconds, label) => run((ctx) => addTimer(ctx, seconds, label))}
+      />
     </aside>
   );
 }

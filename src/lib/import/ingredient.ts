@@ -10,7 +10,7 @@ const UNICODE_FRACTIONS: Record<string, string> = {
   "⅗": "3/5", "⅘": "4/5", "⅙": "1/6", "⅚": "5/6", "⅛": "1/8", "⅜": "3/8", "⅝": "5/8", "⅞": "7/8",
 };
 
-const UNITS: Record<string, string> = {
+export const UNITS: Record<string, string> = {
   tsp: "tsp", tsps: "tsp", teaspoon: "tsp", teaspoons: "tsp",
   tbsp: "tbsp", tbsps: "tbsp", tbs: "tbsp", tbl: "tbsp", tablespoon: "tbsp", tablespoons: "tbsp",
   cup: "cup", cups: "cup",

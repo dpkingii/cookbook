@@ -36,7 +36,7 @@ export function Pager({
       ) : (
         <span />
       )}
-      <p className="label-caps">
+      <p className="label">
         Page {page} of {pages}
       </p>
       {page < pages ? (

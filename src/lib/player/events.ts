@@ -22,7 +22,10 @@ export interface StepCompleted extends Base<"step_completed"> {
 }
 export interface TimerStarted extends Base<"timer_started"> {
   timerId: string;
-  stepIndex: number;
+  /** Null for a timer the cook added. */
+  stepIndex: number | null;
+  /** Which of the step's timers. Absent means the first, as in events from before a step could have several. */
+  timerIndex?: number;
   endsAt: number;
   seconds: number;
   label: string;

@@ -24,9 +24,17 @@ export interface StageProps {
   /** Fraction of this step's timer elapsed, 0–1. null when there is no timer or it has not started. */
   progress: number | null;
   className?: string;
+  /** No white ground or counter line, and the drawing fits inside the box it is given. */
+  bare?: boolean;
+  /** Draw the step without any motion. */
+  still?: boolean;
 }
 
+const isOven = ({ vessel, step }: Scene) =>
+  vessel === "oven" || (vessel === "none" && /\b(oven|broiler|preheat)\b/i.test(step.text));
+
 function SceneFor({ scene }: { scene: Scene }) {
+  if (isOven(scene)) return <Oven scene={scene} />;
   switch (scene.vessel) {
     case "board":
       return <Board scene={scene} />;
@@ -42,10 +50,6 @@ function SceneFor({ scene }: { scene: Scene }) {
       return <Microwave scene={scene} />;
     case "tray":
       return <Tray scene={scene} />;
-    case "none":
-      return /\b(oven|broiler|preheat)\b/i.test(scene.step.text) ? <Oven scene={scene} /> : <Fallback scene={scene} />;
-    case "oven":
-      return <Oven scene={scene} />;
     case "plate":
       return <Plate scene={scene} />;
     default:
@@ -65,8 +69,19 @@ const slide = {
 
 /** How much each station is enlarged around the counter so the action fills the frame. */
 const ZOOM: Partial<Record<Vessel, number>> = { board: 1.2, pan: 1.14, pot: 1.12, bowl: 1.1, plate: 1.14, cooker: 1.08, microwave: 1.04 };
+const NO_ANIMATION = "[&_*]:![animation:none]";
 const APPLIANCE_NAME: Partial<Record<Vessel, string>> = { cooker: " in the rice cooker", microwave: " in the microwave" };
 const ZOOM_AT = { x: W / 2, y: 200 };
+
+function Zoomed({ scene }: { scene: Scene }) {
+  return (
+    <g
+      transform={`translate(${ZOOM_AT.x} ${ZOOM_AT.y}) scale(${ZOOM[scene.vessel] ?? 1}) translate(${-ZOOM_AT.x} ${-ZOOM_AT.y})`}
+    >
+      <SceneFor scene={scene} />
+    </g>
+  );
+}
 
 function label(scene: Scene): string {
   const heat = scene.heat ? ` over ${scene.heat} heat` : (APPLIANCE_NAME[scene.vessel] ?? "");
@@ -74,9 +89,25 @@ function label(scene: Scene): string {
   return `${scene.technique}${heat}${what ? `: ${what}` : ""}`;
 }
 
-export function Stage({ recipe, stepIndex, progress, className }: StageProps) {
-  const still = usePrefersStill();
-  const uid = `st${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+const useUid = () => `st${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+/** One scene that is already worked out, bare and still, so a page of dishes need not send whole recipes. */
+export function StillScene({ scene }: { scene: Scene }) {
+  const uid = useUid();
+  const env = useMemo(() => ({ uid, still: true }), [uid]);
+  return (
+    <StageContext.Provider value={env}>
+      <svg viewBox={`0 0 ${W} ${H}`} className={`block size-full overflow-visible ${NO_ANIMATION}`}>
+        <Zoomed scene={scene} />
+      </svg>
+    </StageContext.Provider>
+  );
+}
+
+export function Stage({ recipe, stepIndex, progress, className, bare = false, still: asStill = false }: StageProps) {
+  const prefersStill = usePrefersStill();
+  const still = asStill || prefersStill;
+  const uid = useUid();
   const p = progress == null || Number.isNaN(progress) ? null : clamp01(progress);
   const scene = useMemo(
     () => (recipe.steps.length ? sceneAt(recipe, stepIndex, p) : null),
@@ -96,20 +127,26 @@ export function Stage({ recipe, stepIndex, progress, className }: StageProps) {
     <StageContext.Provider value={env}>
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className={className}
-        style={{
-          display: "block",
-          width: "100%",
-          height: "auto",
-          overflow: "hidden",
-          /** A Stage scrolled out of view repaints every frame it animates; skip it until it comes back. */
-          contentVisibility: "auto",
-          aspectRatio: `${W} / ${H}`,
-        }}
+        className={`${asStill ? `${NO_ANIMATION} ` : ""}${className ?? ""}`}
+        // The oven stands on the bottom edge, so in a tall box it has to touch it.
+        preserveAspectRatio={bare && scene && isOven(scene) ? "xMidYMax meet" : undefined}
+        style={
+          bare
+            ? { display: "block", width: "100%", height: "100%", overflow: "visible" }
+            : {
+                display: "block",
+                width: "100%",
+                height: "auto",
+                overflow: "hidden",
+                /** A Stage scrolled out of view repaints every frame it animates; skip it until it comes back. */
+                contentVisibility: "auto",
+                aspectRatio: `${W} / ${H}`,
+              }
+        }
         role="img"
         aria-label={scene ? label(scene) : "Empty stage"}
       >
-        <Backdrop />
+        {!bare && <Backdrop />}
         <AnimatePresence initial={false} mode="wait" custom={{ dir, still }}>
           {scene && (
           <motion.g
@@ -120,11 +157,7 @@ export function Stage({ recipe, stepIndex, progress, className }: StageProps) {
             animate="center"
             exit="exit"
           >
-            <g
-              transform={`translate(${ZOOM_AT.x} ${ZOOM_AT.y}) scale(${ZOOM[scene.vessel] ?? 1}) translate(${-ZOOM_AT.x} ${-ZOOM_AT.y})`}
-            >
-              <SceneFor scene={scene} />
-            </g>
+            <Zoomed scene={scene} />
           </motion.g>
           )}
         </AnimatePresence>

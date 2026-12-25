@@ -1,29 +1,23 @@
+import { Check } from "lucide-react";
+
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-/** Seven boxes, Monday to Sunday. Cooked days are ink with a white check; today is the white box with a shadow. */
+/** Seven boxes, Monday to Sunday. Cooked days are ink with a white check; today's letter is in the live colour. */
 export function WeekBoxes({ cooked, today }: { cooked: readonly boolean[]; today: number | null }) {
   return (
-    <ol aria-label="This week" className="grid grid-cols-7 gap-2">
+    <ol aria-label="Days cooked this week" className="grid grid-cols-7 gap-2">
       {DAYS.map((day, i) => {
         const done = cooked[i] === true;
         const now = i === today;
-        const box = now
-          ? done
-            ? "border-[var(--ink)] bg-[var(--ink)] shadow-[3px_3px_0_var(--tomato)]"
-            : "border-[var(--ink)] bg-white shadow-[3px_3px_0_var(--tomato)]"
-          : done
-            ? "border-[var(--ink)] bg-[var(--ink)]"
-            : "border-[var(--rule)]";
         return (
-          <li key={day} className="flex flex-col items-center gap-2">
-            <span className={`grid aspect-square w-full max-w-12 place-items-center border-2 ${box}`}>
-              {done && (
-                <svg viewBox="0 0 24 24" aria-hidden className="size-1/2 text-white" fill="none" stroke="currentColor" strokeWidth={3}>
-                  <path d="M4 12.5l5 5L20 6.5" />
-                </svg>
-              )}
+          <li key={day} className="text-center">
+            <span
+              aria-hidden
+              className={`grid aspect-square place-items-center rounded-[12px] border ${done ? "border-[var(--ink)] bg-[var(--ink)] text-white" : "border-[var(--rule)] bg-[var(--tile)]"}`}
+            >
+              {done && <Check size={20} strokeWidth={2.5} />}
             </span>
-            <span className={`label-caps ${now ? "!text-[var(--ink)] underline decoration-2 underline-offset-4" : ""}`} aria-hidden>
+            <span aria-hidden className={`mt-1.5 block text-sm ${now ? "font-bold text-[var(--live)]" : "text-[var(--mute)]"}`}>
               {day[0]}
             </span>
             <span className="sr-only">

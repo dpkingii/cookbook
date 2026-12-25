@@ -1,13 +1,20 @@
 let ctx: AudioContext | null = null;
 
-/** Call from a tap handler once: browsers only allow audio after a user gesture. */
+/** iOS also reports "interrupted", after a call or a locked screen. It may refuse to wake until the next tap. */
+function wake() {
+  if (ctx && ctx.state !== "running") ctx.resume().catch(() => {});
+}
+
+/** Call from a tap or key press: browsers only allow audio after one, and a reload forgets it. */
 export function unlockAudio() {
   ctx ??= new AudioContext();
-  if (ctx.state === "suspended") ctx.resume();
+  wake();
 }
 
 export function chime() {
+  navigator.vibrate?.([200, 100, 200]);
   if (!ctx) return;
+  wake();
   const start = ctx.currentTime;
   [880, 1174.66, 1318.51].forEach((freq, i) => {
     const osc = ctx!.createOscillator();
@@ -22,5 +29,4 @@ export function chime() {
     osc.start(t);
     osc.stop(t + 1);
   });
-  navigator.vibrate?.([200, 100, 200]);
 }

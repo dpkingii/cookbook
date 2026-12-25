@@ -3,16 +3,14 @@
 import { useState, type ReactNode } from "react";
 import { EmptyPlate } from "@/components/photo/EmptyPlate";
 import { PhotoButton } from "@/components/photo/PhotoButton";
-import { buttonGhost, buttonPrimary } from "@/components/ui/styles";
+import { buttonGhost, buttonPrimary, pageTitle } from "@/components/ui/styles";
 import { Footer } from "./Footer";
 
-function Frame({ caption, className = "", large = false, children }: { caption: string; className?: string; large?: boolean; children: ReactNode }) {
+function Frame({ caption, children }: { caption?: string; children: ReactNode }) {
   return (
-    <figure className={`sheet p-2 ${className}`}>
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[var(--wash)]">{children}</div>
-      <figcaption className={`px-1 pb-1 pt-3 ${large ? "font-serif text-xl font-medium leading-snug" : "text-sm font-semibold"}`}>
-        {caption}
-      </figcaption>
+    <figure>
+      <div className="tile flex aspect-[4/3] items-center justify-center overflow-hidden">{children}</div>
+      {caption && <figcaption className="label mt-2">{caption}</figcaption>}
     </figure>
   );
 }
@@ -42,12 +40,11 @@ export function FinishPhoto({
 
   return (
     <>
-      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label-caps">Plate up</p>
-        <h1 tabIndex={-1} className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] outline-none sm:text-4xl">
+      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-5">
+        <h1 tabIndex={-1} className={`${pageTitle} outline-none`}>
           {preview ? "That is your cooking." : "Take a photo of your plate."}
         </h1>
-        <p className="mt-3 text-lg leading-snug text-[var(--mute)]">
+        <p className="mb-5 mt-2 text-base text-[var(--mute)]">
           {before
             ? preview
               ? "Last time on the left, today on the right. Only you can see these."
@@ -58,12 +55,12 @@ export function FinishPhoto({
         </p>
 
         {before ? (
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5">
-            <Frame caption={`Last time · ${before.when}`} className="-rotate-2 motion-reduce:rotate-0">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">
+            <Frame caption={`Last time · ${before.when}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
               <img src={before.url} alt={`Your ${title} last time`} className="h-full w-full object-cover" />
             </Frame>
-            <Frame caption="Today" className="rotate-1 motion-reduce:rotate-0">
+            <Frame caption="Today">
               {preview ? (
                 // eslint-disable-next-line @next/next/no-img-element -- a local preview of the photo just taken
                 <img src={preview} alt={`Your ${title}`} className="h-full w-full object-cover" />
@@ -73,7 +70,7 @@ export function FinishPhoto({
             </Frame>
           </div>
         ) : (
-          <Frame caption={title} className="mt-6" large>
+          <Frame>
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element -- a local preview of the photo just taken
               <img src={preview} alt={`Your ${title}`} className="h-full w-full object-cover" />
@@ -99,7 +96,7 @@ export function FinishPhoto({
             <PhotoButton className={buttonGhost} onPhoto={pick} onError={fail}>
               Retake
             </PhotoButton>
-            <button type="button" onClick={onNext} className={`${buttonPrimary} flex-1`}>
+            <button type="button" onClick={onNext} className={`${buttonPrimary} flex-1 !px-3`}>
               Use this photo
             </button>
           </>

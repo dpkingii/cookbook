@@ -1,4 +1,5 @@
-import { isBlankIngredient, parseQuantity, type FormState } from "./form";
+import { MAX_TIMER_NAME, MAX_TIMER_SECONDS, takeSaved } from "@/lib/recipe/types";
+import { isBlankIngredient, parseQuantity, timerSecondsOf, type FormState, type TimerForm } from "./form";
 
 export interface Issue {
   field: string;
@@ -6,6 +7,9 @@ export interface Issue {
 }
 
 const isWhole = (text: string) => /^\d+$/.test(text.trim());
+
+const unchanged = (timer: TimerForm) =>
+  timer.saved !== undefined && takeSaved([timer.saved], { seconds: timerSecondsOf(timer), mode: timer.mode, label: timer.label });
 
 export function validateForm(form: FormState): Issue[] {
   const issues: Issue[] = [];
@@ -27,14 +31,20 @@ export function validateForm(form: FormState): Issue[] {
   if (form.steps.length === 0) add("add-step", "Add at least one step");
   form.steps.forEach((step, i) => {
     if (!step.text.trim()) add(`step-${i}-text`, `Step ${i + 1} has no text`);
-    if (!step.timerOn) return;
-    const minutes = step.timerMinutes.trim();
-    const seconds = step.timerSeconds.trim();
-    if ((minutes && !isWhole(minutes)) || (seconds && !isWhole(seconds))) {
-      add(`step-${i}-timer-minutes`, `Step ${i + 1}: timer minutes and seconds must be whole numbers`);
-    } else if ((Number(minutes) || 0) * 60 + (Number(seconds) || 0) <= 0) {
-      add(`step-${i}-timer-minutes`, `Step ${i + 1}: set the timer to at least 1 second, or turn it off`);
-    }
+    step.timers.forEach((timer, n) => {
+      const field = `step-${i}-timer-${n}-minutes`;
+      const at = step.timers.length > 1 ? `Step ${i + 1}, timer ${n + 1}` : `Step ${i + 1}`;
+      if ([timer.minutes, timer.seconds].some((text) => text.trim() && !isWhole(text))) {
+        add(field, `${at}: timer minutes and seconds must be whole numbers`);
+      } else if (timerSecondsOf(timer) <= 0) {
+        add(field, `${at}: set the timer to at least 1 second, or remove it`);
+      } else if (timerSecondsOf(timer) > MAX_TIMER_SECONDS && !unchanged(timer)) {
+        add(field, `${at}: a timer can run for 24 hours at most`);
+      }
+      if (timer.label.trim().length > MAX_TIMER_NAME && !unchanged(timer)) {
+        add(`step-${i}-timer-${n}-label`, `${at}: keep the timer's name to ${MAX_TIMER_NAME} characters`);
+      }
+    });
   });
 
   return issues;

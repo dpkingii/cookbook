@@ -8,7 +8,7 @@ import { TechniqueChips } from "@/components/stats/Chips";
 import { EmptyState } from "@/components/stats/EmptyState";
 import { GuestNote } from "@/components/stats/GuestNote";
 import { formatDate, formatTime } from "@/components/stats/format";
-import { buttonGhost } from "@/components/ui/styles";
+import { buttonGhost, heading, pageTitle } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { photoUrl } from "@/lib/photos/client";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
@@ -19,10 +19,10 @@ export const metadata = { title: "History" };
 function Section({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="mt-10">
-      <h2 id={id} className="label-caps mb-2">
+      <h2 id={id} className={`${heading} mb-1`}>
         {title} · {count}
       </h2>
-      <ul className="border-b border-[var(--rule)]">{children}</ul>
+      <ul>{children}</ul>
     </section>
   );
 }
@@ -30,8 +30,13 @@ function Section({ id, title, count, children }: { id: string; title: string; co
 function Finished({ entry, tz }: { entry: SessionEntry; tz: string }) {
   const when = entry.startedAt;
   return (
-    <li className="flex items-start gap-4 border-t border-[var(--rule)] py-4">
+    <li className="flex items-start gap-4 border-b border-[var(--rule)] pb-4 pt-2">
       <div className="min-w-0 flex-1">
+        <h3 className="text-base font-semibold leading-snug">
+          <Link href={`/history/${entry.id}`} className={`inline-flex min-h-11 items-center hover:underline hover:decoration-[var(--rule)] hover:underline-offset-4 ${ring}`}>
+            {entry.recipe.title}
+          </Link>
+        </h3>
         <p className="text-sm text-[var(--mute)]">
           <time dateTime={when.toISOString()}>
             {formatDate(when, tz)}, {formatTime(when, tz)}
@@ -39,12 +44,7 @@ function Finished({ entry, tz }: { entry: SessionEntry; tz: string }) {
           {" · "}
           {formatDuration(entry.durationSeconds ?? 0)}
         </p>
-        <h3 className="mt-1 font-serif text-xl font-medium leading-snug">
-          <Link href={`/history/${entry.id}`} className={`inline-block py-1 hover:underline hover:decoration-[var(--rule)] hover:underline-offset-4 ${ring}`}>
-            {entry.recipe.title}
-          </Link>
-        </h3>
-        <p className="text-base">{entry.rating ? `${RATINGS[entry.rating - 1]} (${entry.rating} of 5)` : "Not rated"}</p>
+        <p className="mt-1 text-base">{entry.rating ? `${RATINGS[entry.rating - 1]} (${entry.rating} of 5)` : "Not rated"}</p>
         {!entry.plausible && (
           <p className="mt-2 text-sm text-[var(--mute)]">
             Walkthrough: faster than the timers allow, so it does not count towards your skills.
@@ -53,16 +53,16 @@ function Finished({ entry, tz }: { entry: SessionEntry; tz: string }) {
         <div className="mt-2">
           <TechniqueChips techniques={entry.techniques} />
         </div>
-        {entry.note && <p className="mt-3 border-l border-[var(--ink)] pl-3 font-serif text-lg italic">{entry.note}</p>}
+        {entry.note && <p className="mt-3 border-l-2 border-[var(--rule)] pl-3 text-base">{entry.note}</p>}
       </div>
       {entry.photoVersion !== null && (
-        <Link href={`/history/${entry.id}`} tabIndex={-1} aria-hidden className="shrink-0">
+        <Link href={`/history/${entry.id}`} tabIndex={-1} aria-hidden className="mt-2 shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
           <img
             src={photoUrl(entry.id, entry.photoVersion)}
             alt=""
             loading="lazy"
-            className="h-24 w-24 border-2 border-[var(--ink)] object-cover shadow-[4px_4px_0_var(--room)] sm:h-28 sm:w-36"
+            className="size-20 rounded-[12px] object-cover sm:h-24 sm:w-32"
           />
         </Link>
       )}
@@ -73,14 +73,14 @@ function Finished({ entry, tz }: { entry: SessionEntry; tz: string }) {
 function Unfinished({ entry, live, tz }: { entry: SessionEntry; live: boolean; tz: string }) {
   const resume = live && entry.recipeId;
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--rule)] py-3">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--rule)] py-3 sm:flex-nowrap">
       <div className="min-w-0">
-        <p className="font-serif text-xl font-medium leading-snug">{entry.recipe.title}</p>
+        <p className="text-base font-semibold leading-snug">{entry.recipe.title}</p>
         <p className="text-sm text-[var(--mute)]">
           Started {formatDate(entry.startedAt, tz)}, {formatTime(entry.startedAt, tz)}
         </p>
       </div>
-      <Link href={resume ? `/cook/${entry.recipeId}` : `/history/${entry.id}`} className={buttonGhost}>
+      <Link href={resume ? `/cook/${entry.recipeId}` : `/history/${entry.id}`} className={`${buttonGhost} shrink-0`}>
         {resume ? "Back to cooking" : "See what you did"}
       </Link>
     </li>
@@ -95,10 +95,10 @@ export default async function HistoryPage() {
     : { total: 0, finished: [], inProgress: [], abandoned: [] };
 
   return (
-    <AppShell tone="sky" reading>
+    <AppShell reading>
       <BackLink />
-      <p className="label-caps mt-2">History</p>
-      <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">What you have cooked</h1>
+      <p className="label mt-2">History</p>
+      <h1 className={`${pageTitle} mt-1`}>What you have cooked</h1>
       {viewer?.isGuest && total > 0 && <GuestNote />}
 
       {total === 0 && (

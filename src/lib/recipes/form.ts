@@ -1,4 +1,4 @@
-import type { Difficulty, Heat, Recipe, Step, StepScene, StepUse, Technique, TokenShape } from "@/lib/recipe/types";
+import type { Difficulty, Heat, Recipe, Step, StepScene, StepTimer, StepUse, Technique, TokenShape } from "@/lib/recipe/types";
 import type { RecipeInput } from "@/lib/db/recipes";
 
 export type Token = { shape: TokenShape; color: string };
@@ -14,16 +14,25 @@ export interface IngredientForm {
   tokenLocked: boolean;
 }
 
+export interface TimerForm {
+  key: string;
+  minutes: string;
+  seconds: string;
+  mode: "stay" | "background";
+  label: string;
+  /** The name "Guess from text" gave it, so the next guess can tell it from one the person typed. */
+  guessedLabel?: string;
+  /** What it was when the recipe was opened. */
+  saved?: StepTimer;
+}
+
 export interface StepForm {
   key: string;
+  title: string;
   text: string;
   technique: Technique;
   heat: Heat | "";
-  timerOn: boolean;
-  timerMinutes: string;
-  timerSeconds: string;
-  timerMode: "stay" | "background";
-  timerLabel: string;
+  timers: TimerForm[];
   cue: string;
   uses: StepUse[];
   scene?: StepScene;
@@ -73,17 +82,29 @@ export function blankIngredient(): IngredientForm {
   };
 }
 
+export function blankTimer(): TimerForm {
+  return { key: nextKey(), minutes: "", seconds: "", mode: "stay", label: "" };
+}
+
+export function timerToForm(timer: StepTimer): TimerForm {
+  return {
+    key: nextKey(),
+    minutes: String(Math.floor(timer.seconds / 60)),
+    seconds: String(timer.seconds % 60),
+    mode: timer.mode,
+    label: timer.label,
+    saved: timer,
+  };
+}
+
 export function blankStep(): StepForm {
   return {
     key: nextKey(),
+    title: "",
     text: "",
     technique: "chop",
     heat: "",
-    timerOn: false,
-    timerMinutes: "",
-    timerSeconds: "",
-    timerMode: "stay",
-    timerLabel: "",
+    timers: [],
     cue: "",
     uses: [],
   };
@@ -128,14 +149,11 @@ export function draftToForm(recipe: Source): FormState {
     })),
     steps: recipe.steps.map((step) => ({
       key: nextKey(),
+      title: step.title ?? "",
       text: step.text,
       technique: step.technique,
       heat: step.heat ?? "",
-      timerOn: Boolean(step.timer),
-      timerMinutes: step.timer ? String(Math.floor(step.timer.seconds / 60)) : "",
-      timerSeconds: step.timer ? String(step.timer.seconds % 60) : "",
-      timerMode: step.timer?.mode ?? "stay",
-      timerLabel: step.timer?.label ?? "",
+      timers: step.timers.map(timerToForm),
       cue: step.cue ?? "",
       uses: step.uses.map((use) => ({ ...use })),
       scene: step.scene,
@@ -147,20 +165,19 @@ export function isBlankIngredient(ing: IngredientForm): boolean {
   return !ing.name.trim() && !ing.quantity.trim() && !ing.unit.trim() && !ing.note.trim();
 }
 
-export function timerSecondsOf(step: StepForm): number {
-  return (Number(step.timerMinutes) || 0) * 60 + (Number(step.timerSeconds) || 0);
+export function timerSecondsOf(timer: TimerForm): number {
+  return (Number(timer.minutes) || 0) * 60 + (Number(timer.seconds) || 0);
 }
 
 function toStep(step: StepForm, ids: Set<string>): Step {
-  const seconds = timerSecondsOf(step);
   return {
+    title: step.title.trim() || undefined,
     text: step.text,
     technique: step.technique,
     heat: step.heat || undefined,
-    timer:
-      step.timerOn && seconds > 0
-        ? { seconds, mode: step.timerMode, label: step.timerLabel.trim() }
-        : undefined,
+    timers: step.timers
+      .map((timer) => ({ seconds: timerSecondsOf(timer), mode: timer.mode, label: timer.label.trim() }))
+      .filter((timer) => timer.seconds > 0),
     cue: step.cue.trim() || undefined,
     uses: step.uses.filter((use) => ids.has(use.ingredientId)).map((use) => ({ ...use })),
     scene: step.scene && { ...step.scene, contents: step.scene.contents.filter((id) => ids.has(id)) },

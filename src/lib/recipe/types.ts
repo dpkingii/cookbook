@@ -1,3 +1,5 @@
+import { TECHNIQUE_NOTES } from "./technique-notes";
+
 export const STATIONS = ["board", "bowl", "pan", "pot", "oven", "rest"] as const;
 export type Station = (typeof STATIONS)[number];
 
@@ -71,6 +73,29 @@ export interface StepTimer {
   label: string;
 }
 
+/** A saved cook can hold no more than this, so nothing may offer a longer one. */
+export const MAX_TIMER_SECONDS = 86_400;
+export const MAX_TIMER_NAME = 200;
+
+/** The timers a cook can run. One for days is left out: no page stays open that long. */
+export const runnableTimers = (timers: readonly StepTimer[]): StepTimer[] =>
+  timers.filter((t) => t.seconds > 0 && t.seconds <= MAX_TIMER_SECONDS).map((t) => ({ ...t, label: t.label.slice(0, MAX_TIMER_NAME) }));
+
+/** The recipe as it is cooked. The cooking screen and the saved cook must both use this, since events name a timer by its position. */
+export const cookable = <R extends { steps: Step[] }>(recipe: R): R => ({
+  ...recipe,
+  steps: recipe.steps.map((step) => ({ ...step, timers: runnableTimers(step.timers) })),
+});
+
+export const tooLong = (timer: StepTimer) => timer.seconds > MAX_TIMER_SECONDS || timer.label.length > MAX_TIMER_NAME;
+
+/** Takes `timer` out of `saved` if it is there unchanged, so a timer from before the limits can stay but not be copied. */
+export function takeSaved(saved: StepTimer[], timer: StepTimer): boolean {
+  const at = saved.findIndex((t) => t.seconds === timer.seconds && t.mode === timer.mode && t.label.trim() === timer.label.trim());
+  if (at >= 0) saved.splice(at, 1);
+  return at >= 0;
+}
+
 export interface StepUse {
   ingredientId: string;
   /** Portion of the ingredient line used here, 0–1. Defaults to 1. */
@@ -79,10 +104,11 @@ export interface StepUse {
 }
 
 export interface Step {
+  title?: string;
   text: string;
   technique: Technique;
   heat?: Heat;
-  timer?: StepTimer;
+  timers: StepTimer[];
   cue?: string;
   uses: StepUse[];
   /** Absent on recipes typed by hand: the stage then guesses it from the techniques. */
@@ -106,4 +132,13 @@ export interface Recipe {
 
 export function stationOf(step: Step): Station {
   return TECHNIQUE_STATION[step.technique];
+}
+
+export function titleOf(step: Step): string {
+  const onlyTimer = step.timers.length === 1 ? step.timers[0].label : "";
+  return step.title || onlyTimer || TECHNIQUE_NOTES[step.technique].name;
+}
+
+export function totalTimerSeconds(step: Step): number {
+  return step.timers.reduce((sum, timer) => sum + timer.seconds, 0);
 }

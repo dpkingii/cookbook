@@ -182,9 +182,11 @@ model RecipeStep {
   id           String     @id @default(uuid()) @db.Uuid
   recipeId     String     @map("recipe_id") @db.Uuid
   position     Int
+  title        String?
   text         String
   technique    Technique
   heat         Heat?
+  /// Timers live in step_timers. These three are read only for a step that has no rows there, and are never written.
   timerSeconds Int?       @map("timer_seconds")
   timerMode    TimerMode? @map("timer_mode")
   timerLabel   String?    @map("timer_label")
@@ -195,9 +197,24 @@ model RecipeStep {
 
   recipe      Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   ingredients StepIngredient[]
+  timers      StepTimer[]
 
   @@index([recipeId, position])
   @@map("recipe_steps")
+}
+
+model StepTimer {
+  id       String    @id @default(uuid()) @db.Uuid
+  stepId   String    @map("step_id") @db.Uuid
+  position Int
+  seconds  Int
+  mode     TimerMode
+  label    String
+
+  step RecipeStep @relation(fields: [stepId], references: [id], onDelete: Cascade)
+
+  @@index([stepId, position])
+  @@map("step_timers")
 }
 
 model StepIngredient {

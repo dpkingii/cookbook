@@ -113,8 +113,8 @@ describe("structureStep", () => {
     const list = [ing("m", "dried mushrooms")];
     const [step] = structureStep("Soak the dried mushrooms in warm water for 20 minutes. Slice them thinly.", list, createStepContext());
     expect(step.technique).toBe("drain");
-    expect(step.timer?.seconds).toBe(1200);
-    expect(step.timer?.label).toMatch(/soak/i);
+    expect(step.timers[0]?.seconds).toBe(1200);
+    expect(step.timers[0]?.label).toMatch(/soak/i);
   });
 
   it("leaves out asides that are not actions", () => {
@@ -142,7 +142,7 @@ describe("structureStep", () => {
       "Heat the oil in a pan and sauté the garlic until fragrant. Add the tomatoes and simmer for 20 minutes. Season with salt and serve over pasta.";
     const steps = structureStep(text, ingredients, createStepContext());
     expect(steps.map((s) => s.technique)).toEqual(["saute", "simmer", "plate"]);
-    expect(steps[1].timer).toEqual({ seconds: 1200, mode: "background", label: expect.any(String) });
+    expect(steps[1].timers).toEqual([{ seconds: 1200, mode: "background", label: expect.any(String) }]);
     for (const s of steps) expect(s.text.length).toBeLessThanOrEqual(160);
   });
 
@@ -171,7 +171,7 @@ describe("structureStep", () => {
     const [s] = structureStep(text, [], createStepContext());
     expect(s.technique).toBe("fry");
     expect(s.heat).toBe("high");
-    expect(s.timer?.seconds).toBe(150);
+    expect(s.timers[0]?.seconds).toBe(150);
     expect(s.text).toBe("On high heat, add and stir-fry the mixed vegetables.");
   });
 
@@ -237,7 +237,7 @@ describe("structureStep grouping", () => {
       createStepContext(),
     );
     expect(steps).toHaveLength(1);
-    expect(steps[0].timer?.seconds).toBe(600);
+    expect(steps[0].timers[0]?.seconds).toBe(600);
   });
 
   it("links ingredients from sentences it does not display", () => {
@@ -285,14 +285,14 @@ describe("structureStep lists and conflicts", () => {
       createStepContext(),
     );
     expect(steps.map((s) => s.technique)).toEqual(["marinate", "fry"]);
-    expect(steps[1].timer?.seconds).toBe(60);
+    expect(steps[1].timers[0]?.seconds).toBe(60);
   });
 
   it("drops 'you can also' options", () => {
     const steps = structureStep("Stir-fry for 2 minutes. You can also use chopsticks to mix.", [], createStepContext());
     expect(steps).toHaveLength(1);
     expect(steps[0].text).toBe("Stir-fry for 2 minutes.");
-    expect(steps[0].timer?.seconds).toBe(120);
+    expect(steps[0].timers[0]?.seconds).toBe(120);
   });
 
   it("keeps a hint about the heat with the step it belongs to", () => {
@@ -307,7 +307,7 @@ describe("structureStep lists and conflicts", () => {
       [],
       createStepContext(),
     );
-    expect(steps.at(-1)?.timer?.label).toBe("Char siu resting");
+    expect(steps.at(-1)?.timers[0]?.label).toBe("Char siu resting");
   });
 });
 
@@ -354,15 +354,15 @@ describe("structureStep timers and filtering", () => {
     const ctx = createStepContext();
     const [first] = structureStep("Place the steaks in the hot pan.", [], ctx);
     const [second] = structureStep("After 2 minutes, flip the steaks.", [], ctx);
-    expect(second.timer).toBeUndefined();
-    expect(first.timer).toMatchObject({ seconds: 120, mode: "stay" });
+    expect(second.timers).toEqual([]);
+    expect(first.timers).toMatchObject([{ seconds: 120, mode: "stay" }]);
   });
 
   it("does not overwrite a timer the earlier step already has", () => {
     const ctx = createStepContext();
     const [first] = structureStep("Sear the steaks for 3 minutes.", [], ctx);
     structureStep("After 1 minute, flip the steaks.", [], ctx);
-    expect(first.timer?.seconds).toBe(180);
+    expect(first.timers[0]?.seconds).toBe(180);
   });
 
   it("turns a long soak or overnight rest on a prep or cooking step into resting", () => {

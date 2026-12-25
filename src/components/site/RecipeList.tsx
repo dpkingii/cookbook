@@ -1,15 +1,15 @@
 import { Heart } from "lucide-react";
 import Link from "next/link";
-import type { RecipeRow } from "@/lib/db/browse";
-import { plural } from "@/components/stats/format";
+import { listDishRecipes, type RecipeRow } from "@/lib/db/browse";
+import { formatMinutes, plural } from "@/components/stats/format";
+import { DishPicture } from "./DishPicture";
 import { ring } from "./focus";
+
+export const cardGrid = "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:gap-x-5 lg:gap-y-8 xl:grid-cols-4";
 
 function meta(r: RecipeRow, showVisibility: boolean) {
   return [
-    r.cuisine,
-    r.difficulty,
-    `${r.minutes} min`,
-    plural(r.steps, "step"),
+    formatMinutes(r.minutes),
     r.cooked > 0 && `cooked ${plural(r.cooked, "time")}`,
     showVisibility && (r.isPublic ? "public" : "private"),
   ]
@@ -17,30 +17,30 @@ function meta(r: RecipeRow, showVisibility: boolean) {
     .join(" · ");
 }
 
-export function RecipeList({
+export async function RecipeList({
   rows,
+  viewerId,
   showVisibility = false,
 }: {
   rows: RecipeRow[];
+  viewerId: string | null;
   showVisibility?: boolean;
 }) {
+  const dishes = await listDishRecipes(rows.map((r) => r.id), viewerId);
+
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:gap-5 xl:grid-cols-3">
+    <ul className={cardGrid}>
       {rows.map((r) => (
-        <li key={r.id} className="flex">
-          <Link
-            href={`/recipes/${r.id}`}
-            className={`sheet group flex min-h-24 w-full items-start justify-between gap-3 px-4 py-3 transition-[transform,box-shadow] duration-100 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[7px_7px_0_var(--room)] motion-reduce:transition-none motion-reduce:hover:translate-x-0 motion-reduce:hover:translate-y-0 ${ring}`}
-          >
-            <span className="min-w-0">
-              <span className="block font-serif text-xl font-medium leading-snug ">
-                {r.title}
-              </span>
-              <span className="mt-1 block text-sm text-[var(--mute)]">{meta(r, showVisibility)}</span>
+        <li key={r.id} className="min-w-0">
+          <Link href={`/recipes/${r.id}`} className={`group relative block rounded-[16px] ${ring}`}>
+            <DishPicture recipe={dishes.get(r.id) ?? { ingredients: [], steps: [] }} />
+            <span className="mt-2.5 line-clamp-2 break-words text-base font-semibold leading-snug group-hover:underline group-hover:decoration-[var(--rule)] group-hover:underline-offset-4">
+              {r.title}
             </span>
+            <span className="mt-0.5 block text-sm text-[var(--mute)]">{meta(r, showVisibility)}</span>
             {r.favorited && (
               <>
-                <Heart aria-hidden size={16} className="mt-2 shrink-0 fill-[var(--ink)] text-[var(--ink)]" />
+                <Heart aria-hidden size={16} className="absolute right-3 top-3 fill-[var(--ink)] text-[var(--ink)]" />
                 <span className="sr-only">Favourite</span>
               </>
             )}

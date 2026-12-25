@@ -33,7 +33,7 @@ export function Cooker({ scene }: { scene: Scene }) {
   const done = staple ? staple.cooked >= 1 : resting;
   const others = items.filter((it) => it !== staple && it.ingredient.token.shape !== "liquid");
   const water = !done && items.some((it) => it.ingredient.token.shape === "liquid");
-  const left = step.timer ? step.timer.seconds * (1 - (progress ?? 0)) : null;
+  const left = step.timers[0] ? step.timers[0].seconds * (1 - (progress ?? 0)) : null;
   const display = cooking ? (left != null ? clock(left) : "COOK") : resting ? "WARM" : fluff ? "WARM" : left != null ? clock(left) : "----";
 
   return (

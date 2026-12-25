@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PlayerEvent } from "@/lib/player";
+import { MAX_TIMER_NAME, MAX_TIMER_SECONDS } from "@/lib/recipe/types";
 
 export const MAX_EVENTS_PER_REQUEST = 500;
 
@@ -26,10 +27,11 @@ const eventSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("timer_started"),
     timerId: refId,
-    stepIndex,
+    stepIndex: stepIndex.nullable(),
+    timerIndex: z.number().int().min(0).max(100).optional(),
     endsAt: z.number().int().positive(),
-    seconds: z.number().positive().max(86_400),
-    label: z.string().max(200),
+    seconds: z.number().positive().max(MAX_TIMER_SECONDS),
+    label: z.string().max(MAX_TIMER_NAME),
     mode: z.enum(["stay", "background"]),
   }),
   z.object({ ...base, type: z.literal("timer_finished"), timerId: refId }),

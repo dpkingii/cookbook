@@ -21,12 +21,12 @@ export function StepUses({
       {named.length === 0 ? (
         <p className="mt-1 text-sm text-[var(--mute)]">Add ingredients above, then tick the ones this step uses.</p>
       ) : (
-        <ul className="mt-1 border-b border-[var(--rule)]">
+        <ul>
           {named.map((ing) => {
             const mode = modeOf(step, ing.id);
             const at = `step-${index}-use-${ing.id}`;
             return (
-              <li key={ing.id} className="flex flex-wrap items-center gap-x-4 gap-y-0 border-t border-[var(--rule)]">
+              <li key={ing.id} className="flex flex-wrap items-center gap-x-4 gap-y-0 border-b border-[var(--rule)]">
                 <label htmlFor={at} className="flex min-h-11 items-center gap-3 text-base">
                   <input
                     id={at}

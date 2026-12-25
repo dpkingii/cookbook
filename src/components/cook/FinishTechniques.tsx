@@ -1,5 +1,5 @@
 import type { Recap } from "@/lib/stats/recap";
-import { buttonGhost, listRow } from "@/components/ui/styles";
+import { buttonGhost, listRow, pageTitle } from "@/components/ui/styles";
 import { Footer } from "./Footer";
 import { NextOrDone } from "./NextOrDone";
 import { TechniqueNote } from "@/components/technique/TechniqueNote";
@@ -21,7 +21,7 @@ function Meter({ count }: { count: number }) {
   return (
     <div role="img" aria-label={`${Math.min(count, SOLID)} of ${SOLID}`} className="flex shrink-0 gap-1">
       {Array.from({ length: SOLID }, (_, n) => (
-        <span key={n} className={`h-1 w-8 ${n < count ? "bg-[var(--ink)]" : "bg-[var(--rule)]"}`} />
+        <span key={n} className={`h-1 w-5 rounded-full ${n < count ? "bg-[var(--ink)]" : "bg-[var(--rule)]"}`} />
       ))}
     </div>
   );
@@ -40,25 +40,21 @@ export function FinishTechniques({
 }) {
   return (
     <>
-      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label-caps">Techniques today</p>
-        <h1 tabIndex={-1} className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] outline-none">
+      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-5">
+        <p className="label">Techniques today</p>
+        <h1 tabIndex={-1} className={`${pageTitle} mt-1 outline-none`}>
           {headline(techniques.items)}
         </h1>
 
-        <ul className="mt-6 border-b border-[var(--rule)]">
+        <ul className="mt-4">
           {techniques.items.map(({ technique, count, first }) => (
-            <li key={technique} className="border-t border-[var(--rule)] py-3">
-              <p className={first ? "tag" : "label-caps"}>
-                {first ? "First time" : `${ordinal(count)} time`}
-              </p>
-              <div className="mt-1 flex items-center justify-between gap-4">
-                <div className="font-serif text-2xl font-medium leading-tight">
-                  <TechniqueNote technique={technique} />
-                </div>
+            <li key={technique} className="border-b border-[var(--rule)] pb-3 pt-1">
+              <div className="flex items-center justify-between gap-4">
+                <TechniqueNote technique={technique} className="min-h-11 text-base font-semibold" />
                 <Meter count={count} />
               </div>
-              <p className="mt-1 text-base text-[var(--mute)]">
+              <p className="label">
+                {first ? <span className="font-semibold text-[var(--ink)]">First time.</span> : `${ordinal(count)} time.`}{" "}
                 {count >= SOLID ? "Solid." : `${SOLID - count} more and this one is solid.`}
               </p>
             </li>
@@ -66,8 +62,8 @@ export function FinishTechniques({
         </ul>
 
         <div className={`${listRow} !border-t-0`}>
-          <span className="label-caps">Techniques</span>
-          <span className="font-serif text-2xl font-medium tabular-nums">
+          <span className="text-base">Techniques</span>
+          <span className="text-base font-semibold tabular-nums">
             {techniques.practised} of {techniques.total}
           </span>
         </div>

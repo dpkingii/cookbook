@@ -61,7 +61,7 @@ describe("playing the demo recipe start to finish", () => {
     };
     checkpoints[100] = (s) => {
       expect(s.currentStep).toBe(1);
-      expect(player.dockTimers(s).map((t) => t.label)).toEqual(["Water to a boil"]);
+      expect(player.otherTimers(s).map((t) => t.label)).toEqual(["Water to a boil"]);
     };
     checkpoints[310] = (s) => expect(player.hasUnfinishedStayTimer(s)).toBe(true);
     checkpoints[430] = (s, now) => {
@@ -75,19 +75,19 @@ describe("playing the demo recipe start to finish", () => {
       expect(player.hasUnfinishedStayTimer(s)).toBe(false);
     };
     checkpoints[630] = (s) => {
-      expect(player.dockTimers(s)).toMatchObject([{ label: "Water to a boil", status: "ringing" }]);
+      expect(player.otherTimers(s)).toMatchObject([{ label: "Water to a boil", status: "ringing" }]);
       expect(player.ringingTimers(s).map((t) => t.label)).toEqual(["Water to a boil"]);
     };
     checkpoints[700] = (s) => {
       expect(s.currentStep).toBe(7);
-      expect(player.dockTimers(s).map((t) => t.label)).toEqual(["Spaghetti", "Sauce simmering"]);
+      expect(player.otherTimers(s).map((t) => t.label)).toEqual(["Spaghetti", "Sauce simmering"]);
     };
     checkpoints[710] = (s) => {
       expect(s.currentStep).toBe(6);
-      expect(player.dockTimers(s).map((t) => t.label)).toEqual(["Sauce simmering"]);
+      expect(player.otherTimers(s).map((t) => t.label)).toEqual(["Sauce simmering"]);
       expect(player.stepProgress(s, DEMO_RECIPE, sec(710))).toBeCloseTo(20 / 540);
     };
-    checkpoints[1230] = (s) => expect(player.dockTimers(s)[0]).toMatchObject({ label: "Spaghetti", status: "ringing" });
+    checkpoints[1230] = (s) => expect(player.otherTimers(s)[0]).toMatchObject({ label: "Spaghetti", status: "ringing" });
     checkpoints[1400] = (s) => {
       expect(s.currentStep).toBe(9);
       expect(s.completed).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);

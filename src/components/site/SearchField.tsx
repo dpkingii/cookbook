@@ -1,31 +1,23 @@
-"use client";
+import { Search } from "lucide-react";
+import Form from "next/form";
+import { plural } from "@/components/stats/format";
+import { input } from "@/components/ui/styles";
 
-import { useEffect, useRef } from "react";
-import { buttonPrimary, input } from "@/components/ui/styles";
-
-/** Focuses itself only where there is a keyboard and mouse, so a phone's keyboard does not cover the page. */
-export function SearchField({ defaultValue }: { defaultValue?: string }) {
-  const field = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) field.current?.focus();
-  }, []);
-
+export function SearchField({ count, defaultValue }: { count: number; defaultValue?: string }) {
   return (
-    <form action="/cook" role="search" className="flex gap-2">
+    <Form action="/recipes" role="search" className="relative">
+      <Search aria-hidden size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--mute)]" />
       <input
-        ref={field}
+        key={defaultValue}
         type="search"
         name="q"
         defaultValue={defaultValue}
-        placeholder="Recipe or ingredient"
+        placeholder={`Search ${plural(count, "recipe")}`}
         aria-label="Search recipes or ingredients"
         autoComplete="off"
-        className={`${input} min-h-12 min-w-0 flex-1`}
+        enterKeyHint="search"
+        className={`${input} min-h-[52px] !pl-12`}
       />
-      <button type="submit" className={buttonPrimary}>
-        Search
-      </button>
-    </form>
+    </Form>
   );
 }

@@ -31,7 +31,7 @@ describe.skipIf(!reachable)("dish photos", () => {
     ownerId = (await prisma.user.create({ data: { email: `${tag}-a@test.local`, username: `${tag}-a`, name: "A" } })).id;
     otherId = (await prisma.user.create({ data: { email: `${tag}-b@test.local`, username: `${tag}-b`, name: "B" } })).id;
     await prisma.cookingSession.create({
-      data: { id: sessionId, userId: ownerId, recipeSnapshot: { title: "Test" }, startedAt: new Date(), finishedAt: new Date() },
+      data: { id: sessionId, userId: ownerId, recipeSnapshot: { title: "Test", steps: [] }, startedAt: new Date(), finishedAt: new Date() },
     });
   });
 

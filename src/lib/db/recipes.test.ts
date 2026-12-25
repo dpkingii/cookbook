@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SEED_RECIPES } from "@/lib/recipe/seed-recipes";
 import type { Recipe } from "@/lib/recipe/types";
+import { draftToForm, editableOf, formToInput } from "@/lib/recipes/form";
+import { validateForm } from "@/lib/recipes/validate";
 import type { RecipeInput, StoredRecipe } from "./mapping";
 
 process.env.DATABASE_URL = "postgresql://nickpeng@localhost:5432/cookbook_test";
@@ -40,11 +42,15 @@ const base: RecipeInput = {
       text: "Toast the bread.",
       technique: "broil",
       heat: "high",
-      timer: { seconds: 120, mode: "stay", label: "Toasting" },
+      title: "Toast the bread",
+      timers: [
+        { seconds: 120, mode: "stay", label: "Toasting" },
+        { seconds: 30, mode: "background", label: "Cooling" },
+      ],
       cue: "Golden edges",
       uses: [{ ingredientId: "bread" }],
     },
-    { text: "Zest over the top.", technique: "plate", uses: [{ ingredientId: "lemon", portion: 0.5, note: "light" }] },
+    { text: "Zest over the top.", technique: "plate", timers: [], uses: [{ ingredientId: "lemon", portion: 0.5, note: "light" }] },
   ],
 };
 
@@ -68,11 +74,14 @@ function normalise(stored: Recipe | StoredRecipe) {
     ingredients: recipe.ingredients.map((ing) => ({ ...ing, id: ids.get(ing.id) })),
     steps: recipe.steps.map((step) => ({
       ...step,
-      uses: step.uses.map((use) => ({
-        ingredientId: ids.get(use.ingredientId),
-        note: use.note,
-        ...(use.portion !== undefined && use.portion !== 1 && { portion: use.portion }),
-      })),
+      // step_ingredients has no position, so the database returns a step's uses in no fixed order.
+      uses: step.uses
+        .map((use) => ({
+          ingredientId: ids.get(use.ingredientId),
+          note: use.note,
+          ...(use.portion !== undefined && use.portion !== 1 && { portion: use.portion }),
+        }))
+        .sort((a, b) => a.ingredientId!.localeCompare(b.ingredientId!)),
     })),
   };
 }
@@ -187,7 +196,7 @@ describe.skipIf(!reachable)("recipes database", () => {
       isPublic: true,
       cuisine: `${tag}-Brand New`,
       ingredients: [base.ingredients[0]],
-      steps: [{ text: "Just toast.", technique: "broil", uses: [{ ingredientId: "bread" }] }],
+      steps: [{ text: "Just toast.", technique: "broil", timers: [], uses: [{ ingredientId: "bread" }] }],
     };
 
     expect(await db.updateRecipe(id, next, ownerId)).toBe(true);
@@ -197,6 +206,30 @@ describe.skipIf(!reachable)("recipes database", () => {
     expect(stored.steps).toHaveLength(1);
     expect(stored.steps[0].uses[0].ingredientId).toBe(stored.ingredients[0].id);
     expect(await prisma.recipeStep.count({ where: { recipeId: id } })).toBe(1);
+  });
+
+  it("keeps a saved timer over 24 hours through an unrelated edit, and refuses a new or changed one", async () => {
+    const id = await make();
+    const rows = () => prisma.stepTimer.findMany({ where: { step: { recipeId: id } }, orderBy: { position: "asc" }, select: { seconds: true, mode: true, label: true } });
+    const step = await prisma.recipeStep.findFirstOrThrow({ where: { recipeId: id, position: 0 } });
+    await prisma.stepTimer.updateMany({ where: { stepId: step.id, position: 0 }, data: { seconds: 2_419_200, label: "Cure" } });
+    const saved = await rows();
+    const editor = async () => draftToForm(editableOf((await db.getRecipe(id, ownerId))!));
+
+    const form = { ...(await editor()), title: `${tag} Renamed` };
+    expect(validateForm(form)).toEqual([]);
+    expect(await db.updateRecipe(id, formToInput(form), ownerId)).toBe(true);
+    expect((await db.getRecipe(id, ownerId))!.title).toBe(`${tag} Renamed`);
+    expect(await rows()).toEqual(saved);
+
+    const long = { seconds: 2_419_200, mode: "stay" as const, label: "Cure" };
+    const withTimers = (timers: RecipeInput["steps"][number]["timers"]) => ({ ...base, steps: [{ ...base.steps[0], timers }, base.steps[1]] });
+    for (const timers of [[{ ...long, seconds: 2_419_201 }], [{ ...long, label: "Age" }], [long, long]]) {
+      await expect(db.updateRecipe(id, withTimers(timers), ownerId)).rejects.toThrow(/Invalid recipe.*24 hours at most/);
+    }
+    expect(await rows()).toEqual(saved);
+    expect(await db.updateRecipe(id, withTimers([]), ownerId)).toBe(true);
+    expect(await rows()).toEqual([]);
   });
 
   it("refuses to update or delete someone else's recipe", async () => {

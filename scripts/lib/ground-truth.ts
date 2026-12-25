@@ -34,8 +34,8 @@ function techniqueJaccard(made: Technique[], got: Technique[]): { score: number;
 }
 
 function timerScore(made: Step[], got: Step[]): number {
-  const have = got.flatMap((s) => (s.timer ? [s.timer] : []));
-  const want = made.flatMap((s) => (s.timer ? [s.timer] : []));
+  const have = got.flatMap((s) => s.timers);
+  const want = made.flatMap((s) => s.timers);
   const left = [...have];
   let hit = 0;
   for (const w of want) {
@@ -48,7 +48,7 @@ function timerScore(made: Step[], got: Step[]): number {
   return union ? hit / union : 1;
 }
 
-const fmt = (steps: Step[]) => steps.flatMap((s) => (s.timer ? [`${s.timer.seconds}${s.timer.mode[0]}`] : [])).join(",");
+const fmt = (steps: Step[]) => steps.flatMap((s) => s.timers.map((t) => `${t.seconds}${t.mode[0]}`)).join(",");
 
 export function compareToTruth(corpus: CorpusRecipe[]): { rows: TruthRow[]; overall: { techniques: number; timers: number; steps: number; combined: number } } {
   const rows: TruthRow[] = [];

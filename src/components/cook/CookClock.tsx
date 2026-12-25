@@ -10,29 +10,20 @@ import { formatElapsed } from "./format";
 export function CookClock({ recipe, state, now }: { recipe: Recipe; state: PlayerState; now: number }) {
   const estimate = recipe.prepMinutes + recipe.cookMinutes;
   const ms = elapsedMs(state, now);
-  const minutes = Math.floor(ms / 60_000);
-  const over = estimate > 0 && minutes >= estimate;
-  const share = estimate > 0 ? Math.min(1, ms / (estimate * 60_000)) : 0;
+  const over = estimate > 0 && Math.floor(ms / 60_000) >= estimate;
 
   return (
-    <div className="flex shrink-0 flex-col items-end gap-1">
-      <p className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
-        <span className="sr-only">Cooking for </span>
-        <span className="font-serif text-xl font-medium leading-none">{formatElapsed(ms)}</span>
-        {estimate > 0 && (
-          <span className="text-sm text-[var(--mute)]">
-            <span aria-hidden>/ </span>
-            <span className="sr-only">. The recipe estimates </span>
-            {estimate} min
-            {over && <span className="sr-only">, and you are past it</span>}
-          </span>
-        )}
-      </p>
+    <p className="whitespace-nowrap text-sm leading-tight tabular-nums text-[var(--mute)]">
+      <span className="sr-only">Cooking for </span>
+      {formatElapsed(ms)}
       {estimate > 0 && (
-        <span aria-hidden className="block h-1 w-full min-w-16 border border-[var(--ink)]">
-          <span className="block h-full bg-[var(--ink)]" style={{ width: `${share * 100}%` }} />
-        </span>
+        <>
+          <span aria-hidden> of </span>
+          <span className="sr-only">. The recipe estimates </span>
+          {estimate} min
+          {over && <span className="sr-only">, and you are past it</span>}
+        </>
       )}
-    </div>
+    </p>
   );
 }

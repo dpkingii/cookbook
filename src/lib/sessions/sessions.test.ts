@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { summary, replay } from "@/lib/player";
+import { addTimer, beginCooking, initialState, reduce, replay, start, startStepTimer, summary, tick, type CommandContext, type PlayerEvent } from "@/lib/player";
 import { SEED_RECIPES } from "@/lib/recipe/seed-recipes";
 import type { RecipeInput } from "@/lib/db/mapping";
-import type { Recipe } from "@/lib/recipe/types";
+import { cookable, totalTimerSeconds, type Recipe } from "@/lib/recipe/types";
 import { ingestBody, MAX_EVENTS_PER_REQUEST } from "./schema";
 import { simulateCook } from "./simulate";
 import { buildTimeline } from "./timeline";
@@ -12,8 +12,9 @@ process.env.DATABASE_URL = "postgresql://nickpeng@localhost:5432/cookbook_test";
 
 const { prisma } = await import("@/lib/db/client");
 const { createRecipe, getRecipe } = await import("@/lib/db/recipes");
+const { listInProgress } = await import("@/lib/db/browse");
 const { ingestEvents } = await import("./ingest");
-const { getActiveSession, getSessionDetail, listSessions } = await import("./queries");
+const { canResume, getActiveSession, getSessionDetail, listSessions } = await import("./queries");
 
 const reachable = await prisma.$queryRaw`select 1`.then(
   () => true,
@@ -24,7 +25,7 @@ if (!reachable) {
 }
 
 const tag = `s${randomUUID().slice(0, 8)}`;
-const seed = SEED_RECIPES.find((r) => r.steps.some((s) => s.timer))!;
+const seed = SEED_RECIPES.find((r) => r.steps.some((s) => s.timers.length > 0))!;
 const HOUR = 3_600_000;
 const draft: Partial<Recipe> = { ...seed };
 delete draft.id;
@@ -41,6 +42,21 @@ describe("simulated cook", () => {
     expect(summary(state, seed)).toMatchObject({ plausible: true, completedSteps: seed.steps.length });
   });
 });
+
+function cookWithAddedTimer(recipe: Recipe, startAt: number) {
+  const events: PlayerEvent[] = [];
+  let state = initialState(recipe);
+  const run = (command: (ctx: CommandContext) => PlayerEvent[], now: number) => {
+    const out = command({ state, recipe, now, makeId: randomUUID });
+    state = reduce(state, out);
+    events.push(...out);
+  };
+  run(start, startAt);
+  run(beginCooking, startAt + 1000);
+  run((ctx) => addTimer(ctx, 90, "Rice"), startAt + 2000);
+  run((ctx) => tick(ctx.state, ctx.now, ctx.makeId), startAt + 92_000);
+  return events;
+}
 
 describe("ingest body schema", () => {
   const event = { id: randomUUID(), type: "session_started", at: Date.now() - 1000 };
@@ -60,6 +76,13 @@ describe("ingest body schema", () => {
     expect(parse({ events: [{ ...event, at: Date.now() + 24 * HOUR }] }).success).toBe(false);
   });
 
+  it("keeps which of the step's timers was started, and accepts an old event without it", () => {
+    const timer = { ...event, type: "timer_started", timerId: "t", stepIndex: 0, endsAt: event.at + 60_000, seconds: 60, label: "", mode: "stay" };
+    const parsed = parse({ events: [{ ...timer, timerIndex: 1 }, { ...timer, id: randomUUID() }] });
+    expect(parsed.success && parsed.data.events.map((e) => "timerIndex" in e && e.timerIndex)).toEqual([1, false]);
+    expect(parse({ events: [{ ...timer, timerIndex: -1 }] }).success).toBe(false);
+  });
+
   it("drops fields it does not know about", () => {
     const parsed = parse({ events: [{ ...event, durationSeconds: 1 }] });
     expect(parsed.success && parsed.data.events[0]).not.toHaveProperty("durationSeconds");
@@ -73,13 +96,33 @@ describe("timeline", () => {
     expect(timeline.finished).toBe(true);
     expect(timeline.steps.every((s) => s.completed && s.reached)).toBe(true);
     seed.steps.forEach((step, i) => {
-      const expected = 25 + (step.timer?.seconds ?? 0);
+      const expected = 25 + totalTimerSeconds(step);
       expect(timeline.steps[i].spentSeconds).toBeGreaterThanOrEqual(expected);
       expect(timeline.steps[i].spentSeconds).toBeLessThanOrEqual(expected + 12);
     });
-    const withTimers = seed.steps.filter((s) => s.timer).length;
-    expect(timeline.timers).toHaveLength(withTimers);
+    expect(timeline.timers).toHaveLength(seed.steps.flatMap((s) => s.timers).length);
     expect(timeline.timers.every((t) => t.outcome === "rang" && t.endedOffset! > t.startedOffset)).toBe(true);
+  });
+});
+
+describe("a step with two timers", () => {
+  const [step] = seed.steps.filter((s) => s.timers.length > 0);
+  const timers = [step.timers[0], { seconds: 90, mode: "background" as const, label: "Second" }];
+  const recipe: Recipe = { ...seed, steps: [{ ...step, timers }] };
+  const events = cook(recipe, 1_700_000_000_000);
+
+  it("is cooked and shown with both", () => {
+    const timeline = buildTimeline(recipe, events);
+    expect(timeline.timers.map((t) => [t.label, t.outcome])).toEqual([[timers[0].label, "rang"], ["Second", "rang"]]);
+    expect(timeline.steps[0].timerSeconds).toBe(timers[0].seconds + 90);
+    expect(replay(recipe, events).timers.map((t) => t.timerIndex)).toEqual([0, 1]);
+  });
+});
+
+describe("a timer the cook added", () => {
+  it("is named in the history timeline without a step", () => {
+    const timeline = buildTimeline(seed, cookWithAddedTimer(seed, 1_700_000_000_000));
+    expect(timeline.timers).toMatchObject([{ stepIndex: null, label: "Rice", seconds: 90, outcome: "rang" }]);
   });
 });
 
@@ -126,6 +169,35 @@ describe.skipIf(!reachable)("session ingestion", () => {
     expect((row.recipeSnapshot as { title: string }).title).toBe(recipe.title);
   });
 
+  it("snapshots a recipe without its timer over 24 hours, so the timers' positions match the cooking screen's", async () => {
+    const own = await createRecipe({ ...(draft as RecipeInput), title: `${tag} cured`, cuisine: `${tag}-Fusion` }, ownerId);
+    cleanup.push(own);
+    const step = await prisma.recipeStep.findFirstOrThrow({ where: { recipeId: own, position: 0 } });
+    await prisma.stepTimer.deleteMany({ where: { stepId: step.id } });
+    await prisma.stepTimer.createMany({
+      data: [2_419_200, 60, 120].map((seconds, position) => ({ stepId: step.id, position, seconds, mode: "background" as const, label: `T${seconds}` })),
+    });
+
+    const cooked = cookable((await getRecipe(own, ownerId))!);
+    expect(cooked.steps[0].timers.map((t) => t.seconds)).toEqual([60, 120]);
+
+    const sessionId = randomUUID();
+    const now = Date.now() - HOUR;
+    let state = initialState(cooked);
+    const events = [start, beginCooking, (c: CommandContext) => startStepTimer(c, 1)].flatMap((command) => {
+      const made = command({ state, recipe: cooked, now, makeId: randomUUID });
+      state = reduce(state, made);
+      return made;
+    });
+    expect(ingestBody.safeParse({ recipeId: own, from: 0, events }).success).toBe(true);
+    expect(await send(sessionId, events, 0, ownerId, own)).toEqual({ ok: true, finished: false });
+
+    const { recipeSnapshot } = await prisma.cookingSession.findUniqueOrThrow({ where: { id: sessionId } });
+    const snapshot = recipeSnapshot as unknown as Recipe;
+    expect(snapshot.steps[0].timers).toEqual(cooked.steps[0].timers);
+    expect(snapshot.steps[0].timers[state.timers[0].timerIndex!].label).toBe(state.timers[0].label);
+  });
+
   it("keeps the snapshot when the recipe is edited or deleted later", async () => {
     const own = await createRecipe(
       { ...(draft as RecipeInput), title: `${tag} short-lived`, cuisine: `${tag}-Fusion`, isPublic: true },
@@ -163,6 +235,32 @@ describe.skipIf(!reachable)("session ingestion", () => {
     });
     expect([...row.techniques].sort()).toEqual([...expected.techniques].sort());
     expect(row.techniques.length).toBeGreaterThan(0);
+  });
+
+  it("still opens, resumes and settles a cook stored with one timer per step", async () => {
+    const sessionId = randomUUID();
+    const events = cook(recipe, Date.now() - 2 * HOUR).map((e) => ({ ...e, ...("timerIndex" in e && { timerIndex: undefined }) }));
+    await send(sessionId, events.slice(0, -1));
+    const steps = recipe.steps.map(({ timers, ...step }) => ({ ...step, timer: timers[0] }));
+    await prisma.cookingSession.update({ where: { id: sessionId }, data: { recipeSnapshot: JSON.parse(JSON.stringify({ ...recipe, steps })) } });
+
+    expect((await listInProgress(ownerId)).find((p) => p.recipeId === recipe.id)).toMatchObject({ steps: steps.length });
+    expect(await send(sessionId, events.slice(-1), events.length - 1)).toEqual({ ok: true, finished: true });
+    const { entry, events: stored } = (await getSessionDetail(ownerId, sessionId))!;
+    expect(entry.recipe.steps.map((s) => s.timers)).toEqual(recipe.steps.map((s) => s.timers));
+    expect(entry).toMatchObject({ plausible: true, durationSeconds: summary(replay(recipe, events), recipe).durationSeconds });
+    expect(replay(entry.recipe, stored)).toEqual(replay(recipe, events));
+  });
+
+  it("keeps a timer the cook added across a reload", async () => {
+    const sessionId = randomUUID();
+    const events = cookWithAddedTimer(recipe, Date.now() - HOUR);
+    const body = ingestBody.parse({ recipeId: recipe.id, events });
+    await send(sessionId, body.events);
+
+    const { events: stored } = (await getSessionDetail(ownerId, sessionId))!;
+    expect(stored).toEqual(events);
+    expect(replay(recipe, stored).timers).toMatchObject([{ stepIndex: null, label: "Rice", status: "ringing" }]);
   });
 
   it("settles to the same summary however the batches are split or ordered", async () => {
@@ -240,6 +338,22 @@ describe.skipIf(!reachable)("session ingestion", () => {
       await send(stale, cook(recipe, Date.now() - 20 * HOUR).slice(0, 2));
       const later = new Date(Date.now() + 100 * HOUR);
       expect(await getActiveSession(ownerId, recipe.id, later)).toBeNull();
+    });
+
+    it("offers a cook on its recipe page exactly when Home lists it", async () => {
+      const agrees = async (viewerId: string, offered: boolean, now = new Date()) => {
+        expect(await canResume(viewerId, recipe.id, now)).toBe(offered);
+        expect((await listInProgress(viewerId, now)).some((p) => p.recipeId === recipe.id)).toBe(offered);
+      };
+      await send(randomUUID(), cook(recipe, Date.now() - 10 * HOUR));
+      await agrees(ownerId, false);
+
+      const startedAt = Date.now() - 3 * HOUR;
+      await send(randomUUID(), cook(recipe, startedAt).slice(0, 2));
+      await agrees(ownerId, true);
+      await agrees(otherId, false);
+      await agrees(ownerId, true, new Date(startedAt + 11 * HOUR));
+      await agrees(ownerId, false, new Date(startedAt + 13 * HOUR));
     });
   });
 

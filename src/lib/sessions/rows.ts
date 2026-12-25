@@ -3,7 +3,7 @@ import type { PlayerEvent } from "@/lib/player";
 
 export function toRow(sessionId: string, event: PlayerEvent, seq: number): Prisma.SessionEventCreateManyInput {
   const { id, type, at, ...rest } = event;
-  const { stepIndex, ...payload } = rest as typeof rest & { stepIndex?: number };
+  const { stepIndex, ...payload } = rest as typeof rest & { stepIndex?: number | null };
   return {
     id,
     sessionId,
@@ -18,7 +18,8 @@ export function toRow(sessionId: string, event: PlayerEvent, seq: number): Prism
 export function fromRow(row: Pick<SessionEvent, "id" | "type" | "stepIndex" | "at" | "payload">): PlayerEvent {
   return {
     ...(row.payload as object | null),
-    ...(row.stepIndex === null ? {} : { stepIndex: row.stepIndex }),
+    // A timer the cook added has a null step, which is part of the event and not an absent field.
+    ...(row.stepIndex === null && row.type !== "timer_started" ? {} : { stepIndex: row.stepIndex }),
     id: row.id,
     type: row.type,
     at: row.at.getTime(),

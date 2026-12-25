@@ -27,8 +27,8 @@ describe("scenes", () => {
     const r: Recipe = {
       ...friedRice,
       steps: [
-        { text: "Sear the steak.", technique: "sear", heat: "high", uses: [{ ingredientId: "eggs" }] },
-        { text: "Let it rest.", technique: "rest", uses: [{ ingredientId: "eggs" }] },
+        { text: "Sear the steak.", technique: "sear", heat: "high", timers: [], uses: [{ ingredientId: "eggs" }] },
+        { text: "Let it rest.", technique: "rest", timers: [], uses: [{ ingredientId: "eggs" }] },
       ],
     };
     expect(vessels(r)).toEqual(["pan", "plate"]);
@@ -63,10 +63,10 @@ describe("scenes the importer described", () => {
     ...friedRice,
     ingredients: [ingredient("onion"), ingredient("stock", "chicken stock", "liquid"), ingredient("bones", "bones", "cube")],
     steps: [
-      { text: "Chop the onion.", technique: "chop", uses: [{ ingredientId: "onion" }], scene: { vessel: "board", contents: ["onion"] } },
-      { text: "Brown the bones and onion in a stockpot.", technique: "saute", heat: "medium", uses: [{ ingredientId: "bones" }, { ingredientId: "onion", portion: 0 }], scene: { vessel: "pot", contents: ["onion", "bones"] } },
-      { text: "Add the stock and boil.", technique: "boil", heat: "high", uses: [{ ingredientId: "stock" }], scene: { vessel: "pot", contents: ["onion", "bones", "stock"] } },
-      { text: "Discard the bones and season.", technique: "season", uses: [], scene: { vessel: "pot", contents: ["onion", "stock"] } },
+      { text: "Chop the onion.", technique: "chop", timers: [], uses: [{ ingredientId: "onion" }], scene: { vessel: "board", contents: ["onion"] } },
+      { text: "Brown the bones and onion in a stockpot.", technique: "saute", heat: "medium", timers: [], uses: [{ ingredientId: "bones" }, { ingredientId: "onion", portion: 0 }], scene: { vessel: "pot", contents: ["onion", "bones"] } },
+      { text: "Add the stock and boil.", technique: "boil", heat: "high", timers: [], uses: [{ ingredientId: "stock" }], scene: { vessel: "pot", contents: ["onion", "bones", "stock"] } },
+      { text: "Discard the bones and season.", technique: "season", timers: [], uses: [], scene: { vessel: "pot", contents: ["onion", "stock"] } },
     ],
   };
   const at = (i: number) => sceneAt(soup, i, 1);

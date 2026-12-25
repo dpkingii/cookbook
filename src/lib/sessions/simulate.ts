@@ -47,14 +47,14 @@ export function simulateCook(
 
   recipe.steps.forEach((step) => {
     wait(25_000);
-    if (step.timer && !walkthrough) {
-      run(startStepTimer);
-      now += step.timer.seconds * 1000;
+    for (const [timerIndex, timer] of walkthrough ? [] : step.timers.entries()) {
+      run((ctx) => startStepTimer(ctx, timerIndex));
+      now += timer.seconds * 1000;
       const due = tick(state, now, makeId);
       state = reduce(state, due);
       events.push(...due);
-      for (const timer of state.timers.filter((t) => t.status === "ringing")) {
-        run((ctx) => acknowledgeTimer(ctx, timer.id));
+      for (const { id } of state.timers.filter((t) => t.status === "ringing")) {
+        run((ctx) => acknowledgeTimer(ctx, id));
       }
     }
     run(next);

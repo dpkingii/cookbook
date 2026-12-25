@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyForm } from "./form";
+import { blankTimer, emptyForm, timerToForm } from "./form";
 import { validateForm } from "./validate";
 
 function valid() {
@@ -60,7 +60,38 @@ describe("validateForm", () => {
 
   it("rejects an empty timer", () => {
     const form = valid();
-    Object.assign(form.steps[0], { timerOn: true, timerMinutes: "0", timerSeconds: "0" });
-    expect(validateForm(form)).toEqual([{ field: "step-0-timer-minutes", message: "Step 1: set the timer to at least 1 second, or turn it off" }]);
+    form.steps[0].timers = [{ ...blankTimer(), minutes: "0", seconds: "0" }];
+    expect(validateForm(form)).toEqual([{ field: "step-0-timer-0-minutes", message: "Step 1: set the timer to at least 1 second, or remove it" }]);
+  });
+
+  it("checks every timer of a step", () => {
+    const form = valid();
+    form.steps[0].timers = [
+      { ...blankTimer(), minutes: "2" },
+      { ...blankTimer(), seconds: "soon" },
+    ];
+    expect(validateForm(form)).toEqual([{ field: "step-0-timer-1-minutes", message: "Step 1, timer 2: timer minutes and seconds must be whole numbers" }]);
+  });
+
+  it("refuses a timer over 24 hours or a name over 200 characters, which the server would not accept from a cook", () => {
+    const form = valid();
+    form.steps[0].timers = [{ ...blankTimer(), minutes: "1440", label: "x".repeat(200) }];
+    expect(validateForm(form)).toEqual([]);
+    form.steps[0].timers = [{ ...blankTimer(), minutes: "1440", seconds: "1", label: ` ${"x".repeat(201)}` }];
+    expect(validateForm(form)).toEqual([
+      { field: "step-0-timer-0-minutes", message: "Step 1: a timer can run for 24 hours at most" },
+      { field: "step-0-timer-0-label", message: "Step 1: keep the timer's name to 200 characters" },
+    ]);
+  });
+
+  it("accepts a saved timer over 24 hours only while it is left as it was", () => {
+    const form = valid();
+    const saved = timerToForm({ seconds: 2_419_200, mode: "background", label: "Cure" });
+    const messages = (timer: typeof saved) => validateForm({ ...form, steps: [{ ...form.steps[0], timers: [timer] }] }).map((i) => i.message);
+    expect(messages(saved)).toEqual([]);
+    expect(messages({ ...saved, minutes: "40321" })).toEqual(["Step 1: a timer can run for 24 hours at most"]);
+    expect(messages({ ...saved, label: "Age" })).toEqual(["Step 1: a timer can run for 24 hours at most"]);
+    expect(messages({ ...blankTimer(), minutes: "40320" })).toEqual(["Step 1: a timer can run for 24 hours at most"]);
+    expect(messages({ ...saved, minutes: "1440" })).toEqual([]);
   });
 });

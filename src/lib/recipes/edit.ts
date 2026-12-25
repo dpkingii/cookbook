@@ -2,7 +2,7 @@ import { detectHeat, detectTechnique } from "@/lib/import/technique";
 import { detectTimer } from "@/lib/import/timer";
 import { parseIngredientLine } from "@/lib/import/ingredient";
 import { guessToken } from "@/lib/import/tokens";
-import { formatQuantity, type FormState, type IngredientForm, type StepForm, type Token } from "./form";
+import { blankTimer, formatQuantity, timerToForm, type FormState, type IngredientForm, type StepForm, type TimerForm, type Token } from "./form";
 
 export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length || from === to) return list as T[];
@@ -25,6 +25,22 @@ export function removeIngredient(form: FormState, id: string): FormState {
     ingredients: form.ingredients.filter((ing) => ing.id !== id),
     steps: form.steps.map((step) => setUse(step, id, "off")),
   };
+}
+
+function withTimers(form: FormState, stepKey: string, change: (timers: TimerForm[]) => TimerForm[]): FormState {
+  return { ...form, steps: form.steps.map((step) => (step.key === stepKey ? { ...step, timers: change(step.timers) } : step)) };
+}
+
+export function addStepTimer(form: FormState, stepKey: string): FormState {
+  return withTimers(form, stepKey, (timers) => [...timers, blankTimer()]);
+}
+
+export function removeStepTimer(form: FormState, stepKey: string, timerKey: string): FormState {
+  return withTimers(form, stepKey, (timers) => timers.filter((timer) => timer.key !== timerKey));
+}
+
+export function updateStepTimer(form: FormState, stepKey: string, timerKey: string, patch: Partial<Omit<TimerForm, "key">>): FormState {
+  return withTimers(form, stepKey, (timers) => timers.map((timer) => (timer.key === timerKey ? { ...timer, ...patch } : timer)));
 }
 
 export type UseMode = "off" | "new" | "earlier";
@@ -88,12 +104,8 @@ export function guessStep(step: StepForm): StepForm {
   const next: StepForm = { ...step, technique, heat: detectHeat(step.text) ?? step.heat, scene: undefined };
   const timer = detectTimer(step.text, technique);
   if (!timer) return next;
-  return {
-    ...next,
-    timerOn: true,
-    timerMinutes: String(Math.floor(timer.seconds / 60)),
-    timerSeconds: String(timer.seconds % 60),
-    timerMode: timer.mode,
-    timerLabel: timer.label,
-  };
+  const [first, ...others] = step.timers;
+  const typed = first?.label.trim() && first.label !== first.guessedLabel;
+  const guessed = { ...timerToForm(timer), guessedLabel: timer.label, saved: first?.saved };
+  return { ...next, timers: [typed ? { ...guessed, label: first.label } : guessed, ...others] };
 }

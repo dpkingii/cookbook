@@ -58,6 +58,7 @@ function single(technique: Technique, heat?: Heat): Recipe {
       {
         text: technique,
         technique,
+        timers: [],
         heat: heated && technique !== "drain" ? (heat ?? fallbackHeat) : undefined,
         uses: uses.map((ingredientId) => ({ ingredientId })),
       },
@@ -72,7 +73,7 @@ const SEED_STEPS = SEED_RECIPES.flatMap((r) =>
 function Frame({ r, k, p, children }: { r: Recipe; k: number; p: number | null; children?: React.ReactNode }) {
   return (
     <div>
-      <div className="overflow-hidden border border-[var(--rule)]">
+      <div className="overflow-hidden rounded-[16px] border border-[var(--rule)]">
         <Stage recipe={r} stepIndex={k} progress={p} />
       </div>
       {children && <p className="mt-1.5 text-xs text-[var(--ink)]">{children}</p>}
@@ -85,13 +86,13 @@ function NewStations({ narrow = false }: { narrow?: boolean }) {
   return (
     <>
       <section className="mt-12">
-        <h2 className="mb-4 font-serif text-xl font-medium">Bowl and oven at 0, 50 and 100%</h2>
+        <h2 className="mb-4 text-xl font-semibold">Bowl and oven at 0, 50 and 100%</h2>
         <div className="flex flex-col gap-5">
           {NEW_TECHNIQUES.map((t) => {
             const r = single(t);
             return (
               <div key={t}>
-                <p className="label-caps mb-1.5">
+                <p className="label mb-1.5">
                   <span className="text-[var(--ink)]">{t}</span> · {LAB_USES[t]?.join(", ")}
                 </p>
                 <div className={`grid gap-2 ${cols}`}>
@@ -106,7 +107,7 @@ function NewStations({ narrow = false }: { narrow?: boolean }) {
       </section>
 
       <section className="mt-12">
-        <h2 className="mb-4 font-serif text-xl font-medium">Oven heat: low, medium, high</h2>
+        <h2 className="mb-4 text-xl font-semibold">Oven heat: low, medium, high</h2>
         {(["roast", "broil"] as const).map((t) => (
           <div key={t} className={`mb-4 grid gap-2 ${cols}`}>
             {HEATS.map((h) => (
@@ -119,10 +120,10 @@ function NewStations({ narrow = false }: { narrow?: boolean }) {
       </section>
 
       <section className="mt-12">
-        <h2 className="mb-4 font-serif text-xl font-medium">Seed recipes at the bowl and oven</h2>
+        <h2 className="mb-4 text-xl font-semibold">Seed recipes at the bowl and oven</h2>
         <div className={`grid gap-3 ${narrow ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-4"}`}>
           {SEED_STEPS.map(({ r, k, st }) => (
-            <Frame key={`${r.id}-${k}`} r={r} k={k} p={st.timer ? 0.5 : null}>
+            <Frame key={`${r.id}-${k}`} r={r} k={k} p={st.timers.length ? 0.5 : null}>
               {st.technique} <span className="text-[var(--mute)]">· {r.title} #{k + 1}</span>
             </Frame>
           ))}
@@ -159,7 +160,7 @@ export default function StageLab() {
     return () => window.removeEventListener("keydown", onKey);
   }, [last]);
 
-  const progress = noTimer || !step.timer ? null : pct / 100;
+  const progress = noTimer || !step.timers.length ? null : pct / 100;
 
   if (only === "new" || only === "narrow") {
     return (
@@ -175,12 +176,12 @@ export default function StageLab() {
     <main className="min-h-screen bg-[var(--bg)] px-4 py-8 text-[var(--ink)] sm:px-8">
       <div className="mx-auto max-w-5xl">
         <header className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="font-serif text-3xl font-medium tracking-[-0.02em]">Stage lab</h1>
-          <p className="label-caps">{recipe.title} · arrow keys step through</p>
+          <h1 className="text-3xl font-bold tracking-[-0.02em]">Stage lab</h1>
+          <p className="label">{recipe.title} · arrow keys step through</p>
         </header>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <div className="overflow-hidden border border-[var(--rule)]">
+          <div className="overflow-hidden rounded-[16px] border border-[var(--rule)]">
             <Stage recipe={recipe} stepIndex={i} progress={progress} />
           </div>
 
@@ -190,7 +191,7 @@ export default function StageLab() {
                 type="button"
                 onClick={() => setI((n) => Math.max(0, n - 1))}
                 disabled={i === 0}
-                className="h-11 border border-[var(--ink)] px-4 text-sm font-medium disabled:opacity-30"
+                className="h-11 rounded-[12px] border border-[var(--rule)] px-4 text-sm font-medium disabled:opacity-30"
               >
                 Prev
               </button>
@@ -201,31 +202,31 @@ export default function StageLab() {
                 type="button"
                 onClick={() => setI((n) => Math.min(last, n + 1))}
                 disabled={i === last}
-                className="h-11 bg-[var(--ink)] px-4 text-sm font-medium text-[var(--bg)] disabled:opacity-30"
+                className="h-11 rounded-[12px] bg-[var(--button)] px-4 text-sm font-medium text-[var(--bg)] disabled:opacity-30"
               >
                 Next
               </button>
             </div>
 
             <div>
-              <p className="label-caps mb-1">
+              <p className="label mb-1">
                 {step.technique}
                 {step.heat ? ` · ${step.heat} heat` : " · no heat"}
-                {step.timer ? ` · ${Math.round(step.timer.seconds / 60)} min` : ""}
+                {step.timers[0] ? ` · ${Math.round(step.timers[0].seconds / 60)} min` : ""}
               </p>
-              <p className="font-serif text-2xl font-medium leading-snug">{step.text}</p>
+              <p className="text-2xl font-semibold leading-snug">{step.text}</p>
               {step.cue && <p className="mt-1 text-sm text-[var(--mute)]">Look for: {step.cue}</p>}
             </div>
 
             <div className="border-y border-[var(--rule)] py-3">
               <label className="flex items-center gap-3 text-sm">
-                <span className="label-caps w-20">Progress</span>
+                <span className="label w-20">Progress</span>
                 <input
                   type="range"
                   min={0}
                   max={100}
                   value={pct}
-                  disabled={noTimer || !step.timer}
+                  disabled={noTimer || !step.timers.length}
                   onChange={(e) => setPct(Number(e.target.value))}
                   className="flex-1 accent-[var(--ink)]"
                 />
@@ -234,7 +235,7 @@ export default function StageLab() {
               <label className="mt-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={noTimer} onChange={(e) => setNoTimer(e.target.checked)} />
                 No timer (progress = null)
-                {!step.timer && <span className="text-[var(--mute)]">· this step has no timer</span>}
+                {!step.timers.length && <span className="text-[var(--mute)]">· this step has no timer</span>}
               </label>
             </div>
 
@@ -253,7 +254,7 @@ export default function StageLab() {
         </section>
 
         <section className="mt-12">
-          <h2 className="mb-4 font-serif text-xl font-medium">Ingredient tokens</h2>
+          <h2 className="mb-4 text-xl font-semibold">Ingredient tokens</h2>
           <div className="flex flex-wrap gap-5">
             {recipe.ingredients.map((ing) => (
               <div key={ing.id} className="flex w-20 flex-col items-center gap-1 text-center text-xs">
@@ -265,7 +266,7 @@ export default function StageLab() {
         </section>
 
         <section className="mt-12">
-          <h2 className="mb-4 font-serif text-xl font-medium">Every step at 0, 50 and 100%</h2>
+          <h2 className="mb-4 text-xl font-semibold">Every step at 0, 50 and 100%</h2>
           <div className="flex flex-col gap-5">
             {recipe.steps.map((s, k) => (
               <div key={k}>
@@ -286,7 +287,7 @@ export default function StageLab() {
         </section>
 
         <section className="mt-12">
-          <h2 className="mb-4 font-serif text-xl font-medium">Every technique, alone</h2>
+          <h2 className="mb-4 text-xl font-semibold">Every technique, alone</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {gallery.map(({ t, r }) => (
               <Frame key={t} r={r} k={0} p={0.5}>

@@ -1,7 +1,7 @@
 import type { Difficulty } from "@/lib/recipe/types";
 import type { FormState } from "@/lib/recipes/form";
 import { Field } from "./Field";
-import { checkbox, hintClass, inputClass, section, sectionTitle } from "./ui";
+import { checkbox, hintClass, inputClass, section, sectionTitle, selectClass } from "./ui";
 
 const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 
@@ -19,7 +19,7 @@ export function DetailsSection({
       <h2 id="details-heading" className={sectionTitle}>
         Recipe details
       </h2>
-      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+      <div className="mt-3 grid items-end gap-5 sm:grid-cols-2">
         <Field id="title" label="Title" error={error("title")} className="sm:col-span-2">
           {(props) => (
             <input
@@ -56,7 +56,7 @@ export function DetailsSection({
           {(props) => (
             <select
               {...props}
-              className={`${inputClass} capitalize`}
+              className={`${selectClass} capitalize`}
               value={form.difficulty}
               onChange={(event) => onChange({ difficulty: event.target.value as Difficulty })}
             >
@@ -103,7 +103,7 @@ export function DetailsSection({
               {form.isPublic ? "Public: everyone can find this recipe" : "Private: only you can see this recipe"}
             </span>
             <span className={`block ${hintClass}`}>
-              Public recipes appear in the catalogue on the home page.
+              Public recipes appear in everyone&rsquo;s recipe list.
             </span>
           </span>
         </label>

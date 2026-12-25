@@ -4,14 +4,15 @@ Recipes you play, one step at a time.
 
 **Try it live: [cookbook-eight-jet.vercel.app](https://cookbook-eight-jet.vercel.app)**. You can cook as a guest, no sign-up needed.
 
-Cooking mode puts a single step on screen with an animation that shows the motion, the heat and what "done" looks like. Timers keep running in a dock while you move on to the next step. Every cook is recorded as a log of events, and the skills page is computed from what you actually cooked.
+Cooking mode puts a single step on screen: a short title, a drawing of what is in the pan, the recipe's own words and the timers it needs. Timers keep running while you move on to the next step. Every cook is recorded as a log of events, and the skills page is computed from what you actually cooked.
 
 ## What it does
 
-- **Cooking mode.** A mise en place checklist, then one step per screen: the animated scene, the amounts that step uses, a doneness cue and a timer. Tap the right side of the scene for next, the left for back, or use the arrow keys. The screen stays awake, and a finished timer chimes and vibrates.
+- **Cooking mode.** A checklist of ingredients to get out, then one step per screen: the animated scene, a title of a few words, the recipe's text, the amounts that step uses, a doneness cue and its timers. Back and Next stay in view however long the step is, and the arrow keys work too. The screen stays awake.
 - **Animated scenes for any recipe.** Each step has a technique (chop, whisk, sauté, simmer, roast and fifteen more). The scene is one of the hand-drawn SVG vessels (board, bowl, pan, pot, sheet pan, oven, plate and more) with the food that is in it at that point. An imported recipe states the vessel and contents of each step; for one typed by hand they are guessed from the techniques. Either can be corrected in the editor.
-- **Timers that overlap.** A timer stores the time it ends, so it survives a reload or a sleeping phone. Background timers move to a dock and keep counting across steps.
-- **Import.** Paste a recipe as text or give a link to a page with schema.org recipe data. The importer works out ingredients, techniques, heat, timers and doneness cues, then opens the result in an editor with a live preview of each step's animation.
+- **Several timers at once.** A step can have more than one timer, and you can add your own from 1 to 20 minutes. Timers from other steps stay in a row above the buttons, soonest first. A finished one chimes, vibrates and waits for "Got it". A timer stores the time it ends, so it survives a reload or a sleeping phone.
+- **Import.** Paste a recipe as text or give a link to a page with schema.org recipe data. The importer works out ingredients, step titles, techniques, heat, timers and doneness cues, then opens the result in an editor with a live preview of each step's animation. With an `ANTHROPIC_API_KEY`, Claude Haiku reads the steps. A step that is not word for word from the recipe is flagged in the editor, and a title with words from outside the recipe is dropped. Without a key, or when the API can't be reached, a rule-based parser takes over; it finds at most one timer per step and writes no titles.
+- **Home.** Search, cooks to pick up where you left off, recent and favourite recipes, and a drawing of the finished dish on every card.
 - **History and skills.** Finished cooks appear in your history with a step-by-step timeline. The skills page shows which techniques you have practised, cuisine proficiency, a weekly streak and recipes that would teach you something new.
 - **Accounts.** You can cook as a guest. Signing up moves the guest's history, recipes and favourites to the new account.
 
@@ -48,7 +49,8 @@ flowchart LR
 | `src/lib/db` | Recipe queries and the mapping between rows and app types |
 | `src/lib/auth` | Better Auth setup, guest users and account hand-over |
 | `prisma` | Schema, migrations and seed |
-| `scripts` | Bulk import of a site's recipes into a local database |
+| `scripts` | Bulk import of a site's recipes, and step titles for recipes already saved, both for a local database only |
+| `docs/design.md` | The look: tokens, type, components, screens, timers and wording |
 
 ## Running it locally
 
@@ -64,13 +66,20 @@ npm run dev
 
 Open http://localhost:3000. The seed adds twelve public recipes and a demo account; its email and development password are constants at the top of `prisma/seed.ts`.
 
+Seeding again deletes the built-in recipes and creates new ones. To bring the ones in a local database up to date with the titles and timers in the code, and change nothing else, run:
+
+```bash
+npx tsx scripts/update-seeded.ts          # shows what would change
+npx tsx scripts/update-seeded.ts --yes    # writes it
+```
+
 `/stage-lab` shows every animated scene at each stage of progress.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server |
 | `npm test` | Unit and integration tests (integration tests use a `cookbook_test` database and skip if it is unreachable) |
-| `npm run e2e` | End-to-end tests in your installed Chrome, against a production build and the local database |
+| `npm run e2e` | End-to-end tests in your installed Chrome, against a production build and their own `cookbook_e2e` database, which is rebuilt each run. API keys are blanked, so no test calls a model |
 | `npm run typecheck` | TypeScript |
 | `npm run lint` | ESLint |
 | `npm run build` | Production build |
@@ -82,11 +91,13 @@ If the development server crashes with "Next.js package not found", delete the `
 The app runs on Vercel with a Neon Postgres database.
 
 ```bash
-npx vercel deploy --prod                              # build and release
-DATABASE_URL="<direct Neon URL>" npx prisma migrate deploy   # after a schema change
+DATABASE_URL="<direct Neon URL>" npx prisma migrate deploy   # first, after a schema change
+npx vercel deploy --prod                                     # then build and release
 ```
 
-Vercel holds two production variables: `DATABASE_URL` (Neon's pooled connection string) and `BETTER_AUTH_SECRET`. The site address comes from Vercel, so `BETTER_AUTH_URL` is only needed locally. Run migrations against Neon's direct connection string, which is the pooled one without `-pooler` in the host. The seed skips the demo account on any database that is not local.
+Migrate first: the new version reads new columns and tables from its first request, and fails without them.
+
+Vercel holds two production variables: `DATABASE_URL` (Neon's pooled connection string) and `BETTER_AUTH_SECRET`. The site address comes from Vercel, so `BETTER_AUTH_URL` is only needed locally. Run migrations against Neon's direct (non-pooled) address, which is the pooled one without `-pooler` in the host. The seed skips the demo account on any database that is not local.
 
 ## Ingredient drawings
 

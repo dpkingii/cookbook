@@ -5,8 +5,9 @@ import { inputFromJsonLd } from "../src/lib/import/jsonld";
 import { draftFromLlmSteps, requestLlmSteps } from "../src/lib/import/llm";
 import type { RecipeDraft } from "../src/lib/import/types";
 import { isAllowed, parseRobots, PoliteFetcher, readCache, readSitemap, StopCrawl, writeCache } from "./lib/crawl";
+import { requireLocalDatabase } from "./lib/local-only";
 
-config({ path: [".env.local", ".env"], quiet: true });
+config({ path: [".env.local", ".env"], quiet: true, override: false });
 
 const USAGE =
   "npx tsx scripts/import-site.ts --sitemap <url> --match <text> --owner <email> [--limit N] [--llm] [--dry-run] [--refresh]";
@@ -34,22 +35,7 @@ const limit = values.limit ? Number(values.limit) : Infinity;
 if (!(limit > 0)) die("--limit must be a positive number");
 const dryRun = values["dry-run"];
 
-function localDatabaseHost(): string {
-  const raw = process.env.DATABASE_URL;
-  if (!raw) die("DATABASE_URL is not set (expected in .env.local).");
-  let host: string;
-  try {
-    host = new URL(raw).hostname;
-  } catch {
-    die("DATABASE_URL is not a valid URL.");
-  }
-  if (host !== "localhost" && host !== "127.0.0.1") {
-    die(`Refusing to run: DATABASE_URL points at "${host}", not localhost or 127.0.0.1. Imports only write to a local database.`);
-  }
-  return host;
-}
-
-if (!dryRun) localDatabaseHost();
+if (!dryRun) requireLocalDatabase();
 
 const pad = (s: string, n: number) => s.padEnd(n);
 const median = (xs: number[]) => {

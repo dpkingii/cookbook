@@ -23,7 +23,7 @@ export function Microwave({ scene }: { scene: Scene }) {
   const { uid, still } = useStage();
   const { step, items, progress } = scene;
   const running = progress != null && progress > 0 && progress < 1;
-  const left = step.timer ? step.timer.seconds * (1 - (progress ?? 0)) : null;
+  const left = step.timers[0] ? step.timers[0].seconds * (1 - (progress ?? 0)) : null;
   const display = progress != null && progress >= 1 ? "END" : left != null ? clock(left) : "0:00";
   const pool = poolOf(items.filter((it) => it.ingredient.token.shape === "liquid"));
   const solids = items.filter((it) => it.ingredient.token.shape !== "liquid");

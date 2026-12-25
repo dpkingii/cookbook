@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { emptyForm, type FormState, type IngredientForm } from "./form";
+import { blankTimer, emptyForm, type FormState, type IngredientForm } from "./form";
 import {
+  addStepTimer,
   guessStep,
   ingredientsFromLines,
   moveItem,
   removeIngredient,
+  removeStepTimer,
   setIngredientName,
   setIngredientToken,
   setUse,
+  updateStepTimer,
 } from "./edit";
 
 const ing = (id: string, name = id): IngredientForm => ({
@@ -98,14 +101,33 @@ describe("guessStep", () => {
     const guessed = guessStep(step);
     expect(guessed.technique).toBe("simmer");
     expect(guessed.heat).toBe("low");
-    expect([guessed.timerOn, guessed.timerMinutes, guessed.timerSeconds]).toEqual([true, "10", "0"]);
+    expect(guessed.timers.map((t) => [t.minutes, t.seconds])).toEqual([["10", "0"]]);
   });
 
   it("leaves the timer alone when the text names no duration", () => {
-    const step = { ...emptyForm().steps[0], text: "Chop the onion.", timerOn: true, timerMinutes: "3" };
+    const step = { ...emptyForm().steps[0], text: "Chop the onion.", timers: [{ ...blankTimer(), minutes: "3" }] };
     const guessed = guessStep(step);
     expect(guessed.technique).toBe("chop");
-    expect(guessed.timerMinutes).toBe("3");
+    expect(guessed.timers).toEqual(step.timers);
+  });
+
+  it("replaces only the first timer", () => {
+    const timers = [{ ...blankTimer(), minutes: "3" }, { ...blankTimer(), minutes: "20" }];
+    const guessed = guessStep({ ...emptyForm().steps[0], text: "Simmer for 10 minutes.", timers });
+    expect(guessed.timers.map((t) => t.minutes)).toEqual(["10", "20"]);
+  });
+
+  it("keeps a timer name the person typed, but renews one it guessed itself", () => {
+    const text = "Simmer the sauce for 10 minutes.";
+    const typed = { ...blankTimer(), minutes: "3", label: "My sauce" };
+    expect(guessStep({ ...emptyForm().steps[0], text, timers: [typed] }).timers[0]).toMatchObject({ minutes: "10", label: "My sauce" });
+
+    const guessed = guessStep({ ...emptyForm().steps[0], text });
+    const name = guessed.timers[0].label;
+    expect(name).not.toBe("");
+    const again = guessStep({ ...guessed, text: "Boil the noodles for 8 minutes." });
+    expect(again.timers[0].minutes).toBe("8");
+    expect(again.timers[0].label).not.toBe(name);
   });
 });
 
@@ -124,5 +146,41 @@ describe("a step's picture", () => {
   it("loses an ingredient removed from the recipe, even one the step doesn't use", () => {
     const form = removeIngredient({ ...emptyForm(), ingredients: [ing("oil"), ing("onion")], steps: [step] }, "oil");
     expect(form.steps[0].scene?.contents).toEqual(["onion"]);
+  });
+});
+
+describe("a step's timers", () => {
+  const first = { ...blankTimer(), minutes: "3", label: "Garlic" };
+  const second = { ...blankTimer(), minutes: "20", label: "Sauce" };
+  const empty = emptyForm();
+  const form: FormState = {
+    ...empty,
+    steps: [
+      { ...empty.steps[0], key: "a", timers: [first, second] },
+      { ...empty.steps[0], key: "b", timers: [first] },
+    ],
+  };
+
+  it("adds a blank one after the others", () => {
+    const next = addStepTimer(form, "a");
+    expect(next.steps[0].timers.slice(0, 2)).toEqual([first, second]);
+    expect(next.steps[0].timers[2]).toMatchObject({ minutes: "", seconds: "", mode: "stay", label: "" });
+    expect(next.steps[0].timers[2].key).not.toBe(second.key);
+    expect(next.steps[1]).toBe(form.steps[1]);
+    expect(form.steps[0].timers).toHaveLength(2);
+  });
+
+  it("removes only the one asked for", () => {
+    const next = removeStepTimer(form, "a", first.key);
+    expect(next.steps[0].timers).toEqual([second]);
+    expect(next.steps[1]).toBe(form.steps[1]);
+    expect(form.steps[0].timers).toHaveLength(2);
+  });
+
+  it("changes only the one asked for", () => {
+    const next = updateStepTimer(form, "a", second.key, { minutes: "25", mode: "background" });
+    expect(next.steps[0].timers).toEqual([first, { ...second, minutes: "25", mode: "background" }]);
+    expect(next.steps[1]).toBe(form.steps[1]);
+    expect(form.steps[0].timers[1]).toBe(second);
   });
 });

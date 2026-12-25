@@ -1,6 +1,6 @@
 import type { Recipe } from "@/lib/recipe/types";
 import type { PlayerEvent } from "./events";
-import { reduce } from "./reducer";
+import { isActive, reduce } from "./reducer";
 import type { PlayerState } from "./reducer";
 
 export type MakeId = () => string;
@@ -54,15 +54,16 @@ export const back = (ctx: CommandContext) =>
 export const goTo = (ctx: CommandContext, stepIndex: number) =>
   emit(ctx, [{ type: "step_entered", stepIndex }]);
 
-export const startStepTimer = (ctx: CommandContext) => {
+export const startStepTimer = (ctx: CommandContext, timerIndex = 0) => {
   const stepIndex = ctx.state.currentStep;
-  const timer = ctx.recipe.steps[stepIndex]?.timer;
+  const timer = ctx.recipe.steps[stepIndex]?.timers[timerIndex];
   if (!timer) return [];
   return emit(ctx, [
     {
       type: "timer_started",
       timerId: ctx.makeId(),
       stepIndex,
+      timerIndex,
       endsAt: ctx.now + timer.seconds * 1000,
       seconds: timer.seconds,
       label: timer.label,
@@ -70,6 +71,27 @@ export const startStepTimer = (ctx: CommandContext) => {
     },
   ]);
 };
+
+/** Two running timers never share a name: the second is "3 min timer 2". */
+function freeName(state: PlayerState, label: string) {
+  const taken = state.timers.filter(isActive).map((t) => t.label);
+  let name = label;
+  for (let n = 2; taken.includes(name); n++) name = `${label} ${n}`;
+  return name;
+}
+
+export const addTimer = (ctx: CommandContext, seconds: number, label = "Timer") =>
+  emit(ctx, [
+    {
+      type: "timer_started",
+      timerId: ctx.makeId(),
+      stepIndex: null,
+      endsAt: ctx.now + seconds * 1000,
+      seconds,
+      label: freeName(ctx.state, label),
+      mode: "background",
+    },
+  ]);
 
 export const cancelTimer = (ctx: CommandContext, timerId: string) =>
   emit(ctx, [{ type: "timer_cancelled", timerId }]);

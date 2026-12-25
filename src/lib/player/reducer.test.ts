@@ -202,10 +202,22 @@ describe("timers", () => {
     ]);
   });
 
+  it("timer_started remembers which of the step's timers it is", () => {
+    const [at, boil] = boilTimer(2000);
+    const { state } = play([...cooking, [at, { ...boil, timerIndex: 1 } as EventInput]]);
+    expect(state.timers[0].timerIndex).toBe(1);
+  });
+
   it("ignores a duplicate timer id or a second active timer on the same step", () => {
     const { state } = play([...cooking, boilTimer(2000), boilTimer(3000), boilTimer(4000, "t-boil-2")]);
     expect(state.timers).toHaveLength(1);
     expect(state.timers[0].startedAt).toBe(T0 + 2000);
+  });
+
+  it("counts an old event without a timer index as the step's first timer", () => {
+    const [at, boil] = boilTimer(3000, "t-boil-2");
+    const { state } = play([...cooking, boilTimer(2000), [at, { ...boil, timerIndex: 0 } as EventInput]]);
+    expect(state.timers.map((t) => t.id)).toEqual(["t-boil"]);
   });
 
   it("allows restarting a step's timer after cancelling it", () => {
