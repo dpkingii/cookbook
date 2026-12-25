@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatAmount } from "@/components/cook/format";
@@ -7,6 +7,7 @@ import { DeleteRecipe } from "@/components/editor/DeleteRecipe";
 import { FavoriteButton } from "@/components/editor/FavoriteButton";
 import { PastCooks } from "@/components/photo/PastCooks";
 import { AppShell } from "@/components/site/AppShell";
+import { BackButton } from "@/components/site/BackButton";
 import { DishPicture } from "@/components/site/DishPicture";
 import { ring } from "@/components/site/focus";
 import { quietButton } from "@/components/editor/ui";
@@ -17,6 +18,7 @@ import { getRecipe } from "@/lib/db/recipes";
 import { scaleOf, scaleRecipe } from "@/lib/recipe/scale";
 import { titleOf } from "@/lib/recipe/types";
 import { listPastCooks } from "@/lib/sessions/past";
+import { canResume } from "@/lib/sessions/queries";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
 
 const heading = "text-xl font-bold tracking-[-0.01em]";
@@ -36,6 +38,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   const isOwner = Boolean(viewer && recipe.ownerId === viewer.id);
   const isMember = Boolean(viewer && !viewer.isGuest);
   const past = viewer ? await listPastCooks(viewer.id, recipe.id, await viewerTimeZone()) : [];
+  const unfinished = viewer !== null && (await canResume(viewer.id, recipe.id));
 
   const facts = [
     formatMinutes(recipe.prepMinutes + recipe.cookMinutes),
@@ -50,9 +53,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
           <div className="max-sm:[&>span]:rounded-none">
             <DishPicture recipe={recipe} />
           </div>
-          <Link href="/" aria-label="Back" className={`absolute left-4 top-4 grid size-11 place-items-center rounded-full bg-white ${ring}`}>
-            <ChevronLeft aria-hidden size={22} strokeWidth={1.75} />
-          </Link>
+          <BackButton />
           {isMember && <FavoriteButton recipeId={recipe.id} initial={recipe.favorited} />}
         </div>
 
@@ -78,7 +79,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
             className="fixed inset-x-0 bottom-0 z-20 flex justify-center border-t border-[var(--rule)] bg-white px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:static lg:mt-6 lg:border-0 lg:p-0"
           >
             <Link href={`/cook/${recipe.id}${scale.query}`} className={`${buttonPrimary} w-full max-w-[33rem]`}>
-              {past.length > 0 ? "Cook it again" : "Start cooking"}
+              {unfinished ? "Resume cooking" : past.length > 0 ? "Cook it again" : "Start cooking"}
             </Link>
           </div>
 

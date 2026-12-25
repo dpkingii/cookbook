@@ -3,7 +3,7 @@ import { normalizeRecipe } from "@/lib/recipe/legacy";
 import type { Difficulty, Recipe } from "@/lib/recipe/types";
 import type { CatalogueRecipe } from "@/lib/stats";
 import { PAGE_SIZE } from "@/components/site/Pager";
-import { RESUME_WINDOW_MS } from "@/lib/sessions/queries";
+import { resumable } from "@/lib/sessions/queries";
 import { prisma } from "./client";
 import { recipeInclude, toStoredRecipe } from "./mapping";
 
@@ -187,12 +187,7 @@ export interface InProgress {
 
 export async function listInProgress(viewerId: string, now = new Date()): Promise<InProgress[]> {
   const sessions = await prisma.cookingSession.findMany({
-    where: {
-      userId: viewerId,
-      recipeId: { not: null },
-      finishedAt: null,
-      startedAt: { gte: new Date(now.getTime() - RESUME_WINDOW_MS) },
-    },
+    where: { ...resumable(viewerId, now), recipeId: { not: null } },
     select: { id: true, recipeId: true, recipeSnapshot: true, startedAt: true },
     orderBy: { startedAt: "desc" },
   });

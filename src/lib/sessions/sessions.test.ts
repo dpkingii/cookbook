@@ -14,7 +14,7 @@ const { prisma } = await import("@/lib/db/client");
 const { createRecipe, getRecipe } = await import("@/lib/db/recipes");
 const { listInProgress } = await import("@/lib/db/browse");
 const { ingestEvents } = await import("./ingest");
-const { getActiveSession, getSessionDetail, listSessions } = await import("./queries");
+const { canResume, getActiveSession, getSessionDetail, listSessions } = await import("./queries");
 
 const reachable = await prisma.$queryRaw`select 1`.then(
   () => true,
@@ -309,6 +309,22 @@ describe.skipIf(!reachable)("session ingestion", () => {
       await send(stale, cook(recipe, Date.now() - 20 * HOUR).slice(0, 2));
       const later = new Date(Date.now() + 100 * HOUR);
       expect(await getActiveSession(ownerId, recipe.id, later)).toBeNull();
+    });
+
+    it("offers a cook on its recipe page exactly when Home lists it", async () => {
+      const agrees = async (viewerId: string, offered: boolean, now = new Date()) => {
+        expect(await canResume(viewerId, recipe.id, now)).toBe(offered);
+        expect((await listInProgress(viewerId, now)).some((p) => p.recipeId === recipe.id)).toBe(offered);
+      };
+      await send(randomUUID(), cook(recipe, Date.now() - 10 * HOUR));
+      await agrees(ownerId, false);
+
+      const startedAt = Date.now() - 3 * HOUR;
+      await send(randomUUID(), cook(recipe, startedAt).slice(0, 2));
+      await agrees(ownerId, true);
+      await agrees(otherId, false);
+      await agrees(ownerId, true, new Date(startedAt + 11 * HOUR));
+      await agrees(ownerId, false, new Date(startedAt + 13 * HOUR));
     });
   });
 
