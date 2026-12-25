@@ -1,17 +1,25 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, type MouseEvent } from "react";
 
-const SAME_SPOT_MS = 600;
+const DOUBLE_TAP_MS = 600;
+const SAME_SPOT_PX = 10;
+
+export type TapGuard = (event: MouseEvent<HTMLElement>) => boolean;
 
 /**
- * For buttons whose place is taken by a different action once tapped. Returns false for a tap that follows another on
- * the same spot too soon to be meant for the new action.
+ * For buttons that move or change once tapped: returns false for the second half of a double tap, whatever button has
+ * slid under the finger by then. A key press has no place on the screen, so it only counts as a repeat on the same button.
  */
-export function useTapGuard() {
-  const last = useRef<{ spot: string | number; at: number } | null>(null);
-  return useCallback((spot: string | number) => {
+export function useTapGuard(): TapGuard {
+  const last = useRef<{ button: HTMLElement; keyed: boolean; x: number; y: number; at: number } | null>(null);
+  return useCallback(({ currentTarget: button, detail, clientX: x, clientY: y }) => {
     const at = Date.now();
-    if (last.current?.spot === spot && at - last.current.at < SAME_SPOT_MS) return false;
-    last.current = { spot, at };
+    const keyed = detail === 0;
+    const prev = last.current;
+    if (prev && at - prev.at < DOUBLE_TAP_MS) {
+      const repeat = keyed || prev.keyed ? button === prev.button : Math.hypot(x - prev.x, y - prev.y) < SAME_SPOT_PX;
+      if (repeat) return false;
+    }
+    last.current = { button, keyed, x, y, at };
     return true;
   }, []);
 }

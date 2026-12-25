@@ -4,6 +4,7 @@ import { useRef, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { buttonGhost } from "@/components/ui/styles";
 import { focusRing } from "./focus";
+import type { TapGuard } from "./useTapGuard";
 
 const MINUTES = [1, 3, 5, 10, 15, 20];
 
@@ -16,12 +17,15 @@ const PLACE = {
 export function AddTimer({
   place,
   disabled,
+  meant,
   onAdd,
   children,
 }: {
   /** Where the button stands next to the other timers: by itself, at the end of their row, or on a line under a full row. */
   place: keyof typeof PLACE;
+  /** Dimmed and inert, but still able to take the focus from a timer that was just dismissed. */
   disabled: boolean;
+  meant: TapGuard;
   onAdd: (seconds: number, label: string) => void;
   /** Announcements to make while the sheet is open. */
   children: ReactNode;
@@ -35,9 +39,9 @@ export function AddTimer({
         data-add-timer
         aria-label="Add a timer"
         aria-haspopup="dialog"
-        disabled={disabled}
-        onClick={() => dialog.current?.showModal()}
-        className={`flex shrink-0 items-center justify-center gap-2 rounded-[14px] border border-[var(--rule)] text-base font-semibold hover:bg-[var(--tile)] disabled:opacity-40 ${focusRing} ${PLACE[place].button}`}
+        aria-disabled={disabled}
+        onClick={(e) => meant(e) && !disabled && dialog.current?.showModal()}
+        className={`flex shrink-0 items-center justify-center gap-2 rounded-[14px] border border-[var(--rule)] text-base font-semibold hover:bg-[var(--tile)] aria-disabled:cursor-default aria-disabled:opacity-40 ${focusRing} ${PLACE[place].button}`}
       >
         <Plus aria-hidden className="size-5" />
         <span className={PLACE[place].words}>Add a timer</span>
@@ -71,7 +75,8 @@ export function AddTimer({
               <button
                 key={minutes}
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  if (!meant(e)) return;
                   onAdd(minutes * 60, `${minutes} min timer`);
                   dialog.current?.close();
                 }}

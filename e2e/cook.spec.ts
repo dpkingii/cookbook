@@ -40,9 +40,6 @@ async function startOwnRecipe(page: Page, step: { text: string; timers: [name: s
 
 const timesUp = (page: Page) => page.getByRole("log", { name: "Finished timers" });
 
-/** The dock ignores a second tap in the same spot for a moment, so a test that taps twice on purpose waits it out. */
-const settle = (page: Page) => page.clock.runFor(1000);
-
 async function addTimer(page: Page, length: string) {
   await page.getByRole("button", { name: "Add a timer" }).click();
   await page.getByRole("dialog", { name: "Add a timer" }).getByRole("button", { name: length, exact: true }).click();
@@ -125,6 +122,8 @@ test("several timers run at once, survive a reload, and a finished one waits for
   await expect(add).toBeFocused();
   await expect(page.getByText("Step 1 of 10")).toBeVisible();
 
+  // Faster than a person could reopen the sheet, this would pass for the second half of a double tap.
+  await page.clock.runFor(1000);
   await addTimer(page, "1 min");
   await expect(add).toBeFocused();
   await addTimer(page, "5 min");
@@ -144,22 +143,76 @@ test("several timers run at once, survive a reload, and a finished one waits for
   await expect(add).toBeFocused();
 
   await page.clock.fastForward(8 * 60_000);
-  await settle(page);
   await timers.getByRole("button", { name: "Got it: Water to a boil" }).dblclick();
   await expect(timers.getByRole("button", { name: "Run Water to a boil again" })).toBeVisible();
   await expect(timers.getByRole("timer")).toHaveCount(0);
 });
 
-test("dismissing one of several finished timers moves the focus to the next", async ({ page }) => {
-  await page.clock.install();
-  await startPomodoro(page);
-  await addTimer(page, "1 min");
-  await addTimer(page, "3 min");
-  await page.clock.fastForward(181_000);
-  const finished = page.getByRole("list", { name: "Finished timers" });
-  await finished.getByRole("button", { name: /^1 min timer/ }).press("Enter");
-  await expect(page.getByRole("button", { name: /^3 min timer Time's up/ })).toBeFocused();
-  await expect(page.getByText("Step 1 of 10")).toBeVisible();
+test.describe("dismissing finished timers", () => {
+  const card = (page: Page, minutes: number) => page.getByRole("button", { name: new RegExp(`^${minutes} min timer Time's up`) });
+
+  async function finish(page: Page, ...minutes: number[]) {
+    await page.clock.install();
+    await startPomodoro(page);
+    for (const m of minutes) await addTimer(page, `${m} min`);
+    await page.clock.fastForward(Math.max(...minutes) * 60_000 + 1000);
+    for (const m of minutes) await expect(card(page, m)).toBeVisible();
+  }
+
+  test("two taps on different cards in quick succession dismiss both", async ({ page }) => {
+    await finish(page, 1, 3, 5, 10);
+    const spots = await Promise.all([1, 3].map(async (m) => (await card(page, m).boundingBox())!));
+    // Right then left, so neither card has moved when it is tapped.
+    for (const { x, y, width, height } of spots.reverse()) await page.mouse.click(x + width / 2, y + height / 2);
+    await expect(card(page, 1)).toHaveCount(0);
+    await expect(card(page, 3)).toHaveCount(0);
+    await expect(card(page, 5)).toBeVisible();
+  });
+
+  test("a double tap dismisses one card, not the one that slides into its place", async ({ page }) => {
+    await finish(page, 1, 3, 5, 10);
+    const before = (await card(page, 1).boundingBox())!;
+    await card(page, 1).dblclick();
+    await expect(card(page, 1)).toHaveCount(0);
+    expect((await card(page, 3).boundingBox())!.x).toBe(before.x);
+    for (const m of [5, 10]) await expect(card(page, m)).toBeVisible();
+  });
+
+  test("a double tap on the only card does not open the add sheet", async ({ page }) => {
+    await finish(page, 1);
+    await card(page, 1).dblclick();
+    await expect(card(page, 1)).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Add a timer" })).toBeHidden();
+  });
+
+  test("a double tap on the add button opens the sheet without picking a length", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await startPomodoro(page);
+    await page.getByRole("button", { name: "Add a timer" }).dblclick();
+    await expect(page.getByRole("dialog", { name: "Add a timer" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Timers" }).getByRole("list", { name: "Other timers" })).toHaveCount(0);
+  });
+
+  test("the focus moves to the next card, so Enter twice dismisses both without leaving the step", async ({ page }) => {
+    await finish(page, 1, 3);
+    await card(page, 1).press("Enter");
+    await expect(card(page, 3)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(card(page, 3)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add a timer" })).toBeFocused();
+    await expect(page.getByText("Step 1 of 10")).toBeVisible();
+  });
+
+  test("while paused, the focus still lands on the add button, which does nothing", async ({ page }) => {
+    await finish(page, 1);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await card(page, 1).press("Enter");
+    const add = page.getByRole("button", { name: "Add a timer" });
+    await expect(add).toBeFocused();
+    await page.clock.runFor(1000);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Add a timer" })).toBeHidden();
+  });
 });
 
 test("a timer that finishes while the add sheet is open is announced there", async ({ page }) => {

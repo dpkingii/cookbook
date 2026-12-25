@@ -15,8 +15,10 @@ import { unlockAudio } from "@/lib/kitchen/chime";
 import { StepTimers } from "./StepTimers";
 import { TimerRow } from "./TimerRow";
 import type { Run } from "./useSession";
+import { useTapGuard } from "./useTapGuard";
 
 export function TimerDock({ recipe, state, now, run }: { recipe: Recipe; state: PlayerState; now: number; run: Run }) {
+  const meant = useTapGuard();
   const acknowledge = (id: string) => run((ctx) => acknowledgeTimer(ctx, id));
   const cancel = (id: string) => run((ctx) => cancelTimer(ctx, id));
   // After a reload mid-cook, the first tap here is what lets the chime play again.
@@ -32,6 +34,7 @@ export function TimerDock({ recipe, state, now, run }: { recipe: Recipe; state: 
         rows={stepTimerRows(state, recipe)}
         now={now}
         paused={state.paused}
+        meant={meant}
         onStart={(i) => start((ctx) => startStepTimer(ctx, i))}
         onCancel={cancel}
         onAcknowledge={acknowledge}
@@ -42,6 +45,7 @@ export function TimerDock({ recipe, state, now, run }: { recipe: Recipe; state: 
         allRinging={ringingTimers(state)}
         now={now}
         paused={state.paused}
+        meant={meant}
         onAcknowledge={acknowledge}
         onCancel={cancel}
         onAdd={(seconds, label) => start((ctx) => addTimer(ctx, seconds, label))}

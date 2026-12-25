@@ -3,13 +3,14 @@
 import { remainingMs, type StepTimerRow } from "@/lib/player";
 import { focusRing } from "./focus";
 import { formatClock } from "./format";
-import { useTapGuard } from "./useTapGuard";
+import type { TapGuard } from "./useTapGuard";
 
 /** The current step's own timers, in the recipe's order. Three or more sit two to a line so all of them stay in sight. */
 export function StepTimers({
   rows,
   now,
   paused,
+  meant,
   onStart,
   onCancel,
   onAcknowledge,
@@ -17,11 +18,11 @@ export function StepTimers({
   rows: readonly StepTimerRow[];
   now: number;
   paused: boolean;
+  meant: TapGuard;
   onStart: (timerIndex: number) => void;
   onCancel: (timerId: string) => void;
   onAcknowledge: (timerId: string) => void;
 }) {
-  const meant = useTapGuard();
   if (rows.length === 0) return null;
   const many = rows.length > 2;
 
@@ -46,7 +47,7 @@ export function StepTimers({
             type="button"
             aria-label={name}
             disabled={starts && paused}
-            onClick={() => meant(index) && act()}
+            onClick={(e) => meant(e) && act()}
             className={`shrink-0 rounded-[14px] bg-white font-semibold hover:bg-[var(--wash)] disabled:pointer-events-none disabled:opacity-40 ${
               many ? "min-h-11 min-w-16 px-2.5 text-[0.9375rem]" : "min-h-12 min-w-25 px-4 text-base"
             } ${focusRing}`}

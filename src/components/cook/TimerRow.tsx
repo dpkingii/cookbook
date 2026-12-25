@@ -11,6 +11,7 @@ import { focusRingInside } from "./focus";
 import { formatClock } from "./format";
 import { TimesUp } from "./TimesUp";
 import { useDismissal } from "./useDismissal";
+import type { TapGuard } from "./useTapGuard";
 
 const VesselDrawing = memo(function VesselDrawing({ recipe, stepIndex }: { recipe: Recipe; stepIndex: number }) {
   return <Stage recipe={recipe} stepIndex={stepIndex} progress={null} bare still />;
@@ -23,6 +24,7 @@ export function TimerRow({
   allRinging,
   now,
   paused,
+  meant,
   onAcknowledge,
   onCancel,
   onAdd,
@@ -32,6 +34,7 @@ export function TimerRow({
   allRinging: readonly Timer[];
   now: number;
   paused: boolean;
+  meant: TapGuard;
   onAcknowledge: (timerId: string) => void;
   onCancel: (timerId: string) => void;
   onAdd: (seconds: number, label: string) => void;
@@ -46,7 +49,7 @@ export function TimerRow({
 
   return (
     <div ref={root} className="flex flex-col gap-2">
-      {apart && <FinishedList timers={ringing} onDismiss={acknowledge} />}
+      {apart && <FinishedList timers={ringing} meant={meant} onDismiss={acknowledge} />}
       <div className={`flex gap-2 ${crowded ? "flex-wrap lg:flex-nowrap" : ""}`}>
         {inRow.length > 0 && (
           <ul
@@ -59,7 +62,7 @@ export function TimerRow({
             {inRow.map((t) =>
               t.status === "ringing" ? (
                 <li key={t.id}>
-                  <FinishedCard timer={t} onDismiss={() => acknowledge(t.id)} />
+                  <FinishedCard timer={t} meant={meant} onDismiss={() => acknowledge(t.id)} />
                 </li>
               ) : (
                 <li
@@ -81,8 +84,8 @@ export function TimerRow({
                     <button
                       type="button"
                       aria-label={`Cancel ${timerName(t)}`}
-                      onClick={() => dismiss(() => onCancel(t.id))}
-                      className={`absolute bottom-1.5 right-0 grid size-11 place-items-center rounded-[12px] text-[var(--mute)] ${focusRingInside}`}
+                      onClick={(e) => meant(e) && dismiss(() => onCancel(t.id))}
+                      className={`absolute bottom-1.5 right-0 flex size-11 items-center justify-end rounded-[12px] ${crowded ? "pr-1.5 lg:pr-2.5" : "pr-2.5"} text-[var(--mute)] ${focusRingInside}`}
                     >
                       <X aria-hidden className="size-4" />
                     </button>
@@ -95,7 +98,7 @@ export function TimerRow({
             )}
           </ul>
         )}
-        <AddTimer place={inRow.length === 0 ? "alone" : crowded ? "below" : "beside"} disabled={paused} onAdd={onAdd}>
+        <AddTimer place={inRow.length === 0 ? "alone" : crowded ? "below" : "beside"} disabled={paused} meant={meant} onAdd={onAdd}>
           <TimesUp timers={allRinging} />
         </AddTimer>
       </div>

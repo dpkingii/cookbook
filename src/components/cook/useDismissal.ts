@@ -1,11 +1,9 @@
 import { useEffect, useRef } from "react";
-import { useTapGuard } from "./useTapGuard";
 
-/** Dismisses timer cards one tap at a time, and moves the focus from the card that went away to the next finished one, or to `fallback`. */
+/** Dismisses timer cards, moving the focus from the card that went away to the next finished one, or to `fallback`. */
 export function useDismissal(shown: number, fallback: string) {
   const root = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
-  const meant = useTapGuard();
 
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -15,7 +13,6 @@ export function useDismissal(shown: number, fallback: string) {
   }, [shown, fallback]);
 
   const dismiss = (action: () => void) => {
-    if (!meant("card")) return;
     moveFocus.current = true;
     action();
   };
