@@ -1,7 +1,7 @@
 import { config } from "dotenv";
 
-// .env.local wins, as it does in Next.js; dotenv never overrides a variable that is already set.
-config({ path: [".env.local", ".env"], quiet: true });
+// .env.local wins over .env, as it does in Next.js, but never over a variable that is already set, even with DOTENV_OVERRIDE on.
+config({ path: [".env.local", ".env"], quiet: true, override: false });
 import { defineConfig } from "prisma/config";
 
 export default defineConfig({

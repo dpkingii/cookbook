@@ -22,7 +22,7 @@ export function e2eDatabaseUrl(databaseUrl: string) {
 
 export function localDatabaseUrl() {
   const env = { ...process.env } as Record<string, string>;
-  config({ path: [".env.local", ".env"], quiet: true, processEnv: env });
+  config({ path: [".env.local", ".env"], quiet: true, override: false, processEnv: env });
   if (!env.DATABASE_URL) throw new Error("Set DATABASE_URL in .env.local first.");
   return env.DATABASE_URL;
 }
