@@ -34,6 +34,8 @@ export function ConfirmDialog({
       dialog.showModal();
       // The browser would pick the first button, the one that can't be taken back.
       cancel.current?.focus();
+      // With large text the focus would scroll the question itself out of sight.
+      dialog.scrollTop = 0;
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
