@@ -2,14 +2,17 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { TECHNIQUES, type Step } from "@/lib/recipe/types";
-import { buildDraft, type DraftInput } from "./draft";
+import { TECHNIQUES, VESSELS, type Ingredient, type Step } from "@/lib/recipe/types";
+import { buildDraft, noteRepeatedIngredients, parseIngredients, type DraftInput } from "./draft";
+import { attachUnusedIngredients, createStepContext } from "./steps";
+import { guessToken } from "./tokens";
 import type { RecipeDraft } from "./types";
 
 export const LLM_MODELS = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-5", gemini: "gemini-3.8-flash", "gemini-lite": "gemini-3.5-flash-lite" } as const;
 export type LlmModel = keyof typeof LLM_MODELS;
 
 const StepsSchema = z.object({
+  ingredients: z.array(z.object({ id: z.string(), name: z.string() })),
   steps: z.array(
     z.object({
       text: z.string(),
@@ -18,6 +21,8 @@ const StepsSchema = z.object({
       timer: z.object({ seconds: z.number().int(), mode: z.enum(["stay", "background"]), label: z.string() }).nullable(),
       cue: z.string().nullable(),
       uses: z.array(z.object({ ingredientId: z.string(), again: z.boolean() })),
+      vessel: z.enum(VESSELS),
+      contents: z.array(z.string()),
     }),
   ),
 });
@@ -28,7 +33,7 @@ export const LLM_SYSTEM = `You turn a recipe's written method into steps for a c
 
 Rules for steps:
 - Step text is copied from the recipe word for word. A step is one or more consecutive sentences of the original. Never rewrite, shorten or add words.
-- Keep the recipe's own steps. Each original step is one step, kept whole, even when it has several sentences. Split an original step only when it moves between stations, such as cutting on the board and then cooking on the stove; never split it into single sentences.
+- Keep the recipe's own steps. Each original step is one step, kept whole, even when it has several sentences. Split an original step only when it moves between stations, such as cutting on the board and then cooking on the stove, or when it says it is cooking "in several stages:" and then lists additions to the same pan that each have their own time, which become one step per stage, each with its own timer. Paragraph breaks and lists of prep are not stages; never split an original step into single sentences.
 - Leave out sentences that are not instructions: tips, stories, serving suggestions that are not actions, notes about the video.
 
 Techniques. Pick the skill the step practises, judged from what happens in it, not from single words:
@@ -46,17 +51,33 @@ A rice cooker or steamer step that is a wait is rest unless the step is about th
 Heat is the stove heat named or clearly implied for the step, else null.
 Timer: only when the step names a duration to wait or cook. seconds is the duration (the upper end of a range); mode is "background" when the cook can move on to other steps during it (marinating, soaking, simmering for a long time, the oven), otherwise "stay". label is two to four words, like "Simmer the sauce".
 Cue: a short sensory sign the step is done, taken from the text ("until golden brown" becomes "Golden brown"), else null.
-Uses: the ingredients this step adds or works on, by id from the list. again is true when the ingredient was already used in an earlier step and comes back (for example, beef returned to the wok).`;
+Uses: the ingredients this step adds or works on, by id from the list. again is true when the ingredient was already used in an earlier step and comes back (for example, beef returned to the wok).
 
-function userPrompt(input: DraftInput, ingredients: RecipeDraft["ingredients"]): string {
-  const ings = ingredients.map((i) => `${i.id}: ${[i.quantity, i.unit, i.name].filter((x) => x !== null && x !== "").join(" ")}${i.note ? ` (${i.note})` : ""}`);
+The picture. It shows one vessel and the food in it, so follow the food through the recipe as you go.
+Vessel: where the step's main action happens, judged from the whole recipe, not from the technique.
+- board: cutting board, for knife work and for seasoning raw food. bowl: a mixing bowl, a marinade bag, a dish of sauce.
+- pan: skillet, frying pan, or a wok used with oil. pot: saucepan, stockpot, Dutch oven, a wok of boiling water, a steamer. A soup, chili or stew that starts by frying onions in a pot is in the pot from that first step on.
+- tray: a sheet pan or baking dish being filled or tossed outside the oven. oven: food in the oven, under the broiler or in an air fryer.
+- cooker: rice cooker. microwave. plate: a serving dish or bowl, food set aside to rest, food in the fridge.
+- none: no food to show, such as heating the oven, general advice, or storing leftovers.
+A step with several actions gets the vessel of the longest or most important one.
+Contents: the ids of every ingredient in that vessel during that action.
+- Include what earlier steps put there and is still there, also as part of a mixture: a sauce poured into the wok brings its soy sauce and sugar, and a filled dumpling brings its filling and wrapper.
+- Leave out food that was taken out, set aside or thrown away before this action, and food that is only added in a later step. A pan that was emptied starts empty.
+- An action that only takes food out or throws it away shows the vessel without that food.
+- When a step adds food and then takes it out at the end, include it: the picture shows the cooking.
+
+Ingredients: for every id, the plain name of the food, using words from its line. Drop amounts, sizes and preparation, and keep the word that says what the food is: "1½ cups/6 ounces peeled, cubed butternut squash" is "butternut squash", "2 tablespoons walnut, almond or hazelnut oil" is "walnut oil", "1 green or red cabbage" is "cabbage".`;
+
+function userPrompt(input: DraftInput): string {
+  const ings = parseIngredients(input.ingredientLines).map(({ line, ingredient }) => `${ingredient.id}: ${line}`);
   const steps = input.steps.map((s, i) => `${i + 1}. ${s.name ? `[${s.name}] ` : ""}${s.text}`);
   return `Recipe: ${input.title}\n\nIngredients:\n${ings.join("\n")}\n\nMethod:\n${steps.join("\n")}`;
 }
 
 /** Asks a model for the steps of a recipe. Ingredients and times still come from the rule-based parser. */
 export async function requestLlmSteps(input: DraftInput, model: LlmModel): Promise<LlmSteps> {
-  const prompt = userPrompt(input, buildDraft(input).ingredients);
+  const prompt = userPrompt(input);
   return model === "haiku" || model === "sonnet" ? requestClaude(prompt, input.title, model) : requestGemini(prompt, input.title, model);
 }
 
@@ -78,13 +99,14 @@ async function requestGemini(prompt: string, title: string, model: "gemini" | "g
 async function requestClaude(prompt: string, title: string, model: "haiku" | "sonnet"): Promise<LlmSteps> {
   const response = await new Anthropic().beta.messages.parse({
     model: LLM_MODELS[model],
-    max_tokens: 16000,
+    // Haiku's thinking counts too, and a long recipe can spend 13,000 on it before writing any steps.
+    max_tokens: 32000,
     // Haiku has no server-side fallback model.
     ...(model === "sonnet" && { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
-    output_config: { effort: "medium", format: betaZodOutputFormat(StepsSchema) },
+    output_config: { effort: "low", format: betaZodOutputFormat(StepsSchema) },
     system: LLM_SYSTEM,
     messages: [{ role: "user", content: prompt }],
-  });
+  }, { timeout: 120_000 }); // Without a limit of its own, the SDK refuses this many tokens in one plain request.
   if (response.stop_reason === "refusal") throw new Error(`Claude declined to structure "${title}"`);
   if (!response.parsed_output) throw new Error(`Claude's answer for "${title}" did not match the schema (${response.stop_reason})`);
   return response.parsed_output;
@@ -101,13 +123,41 @@ export async function draftWithLlm(input: DraftInput): Promise<RecipeDraft> {
   }
 }
 
+/** Checked one by one, so leaving an aside out of the middle of a step doesn't read as rewriting it. */
+const sentencesOf = (text: string) => text.replace(/\s+/g, " ").trim().split(/(?<=[.!?:)])\s+/);
+
+const wordsOf = (text: string) => text.toLowerCase().match(/\p{L}+/gu) ?? [];
+
+/** Preparation written into a name ("finely chopped onion"), which moves to the note when the name gets plainer. */
+const PREP = /\b(?:(?:finely|thinly|coarsely|roughly|freshly)\s+)?(?:minced|chopped|diced|sliced|shredded|grated|crushed|cubed)\b/gi;
+
+/** Takes the model's plain name for an ingredient, as long as every word of it comes from the recipe's own line. */
+function renamed(ingredient: Ingredient, plain: string | undefined, line: string): Ingredient {
+  const source = new Set(wordsOf(line));
+  if (!plain || !wordsOf(plain).length || !wordsOf(plain).every((w) => source.has(w))) return ingredient;
+  // Dried thyme is a different ingredient from thyme, not a preparation of it.
+  const name = /^dried\b/i.test(ingredient.name) && !/\bdried\b/i.test(plain) ? `dried ${plain}` : plain;
+  const token = guessToken(name);
+  // "Better than bouillon chicken flavor" cut down to "chicken flavor" would be drawn as chicken.
+  const poured = (shape: string) => shape === "grain" || shape === "liquid";
+  if (poured(ingredient.token.shape) && !poured(token.shape)) return ingredient;
+  const kept = new Set(wordsOf(name));
+  const prep = (ingredient.name.match(PREP) ?? []).filter((words) => !wordsOf(words).every((w) => kept.has(w)));
+  const note = [...prep, ingredient.note].filter(Boolean).join(", ");
+  return { ...ingredient, name, ...(note && { note }), token };
+}
+
 export function draftFromLlmSteps(input: DraftInput, out: LlmSteps): RecipeDraft {
   const base = buildDraft(input);
-  const ids = new Set(base.ingredients.map((i) => i.id));
-  const warnings = base.warnings.filter((w) => !w.startsWith("No steps"));
+  if (!out.steps.length) return base;
+  const names = new Map(out.ingredients.map((i) => [i.id, i.name.trim()]));
+  const ingredients = parseIngredients(input.ingredientLines).map(({ line, ingredient }) => renamed(ingredient, names.get(ingredient.id), line));
+  const ids = new Set(ingredients.map((i) => i.id));
+  const warnings = [...(input.warnings ?? [])];
+  if (!ingredients.length) warnings.push("No ingredients were found.");
   const source = input.steps.map((s) => s.text).join(" ").replace(/\s+/g, " ");
   out.steps.forEach((s, n) => {
-    if (!source.includes(s.text.replace(/\s+/g, " "))) warnings.push(`Step ${n + 1} is not word for word from the recipe`);
+    if (!sentencesOf(s.text).every((sentence) => source.includes(sentence))) warnings.push(`Step ${n + 1} is not word for word from the recipe`);
   });
   const steps: Step[] = out.steps.map((s, n) => {
     const unknown = s.uses.filter((u) => !ids.has(u.ingredientId));
@@ -119,7 +169,12 @@ export function draftFromLlmSteps(input: DraftInput, out: LlmSteps): RecipeDraft
       ...(s.timer && s.timer.seconds > 0 && { timer: s.timer }),
       ...(s.cue && { cue: s.cue }),
       uses: s.uses.filter((u) => ids.has(u.ingredientId)).map((u) => (u.again ? { ingredientId: u.ingredientId, portion: 0 } : { ingredientId: u.ingredientId })),
+      scene: { vessel: s.vessel, contents: [...new Set(s.contents)].filter((id) => ids.has(id)) },
     };
   });
-  return { ...base, steps: steps.length ? steps : base.steps, warnings };
+  const context = createStepContext();
+  for (const step of steps) for (const use of step.uses) context.used.add(use.ingredientId);
+  attachUnusedIngredients(steps, ingredients, context);
+  noteRepeatedIngredients(ingredients, steps);
+  return { ...base, ingredients, steps, warnings: [...warnings, ...context.warnings] };
 }

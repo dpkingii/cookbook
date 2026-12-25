@@ -1,7 +1,8 @@
 "use client";
 
+import { sceneAt } from "@/components/stage/contents";
 import { moveItem } from "@/lib/recipes/edit";
-import { blankStep, type FormState, type StepForm } from "@/lib/recipes/form";
+import { blankStep, formToRecipe, type FormState, type StepForm } from "@/lib/recipes/form";
 import { StepCard } from "./StepCard";
 import { errorClass, hintClass, secondaryButton, section, sectionTitle } from "./ui";
 
@@ -39,7 +40,7 @@ export function StepsSection({
         Steps
       </h2>
       <p className={`mt-1 ${hintClass}`}>
-        The preview shows the step you are editing. Change the technique, heat or ingredients and watch it update.
+        The preview shows the step you are editing. If the picture is wrong, change it under the step.
       </p>
 
       <ol className="mt-4 border-b border-[var(--rule)]">
@@ -50,6 +51,10 @@ export function StepsSection({
             count={steps.length}
             step={step}
             ingredients={form.ingredients}
+            guess={() => {
+              const { vessel, items } = sceneAt(formToRecipe(form), index, null);
+              return { vessel, contents: items.map((it) => it.ingredient.id) };
+            }}
             active={index === activeStep}
             error={error}
             onChange={(next) => replace(index, next)}

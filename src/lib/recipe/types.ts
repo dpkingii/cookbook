@@ -27,6 +27,20 @@ export const TECHNIQUE_STATION = {
 export type Technique = keyof typeof TECHNIQUE_STATION;
 export const TECHNIQUES = Object.keys(TECHNIQUE_STATION) as Technique[];
 
+/**
+ * A physical thing on the counter. It differs from a station because one technique happens in many of them: onions are
+ * sautéed in a skillet or in the soup pot. "none" is a step with nothing to look at, such as heating the oven.
+ */
+export const VESSELS = ["board", "bowl", "microwave", "cooker", "pan", "pot", "tray", "oven", "plate", "none"] as const;
+export type Vessel = (typeof VESSELS)[number];
+
+/** What the step's picture shows. */
+export interface StepScene {
+  vessel: Vessel;
+  /** Ids of every ingredient in the vessel while the step happens, including those from earlier steps. */
+  contents: string[];
+}
+
 export type Heat = "low" | "medium" | "high";
 export type Difficulty = "easy" | "medium" | "hard";
 
@@ -71,6 +85,8 @@ export interface Step {
   timer?: StepTimer;
   cue?: string;
   uses: StepUse[];
+  /** Absent on recipes typed by hand: the stage then guesses it from the techniques. */
+  scene?: StepScene;
 }
 
 export interface Recipe {
@@ -79,7 +95,8 @@ export interface Recipe {
   description: string;
   cuisine: string;
   difficulty: Difficulty;
-  servings: number;
+  /** Null when the source never said how many it serves: then it scales by a multiplier instead. */
+  servings: number | null;
   prepMinutes: number;
   cookMinutes: number;
   source?: { name: string; url: string };

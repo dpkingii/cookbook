@@ -48,6 +48,8 @@ const row: RecipeRow = {
       timerMode: "stay",
       timerLabel: "Toasting",
       cue: null,
+      vessel: "oven",
+      contents: [ING_A],
       ingredients: [
         { id: "u1", stepId: "s1", ingredientId: ING_A, portion: 1, note: null },
         { id: "u2", stepId: "s1", ingredientId: ING_B, portion: 0.5, note: "half" },
@@ -64,6 +66,8 @@ const row: RecipeRow = {
       timerMode: null,
       timerLabel: null,
       cue: "golden",
+      vessel: null,
+      contents: [],
       ingredients: [],
     },
   ],
@@ -90,6 +94,11 @@ describe("toStoredRecipe", () => {
     expect(recipe.steps[0].timer).toEqual({ seconds: 90, mode: "stay", label: "Toasting" });
     expect(recipe.steps[0].heat).toBe("high");
     expect(recipe.steps[1]).toMatchObject({ timer: undefined, heat: undefined, cue: "golden" });
+  });
+
+  it("reads a step's picture, and leaves it out when the stage should guess", () => {
+    expect(recipe.steps[0].scene).toEqual({ vessel: "oven", contents: [ING_A] });
+    expect(recipe.steps[1].scene).toBeUndefined();
   });
 
   it("carries ownership and viewer state", () => {
@@ -131,6 +140,11 @@ describe("buildRecipeRows", () => {
     expect(rows.uses.every((u) => u.stepId === rows.steps[0].id)).toBe(true);
   });
 
+  it("rewires the picture's contents to the fresh uuids", () => {
+    const rows = buildRecipeRows({ ...input, steps: [{ ...input.steps[0], scene: { vessel: "pot", contents: ["salt"] } }] }, "rid");
+    expect(rows.steps[0]).toMatchObject({ vessel: "pot", contents: [rows.ingredients[1].id] });
+  });
+
   it("trims the title and keeps order as position", () => {
     const rows = buildRecipeRows(input, "rid");
     expect(rows.fields.title).toBe("Pasta");
@@ -149,6 +163,11 @@ describe("buildRecipeRows", () => {
       "unknown ingredient",
       { ...input, steps: [{ ...input.steps[0], uses: [{ ingredientId: "ghost" }] }] },
       /unknown ingredient "ghost"/,
+    ],
+    [
+      "unknown ingredient in a picture",
+      { ...input, steps: [{ ...input.steps[0], scene: { vessel: "pot" as const, contents: ["ghost"] } }] },
+      /shows unknown ingredient "ghost"/,
     ],
     [
       "zero timer",

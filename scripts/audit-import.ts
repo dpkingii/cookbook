@@ -7,11 +7,11 @@ import { HOLDOUT, LABELS } from "./lib/labels";
 import { LAU_RECIPES } from "../src/lib/recipe/lau";
 import { LLM_MODELS, type LlmModel } from "../src/lib/import/llm";
 
-const USAGE = "npx tsx scripts/audit-import.ts [host] [--show <rule>] [--truth] [--labels] [--save <file>] [--llm haiku|sonnet|gemini|gemini-lite]";
+const USAGE = "npx tsx scripts/audit-import.ts [host] [--show <rule>] [--truth] [--labels] [--save <file>] [--llm haiku|sonnet|gemini|gemini-lite] [--run <name>]";
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { show: { type: "string" }, truth: { type: "boolean", default: false }, labels: { type: "boolean", default: false }, save: { type: "string" }, llm: { type: "string" }, only: { type: "string" } },
+  options: { show: { type: "string" }, truth: { type: "boolean", default: false }, labels: { type: "boolean", default: false }, save: { type: "string" }, llm: { type: "string" }, run: { type: "string" }, only: { type: "string" } },
 });
 if (values.llm && !(values.llm in LLM_MODELS)) {
   console.error(`Unknown model. ${USAGE}`);
@@ -30,7 +30,7 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 async function main() {
   const scored = new Set([...Object.keys(LABELS), ...LAU_RECIPES.map((r) => r.source!.url.split("/").pop()!)].map((s) => `recipes-${s}`));
-  const corpus = await loadCorpus(positionals[0] ?? "madewithlau.com", values.only, values.llm ? { model: values.llm as LlmModel, slugs: scored } : undefined);
+  const corpus = await loadCorpus(positionals[0] ?? "madewithlau.com", values.only, values.llm ? { model: values.llm as LlmModel, slugs: scored, run: values.run } : undefined);
   const byRule = new Map<string, { slug: string; flag: Flag }[]>(RULES.map((r) => [r, []]));
   for (const { slug, draft } of corpus) for (const flag of auditDraft(draft)) byRule.get(flag.rule)!.push({ slug, flag });
 

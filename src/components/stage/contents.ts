@@ -5,17 +5,13 @@ import {
   type Recipe,
   type Step,
   type Technique,
+  type Vessel,
 } from "@/lib/recipe/types";
 
-/**
- * A vessel is a physical thing on the counter. It differs from a station
- * because a simmer usually happens in the pan the aromatics are already in,
- * not in the pot of pasta water.
- */
-export type Vessel = "board" | "bowl" | "microwave" | "cooker" | "pan" | "pot" | "oven" | "plate";
+export type { Vessel };
 
 /** Left-to-right order along the counter, so a station change pans the camera the right way. */
-export const COUNTER: Vessel[] = ["board", "bowl", "microwave", "cooker", "pan", "pot", "oven", "plate"];
+export const COUNTER: Vessel[] = ["board", "bowl", "microwave", "cooker", "pan", "pot", "tray", "oven", "plate", "none"];
 
 /** Appliances named in the step text win over the technique: "cook it in a rice cooker" is not a pot on a burner. */
 const APPLIANCES: [RegExp, Vessel][] = [
@@ -57,10 +53,30 @@ export interface Scene {
   warmed: boolean;
 }
 
+/** Stock, wine or coconut milk is what the food cooks in, so the pot is not one of plain water. */
+const isCookingLiquid = (ing: Ingredient) => ing.token.shape === "liquid" && !/\b(water|oil|butter|ghee|sauce|vinegar)\b/i.test(ing.name);
+
+const HEAT_OFF = /\b(?:remove|take)\b[^.]*\b(?:off|from) (?:the )?heat\b|\bturn off\b|\boff the heat\b/i;
+const USUAL_HEAT: Partial<Record<Technique, Heat>> = {
+  saute: "medium", sear: "high", fry: "high", simmer: "low", boil: "high", roast: "medium", bake: "medium", broil: "high",
+};
+
+/** Recipes name the heat once, then leave it on: a described step keeps the heat its vessel had, or the usual one for its technique. */
+function heatFor(step: Step, vessel: Vessel, before: { vessel: Vessel | null; heat: Heat | null }): Heat | null {
+  if (step.heat) return step.heat;
+  if (!step.scene || !["pan", "pot", "oven"].includes(vessel) || HEAT_OFF.test(step.text)) return null;
+  if (before.vessel === vessel && before.heat) return before.heat;
+  return USUAL_HEAT[step.technique] ?? null;
+}
+
 const HEATED: Vessel[] = ["pan", "pot", "oven", "cooker", "microwave"];
 
+const CUTS: Technique[] = ["chop", "mince", "slice"];
+
+/** The vessel the step names, or a guess from its technique when it names none. */
 function vesselFor(steps: Step[], j: number, loc: Map<string, Vessel>): Vessel {
   const step = steps[j];
+  if (step.scene) return step.scene.vessel;
   for (const [re, v] of APPLIANCES) if (re.test(step.text)) return v;
   const station = stationOf(step);
   if (station === "rest" && step.technique !== "plate") {
@@ -98,16 +114,18 @@ export function sceneAt(recipe: Recipe, stepIndex: number, progress: number | nu
   let water = false;
   let vessel: Vessel = "board";
   let prevVessel: Vessel | null = null;
+  let heat: Heat | null = null;
 
   for (let j = 0; j <= i; j++) {
     const step = steps[j];
     vessel = vesselFor(steps, j, loc);
     const current = j === i;
+    heat = heatFor(step, vessel, { vessel: prevVessel, heat });
 
     // "Roast on the upper rack" names nothing: whatever was just dressed is what goes in.
     const ovenEmpty =vessel === "oven" && ![...loc.values()].includes("oven");
     const slideIn = ovenEmpty && step.uses.length === 0 && prevVessel !== "oven";
-    if (prevVessel && ((vessel === "plate" && prevVessel !== "plate") || slideIn)) {
+    if (!step.scene && prevVessel && ((vessel === "plate" && prevVessel !== "plate") || slideIn)) {
       for (const [id, v] of loc) {
         if (v === prevVessel) {
           loc.set(id, vessel);
@@ -117,7 +135,26 @@ export function sceneAt(recipe: Recipe, stepIndex: number, progress: number | nu
       }
     }
 
-    for (const use of step.uses) {
+    if (step.scene) {
+      const contents = new Set(step.scene.contents);
+      const added = new Set(step.uses.filter((u) => u.portion !== 0).map((u) => u.ingredientId));
+      for (const [id, v] of loc) if (v === vessel && !contents.has(id)) loc.delete(id);
+      for (const id of contents) {
+        if (!byId.has(id)) continue;
+        if (loc.get(id) !== vessel) {
+          since.set(id, j);
+          if (added.has(id)) carried.delete(id);
+          else carried.add(id);
+        }
+        loc.set(id, vessel);
+        if (vessel === "board" && CUTS.includes(step.technique)) {
+          cut.add(id);
+          cutIn.set(id, step);
+        }
+      }
+    }
+
+    for (const use of step.scene ? [] : step.uses) {
       if (!byId.has(use.ingredientId)) continue;
       if (loc.get(use.ingredientId) !== vessel) {
         since.set(use.ingredientId, j);
@@ -134,14 +171,14 @@ export function sceneAt(recipe: Recipe, stepIndex: number, progress: number | nu
     if (vessel === "pot" && step.technique === "drain" && !current) water = false;
 
     const appliance = APPLIANCE.includes(vessel) && stationOf(step) !== "rest";
-    if ((step.heat || appliance) && HEATED.includes(vessel)) {
+    if ((heat || appliance) && HEATED.includes(vessel)) {
       const amount = current ? (progress ?? 0) : 1;
       for (const [id, v] of loc) {
         if (v === vessel) cooked.set(id, (cooked.get(id) ?? 0) + amount);
       }
       if (!current) heatedBefore.add(vessel);
     }
-    if (!current && !step.heat && !appliance) heatedBefore.delete(vessel);
+    if (!current && !heat && !appliance) heatedBefore.delete(vessel);
     prevVessel = vessel;
   }
 
@@ -171,11 +208,11 @@ export function sceneAt(recipe: Recipe, stepIndex: number, progress: number | nu
     vessel,
     step,
     technique: step.technique,
-    heat: step.heat ?? null,
+    heat,
     progress,
     items,
     uses,
-    water: vessel === "pot" && water,
+    water: vessel === "pot" && water && !(step.scene && items.some((it) => isCookingLiquid(it.ingredient))),
     warmed: heatedBefore.has(vessel),
   };
 }

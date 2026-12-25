@@ -6,7 +6,7 @@ import type { Cut } from "@/vendor/mise";
 import type { Item, Scene } from "../contents";
 import { landing, useStage } from "../context";
 import { PiecePath, placements } from "../food";
-import { boardScale, cutFor, miseFor, MiseArt } from "../mise";
+import { boardScale, cutFor, listedCut, miseFor, MiseArt } from "../mise";
 import { HEX, LINE } from "../palette";
 import { TokenArt } from "../tokens";
 import s from "../stage.module.css";
@@ -78,7 +78,7 @@ export function Board({ scene }: { scene: Scene }) {
   const usedIds = new Set(scene.uses.map((u) => u.id));
   const season = technique === "season";
   const cutOf = (it: Item) =>
-    it.cutIn ? cutFor(it.ingredient, it.cutIn.technique, it.cutIn.text, miseFor(it.ingredient)) : cutFor(it.ingredient, technique, scene.step.text, miseFor(it.ingredient));
+    it.cutIn ? cutFor(it.ingredient, it.cutIn.technique, it.cutIn.text, miseFor(it.ingredient)) : season ? (listedCut(it.ingredient) ?? "whole") : cutFor(it.ingredient, technique, scene.step.text, miseFor(it.ingredient));
   // A cutting step shows the result, not the cutting: each ingredient as it should look once cut.
   const now = season ? [] : items.filter((it) => usedIds.has(it.ingredient.id) && it.ingredient.token.shape !== "grain");
   const before = items.filter((it) => !now.includes(it));
@@ -125,7 +125,7 @@ export function Board({ scene }: { scene: Scene }) {
       {now.length > 0 && <Knife x={236} y={241} angle={-4} lift={0} zoom={0.62} />}
 
       {season &&
-        scene.uses.map((ing, k) => (
+        scene.uses.filter((ing) => ["grain", "liquid", "leaf"].includes(ing.token.shape)).map((ing, k) => (
           <Seasoning key={ing.id} ing={ing} order={k} />
         ))}
     </g>

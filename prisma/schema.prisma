@@ -142,7 +142,7 @@ model Recipe {
   difficulty  Difficulty
   prepMinutes Int        @map("prep_minutes")
   cookMinutes Int        @map("cook_minutes")
-  servings    Int
+  servings    Int?
   imageUrl    String?    @map("image_url")
   sourceName  String?    @map("source_name")
   sourceUrl   String?    @map("source_url")
@@ -189,6 +189,9 @@ model RecipeStep {
   timerMode    TimerMode? @map("timer_mode")
   timerLabel   String?    @map("timer_label")
   cue          String?
+  /// The step's picture: the vessel and the recipe_ingredients in it. Null when the stage should guess.
+  vessel       String?
+  contents     String[]   @db.Uuid
 
   recipe      Recipe           @relation(fields: [recipeId], references: [id], onDelete: Cascade)
   ingredients StepIngredient[]

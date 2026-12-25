@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HeroStage } from "@/components/cook/HeroStage";
 import { formatAmount } from "@/components/cook/format";
+import { MultiplePicker, ServingsStepper } from "@/components/cook/ServingsStepper";
 import { DeleteRecipe } from "@/components/editor/DeleteRecipe";
 import { FavoriteButton } from "@/components/editor/FavoriteButton";
 import { PastCooks } from "@/components/photo/PastCooks";
@@ -10,6 +11,7 @@ import { IngredientToken } from "@/components/stage";
 import { buttonGhost, buttonPrimary, textLink } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { getRecipe } from "@/lib/db/recipes";
+import { scaleOf, scaleRecipe } from "@/lib/recipe/scale";
 import { listPastCooks } from "@/lib/sessions/past";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
 
@@ -18,10 +20,13 @@ export async function generateMetadata({ params }: PageProps<"/recipes/[id]">) {
   return { title: (await getRecipe((await params).id, viewerId))?.title };
 }
 
-export default async function RecipePage({ params }: PageProps<"/recipes/[id]">) {
+export default async function RecipePage({ params, searchParams }: PageProps<"/recipes/[id]">) {
   const viewer = await getViewer();
-  const recipe = await getRecipe((await params).id, viewer?.id ?? null);
-  if (!recipe) notFound();
+  const saved = await getRecipe((await params).id, viewer?.id ?? null);
+  if (!saved) notFound();
+  const scale = scaleOf(saved, await searchParams);
+  const recipe = scaleRecipe(saved, scale.factor);
+  const path = `/recipes/${recipe.id}`;
   const isOwner = Boolean(viewer && recipe.ownerId === viewer.id);
   const isMember = Boolean(viewer && !viewer.isGuest);
   const past = viewer ? await listPastCooks(viewer.id, recipe.id, await viewerTimeZone()) : [];
@@ -29,7 +34,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
   const facts = [
     ["Prep", `${recipe.prepMinutes} min`],
     ["Cook", `${recipe.cookMinutes} min`],
-    ["Serves", String(recipe.servings)],
+    ["Serves", recipe.servings === null ? "—" : String(recipe.servings)],
     ["Steps", String(recipe.steps.length)],
   ];
 
@@ -62,7 +67,7 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
             ))}
           </dl>
 
-          <Link href={`/cook/${recipe.id}`} className={`${buttonPrimary} mt-6 w-full`}>
+          <Link href={`/cook/${recipe.id}${scale.query}`} className={`${buttonPrimary} mt-6 w-full`}>
             {past.length > 0 ? "Cook it again" : "Cook this"}
           </Link>
 
@@ -90,9 +95,16 @@ export default async function RecipePage({ params }: PageProps<"/recipes/[id]">)
           </div>
 
           <section aria-labelledby="need" className="mt-10">
-            <h2 id="need" className="label-caps mb-2">
-              You&rsquo;ll need
-            </h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 id="need" className="label-caps">
+                You&rsquo;ll need
+              </h2>
+              {saved.servings === null ? (
+                <MultiplePicker path={path} times={scale.factor} />
+              ) : (
+                <ServingsStepper path={path} serves={scale.serves!} base={saved.servings} />
+              )}
+            </div>
             <ul className="sheet px-4 [&>li:first-child]:border-t-0">
               {recipe.ingredients.map((ingredient) => (
                 <li key={ingredient.id} className="flex min-h-12 items-center gap-3 border-t border-[var(--rule)] py-2">

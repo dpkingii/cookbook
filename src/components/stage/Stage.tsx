@@ -16,6 +16,7 @@ import { Oven } from "./stations/Oven";
 import { Pan } from "./stations/Pan";
 import { Plate } from "./stations/Plate";
 import { Pot } from "./stations/Pot";
+import { Tray } from "./stations/Tray";
 
 export interface StageProps {
   recipe: Recipe;
@@ -39,6 +40,10 @@ function SceneFor({ scene }: { scene: Scene }) {
       return <Cooker scene={scene} />;
     case "microwave":
       return <Microwave scene={scene} />;
+    case "tray":
+      return <Tray scene={scene} />;
+    case "none":
+      return /\b(oven|broiler|preheat)\b/i.test(scene.step.text) ? <Oven scene={scene} /> : <Fallback scene={scene} />;
     case "oven":
       return <Oven scene={scene} />;
     case "plate":

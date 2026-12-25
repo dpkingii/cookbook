@@ -5,6 +5,7 @@ import type { TokenShape } from "@/lib/recipe/types";
 import type { Item, Scene } from "../contents";
 import { landing, useClock, useStage } from "../context";
 import { Scattered } from "../food";
+import { listedCut } from "../mise";
 import { blendOf } from "../mixing";
 import { HEX, LINE, mix } from "../palette";
 import { blob, ellipse } from "../rough";
@@ -25,7 +26,7 @@ const STIRRED = new Set<TokenShape>(["liquid", "round", "grain"]);
 function isPiece(it: Item, marinating: boolean, used: Set<string>): boolean {
   const shape = it.ingredient.token.shape;
   if (STIRRED.has(shape)) return false;
-  return shape !== "cube" || it.cut || (marinating && used.has(it.ingredient.id));
+  return shape !== "cube" || it.cut || listedCut(it.ingredient) !== null || (marinating && used.has(it.ingredient.id));
 }
 
 function Vessel({ children }: { children: React.ReactNode }) {

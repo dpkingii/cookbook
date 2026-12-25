@@ -96,7 +96,8 @@ test("a member imports a pasted recipe, saves it, and deletes it", async ({ page
   await page.getByRole("button", { name: "Turn into steps" }).click();
 
   const editor = page.getByRole("form", { name: "New recipe" });
-  await expect(editor).toBeVisible();
+  // Haiku reads the recipe for real here, which can outlast the default five seconds.
+  await expect(editor).toBeVisible({ timeout: 20_000 });
   await expect(editor.locator("svg").first()).toBeVisible();
   await editor.getByRole("button", { name: "Save recipe" }).click();
 

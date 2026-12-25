@@ -23,7 +23,7 @@ export function removeIngredient(form: FormState, id: string): FormState {
   return {
     ...form,
     ingredients: form.ingredients.filter((ing) => ing.id !== id),
-    steps: form.steps.map((step) => ({ ...step, uses: step.uses.filter((use) => use.ingredientId !== id) })),
+    steps: form.steps.map((step) => setUse(step, id, "off")),
   };
 }
 
@@ -35,7 +35,16 @@ export function modeOf(step: StepForm, ingredientId: string): UseMode {
   return use.portion === 0 ? "earlier" : "new";
 }
 
-export function setUse(step: StepForm, ingredientId: string, mode: UseMode): StepForm {
+/** Puts an ingredient in the step's picture or takes it out. */
+export function setShown(step: StepForm, ingredientId: string, shown: boolean): StepForm {
+  if (!step.scene || step.scene.contents.includes(ingredientId) === shown) return step;
+  const others = step.scene.contents.filter((id) => id !== ingredientId);
+  return { ...step, scene: { ...step.scene, contents: shown ? [...others, ingredientId] : others } };
+}
+
+/** Sets how a step uses an ingredient; its picture gains or loses it to match. */
+export function setUse(form: StepForm, ingredientId: string, mode: UseMode): StepForm {
+  const step = mode === "off" || modeOf(form, ingredientId) === "off" ? setShown(form, ingredientId, mode !== "off") : form;
   const existing = step.uses.find((u) => u.ingredientId === ingredientId);
   const others = step.uses.filter((u) => u.ingredientId !== ingredientId);
   if (mode === "off") return { ...step, uses: others };
@@ -76,7 +85,7 @@ export function ingredientsFromLines(text: string, takenIds: readonly string[]):
 
 export function guessStep(step: StepForm): StepForm {
   const technique = detectTechnique(step.text);
-  const next: StepForm = { ...step, technique, heat: detectHeat(step.text) ?? step.heat };
+  const next: StepForm = { ...step, technique, heat: detectHeat(step.text) ?? step.heat, scene: undefined };
   const timer = detectTimer(step.text, technique);
   if (!timer) return next;
   return {

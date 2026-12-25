@@ -71,7 +71,7 @@ export function DetailsSection({
         <div className="grid grid-cols-3 gap-3 sm:col-span-2">
           {(
             [
-              ["servings", "Servings", "2"],
+              ["servings", "Servings", "Unknown"],
               ["prepMinutes", "Prep (min)", "0"],
               ["cookMinutes", "Cook (min)", "0"],
             ] as const

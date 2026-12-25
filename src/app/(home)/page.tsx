@@ -6,14 +6,11 @@ import { RecipeList } from "@/components/site/RecipeList";
 import { plural } from "@/components/stats/format";
 import { getViewer } from "@/lib/auth/viewer";
 import { listCuisineNames, listRecipePage } from "@/lib/db/browse";
-import type { Difficulty } from "@/lib/recipe/types";
 import { listSessions, toFinished } from "@/lib/sessions/queries";
 import { weeklyStreak } from "@/lib/stats";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
 
-const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
-
-type Filters = { cuisine?: string; difficulty?: Difficulty };
+type Filters = { cuisine?: string };
 
 function hrefFor(filters: Filters) {
   const params = new URLSearchParams();
@@ -63,12 +60,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const viewerId = viewer?.id ?? null;
   const params = await searchParams;
   const cuisine = first(params.cuisine) || undefined;
-  const difficulty = DIFFICULTIES.find((d) => d === first(params.difficulty));
-  const filters: Filters = { cuisine, difficulty };
-  const filtered = Boolean(cuisine || difficulty);
+  const filters: Filters = { cuisine };
+  const filtered = Boolean(cuisine);
 
   const [list, cuisines, entries] = await Promise.all([
-    listRecipePage({ viewerId, cuisine, difficulty, page: first(params.page) }),
+    listRecipePage({ viewerId, cuisine, page: first(params.page) }),
     listCuisineNames(),
     viewerId ? listSessions(viewerId) : [],
   ]);
@@ -95,12 +91,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             current={cuisine}
             hrefOf={(name) => hrefFor({ ...filters, cuisine: name })}
             options={[{ name: undefined, text: "All cuisines" }, ...cuisines.map((name) => ({ name, text: name }))]}
-          />
-          <FilterRow
-            label="Filter by difficulty"
-            current={difficulty}
-            hrefOf={(name) => hrefFor({ ...filters, difficulty: name as Difficulty | undefined })}
-            options={[{ name: undefined, text: "Any difficulty" }, ...DIFFICULTIES.map((d) => ({ name: d, text: d[0].toUpperCase() + d.slice(1) }))]}
           />
         </div>
 

@@ -1,4 +1,4 @@
-import type { Difficulty, Heat, Recipe, Step, StepUse, Technique, TokenShape } from "@/lib/recipe/types";
+import type { Difficulty, Heat, Recipe, Step, StepScene, StepUse, Technique, TokenShape } from "@/lib/recipe/types";
 import type { RecipeInput } from "@/lib/db/recipes";
 
 export type Token = { shape: TokenShape; color: string };
@@ -26,6 +26,7 @@ export interface StepForm {
   timerLabel: string;
   cue: string;
   uses: StepUse[];
+  scene?: StepScene;
 }
 
 export interface FormState {
@@ -111,7 +112,7 @@ export function draftToForm(recipe: Source): FormState {
     description: recipe.description,
     cuisine: recipe.cuisine,
     difficulty: recipe.difficulty,
-    servings: String(recipe.servings),
+    servings: recipe.servings === null ? "" : String(recipe.servings),
     prepMinutes: String(recipe.prepMinutes),
     cookMinutes: String(recipe.cookMinutes),
     isPublic: recipe.isPublic ?? false,
@@ -137,6 +138,7 @@ export function draftToForm(recipe: Source): FormState {
       timerLabel: step.timer?.label ?? "",
       cue: step.cue ?? "",
       uses: step.uses.map((use) => ({ ...use })),
+      scene: step.scene,
     })),
   };
 }
@@ -161,6 +163,7 @@ function toStep(step: StepForm, ids: Set<string>): Step {
         : undefined,
     cue: step.cue.trim() || undefined,
     uses: step.uses.filter((use) => ids.has(use.ingredientId)).map((use) => ({ ...use })),
+    scene: step.scene && { ...step.scene, contents: step.scene.contents.filter((id) => ids.has(id)) },
   };
 }
 
@@ -185,7 +188,7 @@ export function formToInput(form: FormState): RecipeInput {
     description: form.description.trim(),
     cuisine: form.cuisine.trim(),
     difficulty: form.difficulty,
-    servings: Number(form.servings),
+    servings: form.servings.trim() ? Number(form.servings) : null,
     prepMinutes: Number(form.prepMinutes || 0),
     cookMinutes: Number(form.cookMinutes || 0),
     source: form.source,
@@ -207,7 +210,7 @@ export function formToRecipe(form: FormState): Recipe {
     description: form.description,
     cuisine: form.cuisine,
     difficulty: form.difficulty,
-    servings: Number(form.servings) || 1,
+    servings: Number(form.servings) || null,
     prepMinutes: 0,
     cookMinutes: 0,
     ingredients,

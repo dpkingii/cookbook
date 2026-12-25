@@ -6,7 +6,7 @@ import { TokenArt } from "./tokens";
 import { memo, useMemo } from "react";
 import type { Cut } from "@/vendor/mise";
 import { useStage } from "./context";
-import { cutFor, miseFor, MiseArt, miseSize, type MiseMatch } from "./mise";
+import { cutFor, listedCut, miseFor, MiseArt, miseSize, type MiseMatch } from "./mise";
 import { measure } from "@/vendor/mise";
 
 /** Vessel scale: a 28 cm pan or pot fills about 230 stage units, so pieces cook at their true size. */
@@ -41,6 +41,8 @@ export function miseCut(item: Item, match: MiseMatch, override?: Cut): { cut: Cu
   if (override) return { cut: override, picked: true };
   /** Beaten egg in a pan sets into scrambled curds unless a vessel asks otherwise. */
   if (match.form === "egg") return { cut: "diced", picked: true };
+  const listed = item.cutIn ? null : listedCut(item.ingredient);
+  if (listed) return { cut: listed, picked: true };
   const picked = !item.cutIn && match.form === "leaf" && !["bokchoy", "cabbage"].includes((match.props as { shape?: string }).shape ?? "");
   const cut: Cut = item.cutIn ? cutFor(item.ingredient, item.cutIn.technique, item.cutIn.text, match) : picked ? "halved" : "whole";
   return { cut, picked };
@@ -57,7 +59,8 @@ function MiseScatter({ item, match, at, keep, size, brown, cut: asked }: { item:
   const cooked = item.cooked > 0.25;
   /** Browning builds with time on the heat, in steps of 0.1 so the drawing only changes when the look does. */
   const browning = brown ? Math.round(Math.min(0.75, Math.max(0, item.cooked - 0.25) * 0.45) * 10) / 10 : 0;
-  const px = VESSEL_PX_PER_CM * Math.min(1.3, Math.max(0.8, size));
+  /** A whole fillet or scallion is shrunk to lie inside its vessel; everything smaller keeps its true size. */
+  const px = Math.min(VESSEL_PX_PER_CM * Math.min(1.3, Math.max(0.8, size)), (rx * 1.1) / miseSize(match, cut, 1, "piece"));
   const variants = useMemo(() => [1, 2].map((seed) => ({ ...match, props: { ...match.props, seed: ((match.props as { seed?: number }).seed ?? 0) + seed } })), [match]);
   const base = `${uid}-m-${ing.id.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (

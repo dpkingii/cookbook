@@ -40,6 +40,7 @@ function vesselIn(text: string): Technique | undefined {
   return undefined;
 }
 
+const LIQUID = /\b(?:water|broth|stock|soup|sauce|wine|milk|cream)\b/;
 const IN_WATER = /\bboil|\b(?:noodles?|pasta|spaghetti|macaroni|dumplings?|wontons?|blanch\w*|parboil\w*)\b/;
 
 /** Stirring or adding things to a pot that is already boiling is simmering, unless the pot is water for noodles or blanching. */
@@ -69,6 +70,8 @@ export function inheritTechnique(text: string, match: TechniqueMatch | null, sta
     m = { technique: settle(live ? state.vessel! : named, t), weak: false };
   } else if (m?.weak && live && ON_STOVE.includes(m.technique) && !m.cook && BOILING.includes(m.technique) === BOILING.includes(state.vessel!)) {
     m = { ...m, technique: state.vessel! };
+  } else if (m?.weak && m.cook && live && m.technique === "simmer" && !BOILING.includes(state.vessel!) && !LIQUID.test(t)) {
+    m = { ...m, technique: state.vessel! };
   } else if (m?.generic && (live || state.oven || state.vessel)) {
     m = { technique: (live ? state.vessel : (state.oven ?? state.vessel))!, weak: true, cook: true };
   } else if (!m && live && !inBowl && IN_VESSEL.test(t) && !AWAY_FROM_VESSEL.test(t) && !leaves && !MOVING.test(t)) {
@@ -87,7 +90,7 @@ export function inheritTechnique(text: string, match: TechniqueMatch | null, sta
   if (!m) return m;
   if (m.technique === "bake" && state.roasts) m = { ...m, technique: "roast" };
   const leavesAfterCooking = leaving !== null && leaving.index > 0;
-  if (ON_STOVE.includes(m.technique) && !m.generic && (!m.weak || !live)) {
+  if (ON_STOVE.includes(m.technique) && !m.generic && (!m.weak || !live || named === m.technique)) {
     if (state.vessel && BOILING.includes(state.vessel) !== BOILING.includes(m.technique)) state.heat = undefined;
     state.vessel = m.technique;
     state.emptied = leavesAfterCooking;

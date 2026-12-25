@@ -9,7 +9,7 @@ Cooking mode puts a single step on screen with an animation that shows the motio
 ## What it does
 
 - **Cooking mode.** A mise en place checklist, then one step per screen: the animated scene, the amounts that step uses, a doneness cue and a timer. Tap the right side of the scene for next, the left for back, or use the arrow keys. The screen stays awake, and a finished timer chimes and vibrates.
-- **Animated scenes for any recipe.** Each step has a technique (chop, whisk, sauté, simmer, roast and fifteen more). The technique picks one of six hand-drawn SVG stations: board, bowl, pan, pot, oven or plate. Ingredients are drawn from the recipe's own data, so a recipe someone types in is animated without any extra work.
+- **Animated scenes for any recipe.** Each step has a technique (chop, whisk, sauté, simmer, roast and fifteen more). The scene is one of the hand-drawn SVG vessels (board, bowl, pan, pot, sheet pan, oven, plate and more) with the food that is in it at that point. An imported recipe states the vessel and contents of each step; for one typed by hand they are guessed from the techniques. Either can be corrected in the editor.
 - **Timers that overlap.** A timer stores the time it ends, so it survives a reload or a sleeping phone. Background timers move to a dock and keep counting across steps.
 - **Import.** Paste a recipe as text or give a link to a page with schema.org recipe data. The importer works out ingredients, techniques, heat, timers and doneness cues, then opens the result in an editor with a live preview of each step's animation.
 - **History and skills.** Finished cooks appear in your history with a step-by-step timeline. The skills page shows which techniques you have practised, cuisine proficiency, a weekly streak and recipes that would teach you something new.
@@ -62,7 +62,7 @@ npx prisma db seed
 npm run dev
 ```
 
-Open http://localhost:3000. The seed adds eleven public recipes and a demo account; its email and development password are constants at the top of `prisma/seed.ts`.
+Open http://localhost:3000. The seed adds twelve public recipes and a demo account; its email and development password are constants at the top of `prisma/seed.ts`.
 
 `/stage-lab` shows every animated scene at each stage of progress.
 
@@ -104,7 +104,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Motion, Prisma 6, Pos
 
 ## Recipe credits
 
-Eight of the seeded recipes are adapted from [Made With Lau](https://www.madewithlau.com/), with quantities from the originals and steps rewritten for the player. Each one links to its source page. Imported recipes are private to the account that imported them.
+Nine of the seeded recipes are adapted from [Made With Lau](https://www.madewithlau.com/), with quantities from the originals and steps rewritten for the player. Each one links to its source page. Imported recipes are private to the account that imported them.
 
 ## Plan
 

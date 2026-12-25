@@ -1,13 +1,15 @@
 import { config } from "dotenv";
 import { parseArgs } from "node:util";
 import { draftFromJsonLd, extractJsonLdRecipe, validateDraft } from "../src/lib/import";
+import { inputFromJsonLd } from "../src/lib/import/jsonld";
+import { draftFromLlmSteps, requestLlmSteps } from "../src/lib/import/llm";
 import type { RecipeDraft } from "../src/lib/import/types";
 import { isAllowed, parseRobots, PoliteFetcher, readCache, readSitemap, StopCrawl, writeCache } from "./lib/crawl";
 
 config({ path: [".env.local", ".env"], quiet: true });
 
 const USAGE =
-  "npx tsx scripts/import-site.ts --sitemap <url> --match <text> --owner <email> [--limit N] [--dry-run] [--refresh]";
+  "npx tsx scripts/import-site.ts --sitemap <url> --match <text> --owner <email> [--limit N] [--llm] [--dry-run] [--refresh]";
 
 const { values } = parseArgs({
   options: {
@@ -17,6 +19,8 @@ const { values } = parseArgs({
     limit: { type: "string" },
     "dry-run": { type: "boolean", default: false },
     refresh: { type: "boolean", default: false },
+    /** Read the steps with Haiku, as the app does. Costs money, and a recipe it fails on keeps its current copy. Run it again to retry those: finished recipes are skipped. */
+    llm: { type: "boolean", default: false },
   },
 });
 
@@ -71,7 +75,7 @@ async function main() {
   const urls = [...new Set(all.filter((u) => u.includes(values.match!)))].slice(0, limit);
   console.log(`${all.length} URLs in the sitemap, ${urls.length} match "${values.match}".`);
 
-  const { prisma, createRecipe } = dryRun ? { prisma: null, createRecipe: null } : await openDatabase();
+  const { prisma, createRecipe, updateRecipe } = dryRun ? { prisma: null, createRecipe: null, updateRecipe: null } : await openDatabase();
   const owner = prisma ? await prisma.user.findUnique({ where: { email: values.owner! }, select: { id: true } }) : null;
   if (prisma && !owner) die(`No user with email ${values.owner}.`);
 
@@ -86,7 +90,18 @@ async function main() {
   let fallbackSteps = 0;
   let stopped: string | null = null;
 
-  for (const [i, url] of urls.entries()) {
+  const done = new Set<string | null>();
+  if (prisma && owner && values.llm) {
+    const described = await prisma.recipe.findMany({ where: { userId: owner.id, steps: { some: { vessel: { not: null } } } }, select: { sourceUrl: true } });
+    for (const r of described) done.add(r.sourceUrl);
+  }
+
+  const pages: { url: string; data: unknown }[] = [];
+  for (const url of urls) {
+    if (done.has(url)) {
+      bump(skipped, "already read by Haiku");
+      continue;
+    }
     let html = values.refresh ? null : await readCache(url);
     if (html !== null) cached += 1;
     else {
@@ -118,11 +133,25 @@ async function main() {
       bump(skipped, "no Recipe data");
       continue;
     }
-    const draft = draftFromJsonLd(data, url);
+    pages.push({ url, data });
+  }
+
+  const importPage = async ({ url, data }: { url: string; data: unknown }) => {
+    let draft: RecipeDraft;
+    if (values.llm) {
+      const input = inputFromJsonLd(data, url);
+      try {
+        draft = draftFromLlmSteps(input, await requestLlmSteps(input, "haiku"));
+      } catch (e) {
+        console.error(`  ${url}: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
+        bump(skipped, "Haiku failed");
+        return;
+      }
+    } else draft = draftFromJsonLd(data, url);
     const problems = validateDraft(draft);
     if (problems.length) {
       bump(skipped, `invalid draft (${problems[0].replace(/\d+/g, "N")})`);
-      continue;
+      return;
     }
 
     stepsPerRecipe.push(draft.steps.length);
@@ -131,12 +160,18 @@ async function main() {
     if (draft.warnings.length) withWarnings += 1;
     for (const w of draft.warnings) bump(warningTexts, w.replace(/"[^"]*"/g, '"…"').replace(/\d+/g, "N"));
 
-    if (prisma && createRecipe && owner) {
-      await replaceRecipe(prisma, createRecipe, owner.id, draft, url);
+    if (prisma && createRecipe && updateRecipe && owner) {
+      await saveRecipe(prisma, createRecipe, updateRecipe, owner.id, draft, url);
     }
     imported += 1;
-    if ((i + 1) % 25 === 0) console.log(`  ${i + 1}/${urls.length}`);
-  }
+    if (imported % 25 === 0) console.log(`  ${imported}/${pages.length}`);
+  };
+
+  // Four at a time stays inside Haiku's output limit; the rules need no waiting.
+  const queue = pages.values();
+  await Promise.all(Array.from({ length: values.llm ? 4 : 1 }, async () => {
+    for (const page of queue) await importPage(page);
+  }));
 
   if (prisma) await prisma.$disconnect();
 
@@ -160,15 +195,17 @@ async function main() {
 
 async function openDatabase() {
   const { prisma } = await import("../src/lib/db/client");
-  const { createRecipe } = await import("../src/lib/db/recipes");
-  return { prisma, createRecipe };
+  const { createRecipe, updateRecipe } = await import("../src/lib/db/recipes");
+  return { prisma, createRecipe, updateRecipe };
 }
 
 type Db = Awaited<ReturnType<typeof openDatabase>>;
 
-async function replaceRecipe(
+/** Updates the recipe already imported from this page, so its favourites, history and public flag stay, or adds it. */
+async function saveRecipe(
   prisma: NonNullable<Db["prisma"]>,
   createRecipe: NonNullable<Db["createRecipe"]>,
+  updateRecipe: NonNullable<Db["updateRecipe"]>,
   ownerId: string,
   draft: RecipeDraft,
   url: string,
@@ -176,9 +213,8 @@ async function replaceRecipe(
   const recipe: Omit<RecipeDraft, "warnings"> & { warnings?: string[] } = { ...draft };
   delete recipe.warnings;
   const previous = await prisma.recipe.findMany({ where: { userId: ownerId, sourceUrl: url }, select: { id: true } });
-  const id = await createRecipe({ ...recipe, isPublic: false }, ownerId);
-  const stale = previous.map((r) => r.id).filter((old) => old !== id);
-  if (stale.length) await prisma.recipe.deleteMany({ where: { id: { in: stale }, userId: ownerId } });
+  if (previous.length) await updateRecipe(previous[0].id, recipe, ownerId);
+  else await createRecipe({ ...recipe, isPublic: false }, ownerId);
 }
 
 main().catch((e) => {

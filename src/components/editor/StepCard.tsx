@@ -1,9 +1,10 @@
 "use client";
 
-import { TECHNIQUE_STATION, STATIONS, type Heat, type Technique } from "@/lib/recipe/types";
+import { TECHNIQUE_STATION, STATIONS, type Heat, type StepScene, type Technique } from "@/lib/recipe/types";
 import { guessStep } from "@/lib/recipes/edit";
 import type { IngredientForm, StepForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
+import { StepPicture } from "./StepPicture";
 import { StepTimer } from "./StepTimer";
 import { StepUses } from "./StepUses";
 import { errorClass, hintClass, inputClass, secondaryButton, smallButton } from "./ui";
@@ -24,6 +25,7 @@ export function StepCard({
   count,
   step,
   ingredients,
+  guess,
   active,
   error,
   onChange,
@@ -35,6 +37,7 @@ export function StepCard({
   count: number;
   step: StepForm;
   ingredients: IngredientForm[];
+  guess: () => StepScene;
   active: boolean;
   error: (field: string) => string | undefined;
   onChange: (next: StepForm) => void;
@@ -151,6 +154,8 @@ export function StepCard({
           </Field>
 
           <StepUses index={index} step={step} ingredients={ingredients} onChange={onChange} />
+
+          <StepPicture index={index} step={step} guess={guess} ingredients={ingredients} onChange={onChange} />
         </div>
       </div>
     </li>
