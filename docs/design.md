@@ -9,7 +9,7 @@ One person cooking on a normal weeknight. They walk through a recipe a step at a
 ## Rules
 
 1. **White and soft greys.** Pages are white. Drawings, fields and the step's timers sit on a grey tile. Lists are divided by hairlines.
-2. **Tomato means live.** It marks progress, running and finished timers, the current tab, today, and text links. It never fills a button and is never decoration.
+2. **Tomato means live.** It marks progress, running and finished timers, the current tab and today. It is also the colour of what can be tapped in a line of text or numbers: text links, and the minus and plus of the servings stepper. It never fills a button and is never decoration.
 3. **One main action per screen**, in the button colour. Everything else is outlined or quiet.
 4. **Soft corners, no shadows.** Corners are 12 to 20px. No gradients, except the white fade where a long step scrolls under its timers.
 5. **One typeface.** Size and weight do the work. No serif, no all-caps labels.
@@ -33,7 +33,6 @@ Interface colours live only in `src/app/globals.css`.
 | `--bg`, `--surface` | `#ffffff` | Pages, cards |
 | `--wash` | `--ink` at 6% | Hover, loading blocks |
 | `--danger` | `#9b1c1c` | Form errors |
-| `--saffron` | `#e9a23b` | Fills inside drawings only |
 
 `--button` and `--live` are separate, so either can change alone. Text keeps a contrast of at least 4.5 to 1.
 
@@ -64,7 +63,6 @@ Times and amounts use tabular figures, so a running timer does not jiggle.
 | `textLink`, `inlineLink` | Tomato text. Inside a sentence it is also underlined |
 | `input` | Grey tile, 12px corners |
 | `sheet`, `tile` | A white card with a hairline border, a grey ground. 16px corners |
-| `tag` | A small label for the one new thing on a screen |
 | `DishPicture` | A still drawing of the last step that shows food, drawn as it scrolls into view. Its tile holds the space, so nothing moves |
 | `RecipeList` | Pictures with a name and time: two columns on a phone, four on a wide laptop |
 
@@ -75,7 +73,7 @@ Touch targets are at least 44px. Keyboard focus is a 3px ink outline. Sheets ris
 - Phone first. The column is `max-w-xl` with 20px sides.
 - From 1024px, pages sit beside a side rail, up to `max-w-6xl` wide. `AppShell` does this; History passes `reading` for a narrower column.
 - Phones have a bottom bar with **Home**, **Add** and **Profile**. The rail has the same three, then History, Skills and My recipes, which phones reach from Profile. The old `/cook` page redirects to Home, or to the full list when it carries a search.
-- Cooking, the finish screens, log in and sign up have no navigation. The recipe page and the editor put their own action where the bottom bar sits.
+- Cooking, the finish screens, log in and sign up have no navigation. On a phone the recipe page and the editor put their own action where the bottom bar sits, and the Add page has no bottom bar either.
 
 ## Screens
 
@@ -83,16 +81,17 @@ Touch targets are at least 44px. Keyboard focus is a 3px ink outline. Sheets ris
 - **Recipe.** Finished dish, name, time, steps and difficulty, ingredients with a servings stepper, and the steps as titles that open to their full text. The button stays in view on a phone and reads Start cooking, Resume cooking, or Cook it again. Under it, "Your cooks" is a row of dated photos, oldest first, then the last note. On a laptop the picture stays on the left.
 - **Get everything out.** Ingredients to tick off, with the last note above them.
 - **Cooking.** See below.
-- **Finish.** A photo of the plate (or Skip), beside last time's when there is one; a rating and a note (or Skip); then the session's time and totals, the week, and the techniques used. One main button each, and the last one is Done, which goes Home. A cook that was too fast to be real shows only its time and says it is not counted. A finished cook reopens on its recap for 15 minutes; after that, opening the recipe starts a new cook.
+- **Finish.** A photo of the plate (or Skip), beside last time's when there is one; a rating and a note (or Skip); then the session's time and totals, the week, and the techniques used. One main button each, and the last one is Done, which goes Home. Running and finished timers stay above the photo and the rating. Saving stops them, so if one is still running it asks first: "Keep cooking" goes back to the steps with the photo, rating and note kept. A cook that was too fast to be real shows only its time and says it is not counted. A finished cook reopens on its recap for 15 minutes; after that, opening the recipe starts a new cook.
 - **Add and the editor.** Paste text, give a link, or start from scratch. The editor has a live drawing of the chosen step, and each step's title, words, technique, heat, timers, cue, ingredients and picture. Leaving through a link with unsaved changes asks first.
 - **Profile, History, Skills, My recipes.** Figures and hairline lists. Each says what will appear there while it is still empty.
 
 ## Cooking
 
-- Header: close, recipe name, time spent against the recipe's estimate, Pause, and the step number. Running over the estimate is not a warning.
+- Header: close, which asks first while a timer is running, since timers only ring on this screen; recipe name, time spent against the recipe's estimate, Pause, and the step number. Running over the estimate is not a warning.
 - Progress: one segment a step. The current one is thick and tomato, done ones are pale tomato. Tapping one goes to that step.
 - Then the picture, the step's title, its words, the ingredients it uses with amounts, "Done when", and the technique and heat. Tapping the technique explains it.
 - At the bottom: this step's timers, other timers, Back and Next. Next names the following step. While a timer you should wait for is running, Next becomes an outlined "Skip ahead anyway".
+- A cook that is picked up again keeps the servings it was started with. It starts over 12 hours after the last tap, or after its last timer was due.
 - Only the part above the timers scrolls. On a phone the picture shrinks to keep the title in view. On a laptop it fills the left side.
 - The arrow keys move between steps, and Space goes to the next one.
 
@@ -100,12 +99,12 @@ A step's title is two to five words, an instruction in sentence case made of wor
 
 ## Timers
 
-- A step can have several timers, listed in the recipe's order. One or two take a full line each; three or more sit two to a line, so they all stay in sight.
+- A step can have several timers, listed in the recipe's order. One or two take a full line each; three or more sit two to a line, so they all stay in sight. With large text they wrap, and the time is always readable in full. From an hour up it reads h:mm:ss.
 - Every separate wait is its own timer. A range is one timer and so are alternatives.
-- A timer is either one to wait for ("stay") or one that runs while the cook moves on ("background"). Both keep counting on other steps.
-- Timers from other steps sit in a row, soonest first, each with its time, a bar and its step's vessel. More than three scroll sideways. With three or more running, a phone drops the vessels.
-- **Add a timer** offers 1, 3, 5, 10, 15 and 20 minutes. Such a timer is named by its length ("5 min timer"), belongs to no step, and can be cancelled from the row.
-- A finished timer turns tomato, says "Time's up", chimes and vibrates, and stays until "Got it", on the finish screens too. Screen readers hear it once.
+- A timer is either one to wait for ("stay") or one that runs while the cook moves on ("background"). Both keep counting on other steps. The longest is 24 hours.
+- Timers from other steps sit in a row, soonest first, each with its time, a bar and its step's vessel. More than three scroll sideways. The vessel gives way when a card is narrow, as with three or more on a phone. Each can be cancelled from the row.
+- **Add a timer** offers 1, 3, 5, 10, 15 and 20 minutes. Such a timer is named by its length ("5 min timer"), and belongs to no step. A second one of the same length while the first runs is "5 min timer 2".
+- A finished timer turns tomato, says "Time's up", chimes and vibrates, and stays until "Got it", on the finish screens too. It vibrates even when the browser allows no sound, which needs one tap after a reload. Screen readers hear it once.
 - The second half of a double tap on a timer is ignored, because cards move as they are dismissed.
 - Pausing stops every timer.
 
