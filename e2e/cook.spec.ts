@@ -148,7 +148,7 @@ test("several timers run at once, survive a reload, and a finished one waits for
   await expect(timers.getByRole("timer")).toHaveCount(0);
 });
 
-test.describe("dismissing finished timers", () => {
+test.describe("quick and double taps", () => {
   const card = (page: Page, minutes: number) => page.getByRole("button", { name: new RegExp(`^${minutes} min timer Time's up`) });
 
   async function finish(page: Page, ...minutes: number[]) {
@@ -191,6 +191,44 @@ test.describe("dismissing finished timers", () => {
     await page.getByRole("button", { name: "Add a timer" }).dblclick();
     await expect(page.getByRole("dialog", { name: "Add a timer" })).toBeVisible();
     await expect(page.getByRole("complementary", { name: "Timers" }).getByRole("list", { name: "Other timers" })).toHaveCount(0);
+  });
+
+  test("a double tap that drifts across Start leaves the timer running", async ({ page }) => {
+    await startPomodoro(page);
+    const { x, y, width, height } = (await page.getByRole("button", { name: "Start Water to a boil" }).boundingBox())!;
+    for (const drift of [-20, 20]) await page.mouse.click(x + width / 2 + drift, y + height / 2);
+    await expect(page.getByRole("button", { name: "Cancel Water to a boil" })).toBeVisible();
+    await expect(page.getByRole("timer")).toHaveCount(1);
+  });
+
+  for (const [width, height] of [[360, 640], [375, 667], [390, 844], [412, 839]]) {
+    test(`a double tap on a length adds one timer and stays on the step at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await startPomodoro(page);
+      for (const length of ["15 min", "20 min"]) {
+        await page.getByRole("button", { name: "Add a timer" }).click();
+        await page.getByRole("dialog", { name: "Add a timer" }).getByRole("button", { name: length, exact: true }).dblclick();
+        await expect(page.getByRole("timer", { name: `${length} timer time left` })).toHaveCount(1);
+        await expect(page.getByText("Step 1 of 10")).toBeVisible();
+      }
+      await expect(page.getByRole("timer")).toHaveCount(2);
+    });
+  }
+
+  test("a double tap that closes the technique note stays on the step", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await startPomodoro(page);
+    await page.getByRole("button", { name: /^Boil/ }).click();
+    const { x, y, width, height } = (await page.getByRole("dialog", { name: "Boil" }).getByRole("button", { name: "Got it" }).boundingBox())!;
+    await page.mouse.dblclick(x + width * 0.7, y + height / 2);
+    await expect(page.getByRole("dialog", { name: "Boil" })).toBeHidden();
+    await expect(page.getByText("Step 1 of 10")).toBeVisible();
+  });
+
+  test("two quick taps on Next move two steps", async ({ page }) => {
+    await startPomodoro(page);
+    await page.getByRole("button", { name: /^Next step/ }).dblclick();
+    await expect(page.getByText("Step 3 of 10")).toBeVisible();
   });
 
   test("the focus moves to the next card, so Enter twice dismisses both without leaving the step", async ({ page }) => {

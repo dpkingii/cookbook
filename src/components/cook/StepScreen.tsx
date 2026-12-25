@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { titleOf, type Recipe } from "@/lib/recipe/types";
 import { goTo, ringingTimers, stepProgress, type PlayerState } from "@/lib/player";
 import { Stage } from "@/components/stage";
@@ -12,6 +12,7 @@ import { StepProgress } from "./StepProgress";
 import { TimerDock } from "./TimerDock";
 import { TimesUp } from "./TimesUp";
 import type { Run } from "./useSession";
+import { DOUBLE_TAP_MS } from "./useTapGuard";
 
 export function StepScreen({
   recipe,
@@ -30,8 +31,27 @@ export function StepScreen({
 }) {
   const i = state.currentStep;
   const step = recipe.steps[i];
+  const root = useRef<HTMLDivElement>(null);
   const page = useRef<HTMLElement>(null);
   const words = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const sheetClosedAt = useRef(0);
+
+  useEffect(() => {
+    // The dialog's own close event can arrive after the second half of a double tap; this doesn't.
+    const closing = new MutationObserver((changes) => {
+      if (changes.some(({ target }) => !(target as HTMLDialogElement).open)) sheetClosedAt.current = Date.now();
+    });
+    closing.observe(root.current!, { subtree: true, attributeFilter: ["open"] });
+    return () => closing.disconnect();
+  }, []);
+
+  /** The bottom sheets cover Back and Next, so a double tap that closes one would land its second half on them. */
+  const dropTapAfterSheet = (e: MouseEvent) => {
+    const justClosed = Date.now() - sheetClosedAt.current < DOUBLE_TAP_MS;
+    sheetClosedAt.current = 0;
+    if (justClosed && e.detail > 0 && bar.current?.contains(e.target as Node)) e.stopPropagation();
+  };
 
   useEffect(() => {
     page.current?.scrollTo({ top: 0 });
@@ -39,7 +59,7 @@ export function StepScreen({
   }, [i]);
 
   return (
-    <div className={`mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-5 ${stepColumn}`}>
+    <div ref={root} onClickCapture={dropTapAfterSheet} className={`mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-5 ${stepColumn}`}>
       <StepProgress recipe={recipe} current={i} completed={state.completed} onGoTo={(n) => run((ctx) => goTo(ctx, n))} />
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.44fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-x-12 lg:pb-8 lg:pt-2">
@@ -74,7 +94,9 @@ export function StepScreen({
 
         <div className="relative flex flex-col gap-4 bg-white pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-white before:to-transparent lg:col-start-2 lg:pb-0">
           <TimerDock recipe={recipe} state={state} now={now} run={run} />
-          <StepBar recipe={recipe} state={state} onNext={onNext} onBack={onBack} />
+          <div ref={bar}>
+            <StepBar recipe={recipe} state={state} onNext={onNext} onBack={onBack} />
+          </div>
         </div>
       </div>
     </div>

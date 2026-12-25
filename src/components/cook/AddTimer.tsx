@@ -51,7 +51,7 @@ export function AddTimer({
         ref={dialog}
         aria-labelledby="add-timer-title"
         onClick={(e) => {
-          if (e.target === dialog.current) dialog.current.close();
+          if (e.target === dialog.current && meant(e)) dialog.current.close();
         }}
         className="m-0 mt-auto w-full max-w-none rounded-t-[20px] border-0 bg-white p-0 text-[var(--ink)] backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-[20px]"
       >
@@ -64,7 +64,7 @@ export function AddTimer({
             <button
               type="button"
               aria-label="Close"
-              onClick={() => dialog.current?.close()}
+              onClick={(e) => meant(e) && dialog.current?.close()}
               className={`-mr-2.5 grid size-11 place-items-center rounded-[12px] hover:bg-[var(--tile)] ${focusRing}`}
             >
               <X aria-hidden className="size-5" />
