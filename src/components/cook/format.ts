@@ -18,7 +18,7 @@ export function formatQuantity(q: number): string {
 
 const PLURALS: Record<string, string> = Object.fromEntries(
   [
-    "bag bottle box can clove cube cup drop ear fillet handful head jar package packet rib",
+    "bag bottle box can clove cube cup drop ear fillet handful head jar knob package packet rib",
     "sheet slice sprig stalk stem stick strip",
   ]
     .join(" ")

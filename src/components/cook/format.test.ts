@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { UNITS } from "@/lib/import/ingredient";
 import type { Ingredient } from "@/lib/recipe/types";
 import { formatAmount, formatElapsed, formatMinutes, ordinal } from "./format";
 
@@ -23,6 +24,12 @@ describe("formatAmount", () => {
     expect(["tbsp", "tsp", "oz", "lb", "g", "kg", "ml", "l", "cups"].map((u) => amount(2, u))).toEqual([
       "2 tbsp", "2 tsp", "2 oz", "2 lb", "2 g", "2 kg", "2 ml", "2 l", "2 cups",
     ]);
+  });
+
+  it("has a plural for every whole-word unit the parser can produce", () => {
+    const unchanged = [...new Set(Object.values(UNITS)), "rice cup"].filter((unit) => amount(2, unit) === `2 ${unit}`);
+    expect(unchanged).toEqual(["tsp", "tbsp", "g", "kg", "ml", "l", "oz", "lb"]);
+    expect(amount(2, "knob")).toBe("2 knobs");
   });
 
   it("leaves out piece, which says nothing the name does not", () => {

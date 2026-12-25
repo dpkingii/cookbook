@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RecipeInput } from "./mapping";
 
 process.env.DATABASE_URL = "postgresql://nickpeng@localhost:5432/cookbook_test";
@@ -24,6 +24,7 @@ describe.skipIf(!reachable)("recipe lists", () => {
   let shared = "";
   let older = "";
   let newer = "";
+  let hidden = "";
 
   const make = (title: string, isPublic: boolean, owner: string) => {
     const input: RecipeInput = {
@@ -47,12 +48,13 @@ describe.skipIf(!reachable)("recipe lists", () => {
     shared = await make("shared", true, otherId);
     older = await make("older", false, ownerId);
     newer = await make("newer", false, ownerId);
+    hidden = await make("hidden", false, otherId);
     // Seeded recipes have no owner.
     await prisma.recipe.update({ where: { id: shared }, data: { userId: null } });
   });
 
   afterAll(async () => {
-    await prisma.recipe.deleteMany({ where: { id: { in: [shared, older, newer].filter(Boolean) } } });
+    await prisma.recipe.deleteMany({ where: { id: { in: [shared, older, newer, hidden].filter(Boolean) } } });
     await prisma.user.deleteMany({ where: { id: { in: [ownerId, otherId].filter(Boolean) } } });
     await prisma.cuisine.deleteMany({ where: { name: { startsWith: tag } } });
     await prisma.$disconnect();
@@ -85,10 +87,16 @@ describe.skipIf(!reachable)("recipe lists", () => {
     expect(guest.rows.map((r) => r.id)).not.toContain(newer);
   });
 
-  it("counts recipes and names cuisines the viewer can see", async () => {
-    const extra = await prisma.recipe.count({ where: { userId: ownerId, isPublic: false } });
-    expect(extra).toBe(2);
-    expect(await countRecipes(ownerId)).toBeGreaterThanOrEqual(3);
+  it("counts public recipes and the viewer's own, but not other people's private ones", async () => {
+    // Other test files add public recipes to this database meanwhile, so the counts are taken again until they line up.
+    await vi.waitFor(async () => {
+      const counts = [prisma.recipe.count({ where: { isPublic: true } }), countRecipes(null), countRecipes(ownerId), countRecipes(otherId)];
+      const [everyone, guest, owner, other] = await Promise.all(counts);
+      expect([guest, owner, other]).toEqual([everyone, everyone + 2, everyone + 1]);
+    });
+  });
+
+  it("names the cuisines the viewer can see", async () => {
     expect(await listCuisineNames(ownerId)).toEqual(expect.arrayContaining([`${tag}-shared`, `${tag}-older`]));
     expect(await listCuisineNames(null)).not.toContain(`${tag}-older`);
   });
