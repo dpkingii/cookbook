@@ -1,7 +1,8 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useRef, useState } from "react";
-import { buttonGhost, buttonPrimary, input } from "@/components/ui/styles";
+import { buttonGhost, buttonPrimary, input, pageTitle } from "@/components/ui/styles";
 import { focusRing } from "./focus";
 import { Footer } from "./Footer";
 import { RATINGS } from "./ratings";
@@ -27,13 +28,12 @@ export function FinishRating({
 
   return (
     <>
-      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label">How did it go</p>
-        <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] outline-none sm:text-4xl">
+      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-5">
+        <h1 tabIndex={-1} className={`${pageTitle} outline-none`}>
           How did it turn out?
         </h1>
 
-        <div role="radiogroup" aria-label="Rating" className="mt-6 border-b border-[var(--rule)]">
+        <div role="radiogroup" aria-label="Rating" className="mt-4">
           {RATINGS.map((label, n) => {
             const on = rating === n + 1;
             return (
@@ -56,18 +56,19 @@ export function FinishRating({
                     move(n - 1);
                   }
                 }}
-                className={`flex min-h-12 w-full items-center gap-4 border-t border-[var(--rule)] px-3 text-left text-lg ${
-                  on ? "rounded-[12px] border-[var(--ink)] bg-[var(--ink)] font-semibold text-white" : ""
+                className={`flex min-h-12 w-full items-center gap-4 border-b border-[var(--rule)] px-3 text-left text-base ${
+                  on ? "bg-[var(--tile)] font-semibold" : ""
                 } ${focusRing}`}
               >
-                <span className={`w-4 text-base tabular-nums ${on ? "text-white" : "text-[var(--mute)]"}`}>{n + 1}</span>
-                {label}
+                <span className="w-4 tabular-nums text-[var(--mute)]">{n + 1}</span>
+                <span className="flex-1">{label}</span>
+                {on && <Check aria-hidden size={20} />}
               </button>
             );
           })}
         </div>
 
-        <label className="label mt-6 block" htmlFor="cook-note">
+        <label className="mt-6 block text-base font-medium" htmlFor="cook-note">
           One note for next time
         </label>
         <textarea
@@ -76,7 +77,7 @@ export function FinishRating({
           onChange={(e) => setNote(e.target.value)}
           rows={3}
           placeholder="More garlic. Pull the pasta a minute earlier."
-          className={`${input} mt-2 resize-none`}
+          className={`${input} mt-1 resize-none`}
         />
       </div>
 

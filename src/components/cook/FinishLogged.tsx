@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Recap } from "@/lib/stats/recap";
-import { figure, listRow, inlineLink } from "@/components/ui/styles";
+import { figure, inlineLink, listRow, pageTitle } from "@/components/ui/styles";
 import { Footer } from "./Footer";
 import { NextOrDone } from "./NextOrDone";
 import { formatMinutes, ordinal } from "./format";
@@ -23,29 +23,23 @@ function Total({ label, before, after, accent }: { label: string; before: number
   const shown = useCountUp(before, after);
   const delta = after - before;
   return (
-    <div className={listRow + " flex-col !items-stretch gap-0"}>
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="label">{label}</span>
-        {delta > 0 && (
-          <span className={`text-sm font-semibold tabular-nums ${accent ? "rounded-full bg-[var(--live-tint)] px-2 py-0.5 text-[var(--live)]" : "text-[var(--mute)]"}`}>
-            +{formatMinutes(delta)}
-          </span>
-        )}
-      </div>
-      <span className="text-2xl font-semibold tabular-nums">
-        {formatMinutes(shown)}
-      </span>
+    <div className={listRow}>
+      <span className="flex-1 text-base">{label}</span>
+      {delta > 0 && (
+        <span className={`tabular-nums ${accent ? "tag" : "text-sm text-[var(--mute)]"}`}>+{formatMinutes(delta)}</span>
+      )}
+      <span className="min-w-16 text-right text-base font-semibold tabular-nums">{formatMinutes(shown)}</span>
     </div>
   );
 }
 
 function Rows({ recap }: { recap: Recap }) {
   return (
-    <div className="mt-8">
+    <div className="mt-6">
       <Total label="Today" before={recap.today.before} after={recap.today.after} accent />
       <Total label="This week" before={recap.week.before} after={recap.week.after} />
       <div className={listRow + " border-b"}>
-        <span className="label">Session</span>
+        <span className="text-base">Session</span>
         <span className="text-base tabular-nums">
           {ordinal(recap.nth.today!)} today · {ordinal(recap.nth.week!)} this week
         </span>
@@ -62,10 +56,10 @@ export interface LoggedPhoto {
 
 function Photo({ photo, title }: { photo: LoggedPhoto; title: string }) {
   return (
-    <figure className="sheet mt-6 w-56 -rotate-2 p-2 motion-reduce:rotate-0">
+    <figure className="w-40 shrink-0">
       {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the photo just taken */}
-      <img src={photo.url} alt={`Your ${title}`} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
-      <figcaption role="status" className="px-1 pt-2 text-sm text-[var(--mute)]">
+      <img src={photo.url} alt={`Your ${title}`} className="aspect-[4/3] w-full rounded-[16px] object-cover" />
+      <figcaption role="status" className="label mt-2">
         {photo.status === "saving" && "Saving your photo…"}
         {photo.status === "saved" && "Photo saved"}
         {photo.status === "failed" && (
@@ -103,33 +97,34 @@ export function FinishLogged({
 
   return (
     <>
-      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
+      <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-5">
         <p className="label">Session logged</p>
-        <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] outline-none">
+        <h1 tabIndex={-1} className={`${pageTitle} mt-1 outline-none`}>
           {local.title}
         </h1>
-        {photo && <Photo photo={photo} title={local.title} />}
-        <p className={`${figure} mt-8 text-7xl`}>
-          {value}
-          <span className="ml-2 font-sans text-base font-medium tracking-normal text-[var(--mute)]">{unit}</span>
-        </p>
+        <div className="mt-5 flex items-center gap-5">
+          {photo && <Photo photo={photo} title={local.title} />}
+          <p>
+            <span className={figure}>{value}</span> <span className="text-base text-[var(--mute)]">{unit}</span>
+          </p>
+        </div>
 
         {!plausible && (
-          <p className="mt-6 text-lg">
+          <p className="mt-6 text-base">
             That was faster than the timers allow, so this one reads as a walkthrough. It is not counted in your totals.
           </p>
         )}
         {ready && plausible && <Rows recap={ready} />}
         {recap.status === "loading" && (
-          <p role="status" className="mt-8 border-t border-[var(--rule)] pt-3 text-base text-[var(--mute)]">
+          <p role="status" className="mt-6 border-t border-[var(--rule)] pt-3 text-base text-[var(--mute)]">
             Adding it up…
           </p>
         )}
         {recap.status === "offline" && (
-          <div role="status" className="mt-8 border-t border-[var(--rule)] pt-3">
+          <div role="status" className="mt-6 border-t border-[var(--rule)] pt-3">
             {local.plausible && local.techniques.length > 0 && (
               <div>
-                <p className="label">Practised</p>
+                <p className="text-base font-semibold">Practised</p>
                 <p className="mt-1 text-base capitalize">{local.techniques.join(", ")}</p>
               </div>
             )}
