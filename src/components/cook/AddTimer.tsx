@@ -1,29 +1,46 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { buttonGhost } from "@/components/ui/styles";
 import { focusRing } from "./focus";
 
 const MINUTES = [1, 3, 5, 10, 15, 20];
 
-export function AddTimer({ alone, disabled, onAdd }: { alone: boolean; disabled: boolean; onAdd: (seconds: number) => void }) {
+const PLACE = {
+  alone: { button: "min-h-12 w-full", words: "" },
+  beside: { button: "min-h-17 w-14", words: "hidden" },
+  below: { button: "min-h-11 w-full lg:min-h-17 lg:w-14", words: "lg:hidden" },
+};
+
+export function AddTimer({
+  place,
+  disabled,
+  onAdd,
+  children,
+}: {
+  /** Where the button stands next to the other timers: by itself, at the end of their row, or on a line under a full row. */
+  place: keyof typeof PLACE;
+  disabled: boolean;
+  onAdd: (seconds: number, label: string) => void;
+  /** Announcements to make while the sheet is open. */
+  children: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   return (
     <>
       <button
         type="button"
+        data-add-timer
         aria-label="Add a timer"
         aria-haspopup="dialog"
         disabled={disabled}
         onClick={() => dialog.current?.showModal()}
-        className={`flex shrink-0 items-center justify-center gap-2 rounded-[14px] border border-[var(--rule)] text-base font-semibold hover:bg-[var(--tile)] disabled:opacity-40 ${focusRing} ${
-          alone ? "min-h-12 w-full" : "min-h-17 w-14"
-        }`}
+        className={`flex shrink-0 items-center justify-center gap-2 rounded-[14px] border border-[var(--rule)] text-base font-semibold hover:bg-[var(--tile)] disabled:opacity-40 ${focusRing} ${PLACE[place].button}`}
       >
         <Plus aria-hidden className="size-5" />
-        {alone && "Add a timer"}
+        <span className={PLACE[place].words}>Add a timer</span>
       </button>
 
       <dialog
@@ -35,6 +52,7 @@ export function AddTimer({ alone, disabled, onAdd }: { alone: boolean; disabled:
         className="m-0 mt-auto w-full max-w-none rounded-t-[20px] border-0 bg-white p-0 text-[var(--ink)] backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-[20px]"
       >
         <div className="mx-auto max-w-xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5">
+          {children}
           <div className="flex items-center justify-between">
             <h2 id="add-timer-title" className="text-xl font-bold tracking-[-0.01em]">
               Add a timer
@@ -54,7 +72,7 @@ export function AddTimer({ alone, disabled, onAdd }: { alone: boolean; disabled:
                 key={minutes}
                 type="button"
                 onClick={() => {
-                  onAdd(minutes * 60);
+                  onAdd(minutes * 60, `${minutes} min timer`);
                   dialog.current?.close();
                 }}
                 className={buttonGhost}

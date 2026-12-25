@@ -20,6 +20,28 @@ export function timersForStep(state: PlayerState, stepIndex: number): (Timer | n
   return latest;
 }
 
+export interface StepTimerRow {
+  index: number;
+  label: string;
+  seconds: number;
+  timer: Timer | null;
+}
+
+export const timerName = (timer: { label: string }) => timer.label || "Timer";
+
+/** The current step's timers in the recipe's order, then any still active that an edited recipe no longer lists. */
+export function stepTimerRows(state: PlayerState, recipe: Recipe): StepTimerRow[] {
+  const planned = recipe.steps[state.currentStep].timers;
+  const started = timersForStep(state, state.currentStep);
+  const rows: StepTimerRow[] = [];
+  for (let index = 0; index < Math.max(planned.length, started.length); index++) {
+    const timer = started[index] ?? null;
+    const shown = timer && isActive(timer) ? timer : planned[index];
+    if (shown) rows.push({ index, label: timerName(shown), seconds: shown.seconds, timer });
+  }
+  return rows;
+}
+
 export function otherTimers(state: PlayerState): Timer[] {
   return state.timers
     .filter((t) => isActive(t) && t.stepIndex !== state.currentStep)

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { TECHNIQUE_NOTES } from "@/lib/recipe/technique-notes";
 import type { Technique } from "@/lib/recipe/types";
 import { buttonPrimary } from "@/components/ui/styles";
@@ -9,7 +9,16 @@ import { buttonPrimary } from "@/components/ui/styles";
  * The technique's name as a button. Tapping it opens a short explanation:
  * what it is, why, what right looks like, and the usual fix.
  */
-export function TechniqueNote({ technique, className = "" }: { technique: Technique; className?: string }) {
+export function TechniqueNote({
+  technique,
+  className = "",
+  children,
+}: {
+  technique: Technique;
+  className?: string;
+  /** Put inside the open note, such as announcements that the page behind it can't make meanwhile. */
+  children?: ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const note = TECHNIQUE_NOTES[technique];
@@ -35,6 +44,7 @@ export function TechniqueNote({ technique, className = "" }: { technique: Techni
         className="m-0 mt-auto w-full max-w-none rounded-t-[20px] border-0 bg-white p-0 text-[var(--ink)] backdrop:bg-black/40 sm:m-auto sm:max-w-md sm:rounded-[20px]"
       >
         <div className="mx-auto max-w-xl px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 text-left">
+          {children}
           <p className="label">Technique</p>
           <h2 id={titleId} className="mt-1 text-3xl font-bold tracking-[-0.02em]">
             {note.name}

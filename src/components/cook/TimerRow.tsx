@@ -1,97 +1,90 @@
 "use client";
 
-import { memo, useEffect, useRef, type ReactNode } from "react";
+import { memo } from "react";
 import { X } from "lucide-react";
 import type { Recipe } from "@/lib/recipe/types";
-import { remainingMs, type Timer } from "@/lib/player";
+import { remainingMs, timerName, type Timer } from "@/lib/player";
 import { Stage } from "@/components/stage";
+import { AddTimer } from "./AddTimer";
+import { FinishedCard, FinishedList } from "./FinishedTimers";
 import { focusRingInside } from "./focus";
 import { formatClock } from "./format";
+import { TimesUp } from "./TimesUp";
+import { useDismissal } from "./useDismissal";
 
 const VesselDrawing = memo(function VesselDrawing({ recipe, stepIndex }: { recipe: Recipe; stepIndex: number }) {
-  return (
-    <span aria-hidden className="h-8 w-10 shrink-0 overflow-hidden">
-      <Stage recipe={recipe} stepIndex={stepIndex} progress={null} bare still />
-    </span>
-  );
+  return <Stage recipe={recipe} stepIndex={stepIndex} progress={null} bare still />;
 });
 
-function ReadyCard({ timer, onAcknowledge }: { timer: Timer; onAcknowledge: (timerId: string) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onAcknowledge(timer.id)}
-      className={`flex h-full min-h-17 w-full flex-col justify-center rounded-[14px] border-2 border-[var(--live)] bg-[var(--live-tint)] px-3 py-1.5 text-left ${focusRingInside}`}
-    >
-      <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-tight text-[var(--live)]">{timer.label} is ready</span>{" "}
-      <span className="mt-0.5 text-base font-semibold leading-tight">Got it</span>
-    </button>
-  );
-}
-
-/** Every other timer that is running or finished. One finished timer leads the row; several get a block of their own so none is scrolled out of sight. */
+/** Every other timer that is running or finished, and the button that adds one. A finished timer never shares a row that is short of room. */
 export function TimerRow({
   recipe,
   timers,
+  allRinging,
   now,
+  paused,
   onAcknowledge,
   onCancel,
-  children,
+  onAdd,
 }: {
   recipe: Recipe;
   timers: readonly Timer[];
+  allRinging: readonly Timer[];
   now: number;
+  paused: boolean;
   onAcknowledge: (timerId: string) => void;
   onCancel: (timerId: string) => void;
-  /** The add button, which stays put while the row scrolls. */
-  children: ReactNode;
+  onAdd: (seconds: number, label: string) => void;
 }) {
+  const { root, dismiss } = useDismissal(timers.length, "[data-add-timer]");
   const ringing = timers.filter((t) => t.status === "ringing");
   const running = timers.filter((t) => t.status === "running");
-  const own = ringing.length > 1;
-  const inRow = own ? running : [...ringing, ...running];
-  const row = useRef<HTMLUListElement>(null);
-
-  useEffect(() => {
-    row.current?.scrollTo({ left: 0 });
-  }, [ringing.length]);
+  const apart = ringing.length > 1 || timers.length > 2;
+  const inRow = apart ? running : timers;
+  const crowded = inRow.length > 2;
+  const acknowledge = (id: string) => dismiss(() => onAcknowledge(id));
 
   return (
-    <>
-      {own && (
-        <ul aria-label="Finished timers" className="grid grid-cols-2 gap-2">
-          {ringing.map((t) => (
-            <li key={t.id}>
-              <ReadyCard timer={t} onAcknowledge={onAcknowledge} />
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="flex gap-2">
+    <div ref={root} className="flex flex-col gap-2">
+      {apart && <FinishedList timers={ringing} onDismiss={acknowledge} />}
+      <div className={`flex gap-2 ${crowded ? "flex-wrap lg:flex-nowrap" : ""}`}>
         {inRow.length > 0 && (
-          <ul ref={row} data-noscroll aria-label="Other timers" className="flex min-w-0 flex-1 gap-2 overflow-x-auto rounded-[14px] [scrollbar-width:none]">
+          <ul
+            data-noscroll
+            aria-label="Other timers"
+            className={`grid min-w-0 flex-1 grid-flow-col gap-2 overflow-x-auto rounded-[14px] [scrollbar-width:none] ${
+              crowded ? "basis-full lg:basis-0" : ""
+            } ${inRow.length > 3 ? "auto-cols-[30%]" : "auto-cols-[minmax(0,1fr)]"}`}
+          >
             {inRow.map((t) =>
               t.status === "ringing" ? (
-                <li key={t.id} className="min-w-36 flex-1 shrink-0">
-                  <ReadyCard timer={t} onAcknowledge={onAcknowledge} />
+                <li key={t.id}>
+                  <FinishedCard timer={t} onDismiss={() => acknowledge(t.id)} />
                 </li>
               ) : (
-                <li key={t.id} className="relative flex min-h-17 min-w-32 flex-1 shrink-0 flex-col justify-between rounded-[14px] border border-[var(--rule)] px-3 py-2">
-                  <span className="label block w-0 min-w-full truncate leading-tight">{t.label}</span>
+                <li
+                  key={t.id}
+                  className={`relative flex h-full min-h-17 flex-col rounded-[14px] border border-[var(--rule)] py-2 ${crowded ? "px-2 lg:px-3" : "px-3"}`}
+                >
+                  <span className="label mb-auto line-clamp-2 leading-tight">{timerName(t)}</span>
                   <div className="flex h-8 items-end justify-between gap-1">
-                    <span role="timer" aria-label={`${t.label} time left`} className="text-xl font-semibold leading-tight tabular-nums">
+                    <span role="timer" aria-label={`${timerName(t)} time left`} className="text-xl font-semibold leading-tight tabular-nums">
                       {formatClock(remainingMs(t, now))}
                     </span>
-                    {t.stepIndex !== null && <VesselDrawing recipe={recipe} stepIndex={t.stepIndex} />}
+                    {t.stepIndex !== null && (
+                      <span aria-hidden className={`h-8 w-10 shrink-0 overflow-hidden ${crowded ? "hidden lg:block" : ""}`}>
+                        <VesselDrawing recipe={recipe} stepIndex={t.stepIndex} />
+                      </span>
+                    )}
                   </div>
                   {t.stepIndex === null && (
                     <button
                       type="button"
-                      aria-label={`Cancel ${t.label}, ${formatClock(t.seconds * 1000)}`}
-                      onClick={() => onCancel(t.id)}
-                      className={`absolute right-0.5 top-1.5 grid size-11 place-items-center rounded-[12px] text-[var(--mute)] hover:bg-[var(--tile)] ${focusRingInside}`}
+                      aria-label={`Cancel ${timerName(t)}`}
+                      onClick={() => dismiss(() => onCancel(t.id))}
+                      className={`absolute bottom-1.5 right-0 grid size-11 place-items-center rounded-[12px] text-[var(--mute)] ${focusRingInside}`}
                     >
-                      <X aria-hidden className="size-4.5" />
+                      <X aria-hidden className="size-4" />
                     </button>
                   )}
                   <span aria-hidden className="mt-1 block h-[3px] overflow-hidden rounded-full bg-[var(--rule)]">
@@ -102,8 +95,10 @@ export function TimerRow({
             )}
           </ul>
         )}
-        {children}
+        <AddTimer place={inRow.length === 0 ? "alone" : crowded ? "below" : "beside"} disabled={paused} onAdd={onAdd}>
+          <TimesUp timers={allRinging} />
+        </AddTimer>
       </div>
-    </>
+    </div>
   );
 }

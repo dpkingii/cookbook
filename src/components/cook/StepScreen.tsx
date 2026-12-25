@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { titleOf, type Recipe } from "@/lib/recipe/types";
-import { goTo, stepProgress, type PlayerState } from "@/lib/player";
+import { goTo, ringingTimers, stepProgress, type PlayerState } from "@/lib/player";
 import { Stage } from "@/components/stage";
 import { TechniqueNote } from "@/components/technique/TechniqueNote";
 import { stepColumn } from "./focus";
@@ -10,6 +10,7 @@ import { StepBar } from "./StepBar";
 import { StepIngredients } from "./StepIngredients";
 import { StepProgress } from "./StepProgress";
 import { TimerDock } from "./TimerDock";
+import { TimesUp } from "./TimesUp";
 import type { Run } from "./useSession";
 
 export function StepScreen({
@@ -42,9 +43,9 @@ export function StepScreen({
       <StepProgress recipe={recipe} current={i} completed={state.completed} onGoTo={(n) => run((ctx) => goTo(ctx, n))} />
 
       <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.44fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-x-12 lg:pb-8 lg:pt-2">
-        {/* On a phone the picture scrolls away with the words; on a laptop only the words scroll, beside it. */}
-        <section ref={page} aria-label="Step" className="relative min-h-40 flex-1 overflow-y-auto pb-6 lg:contents">
-          <div className="tile relative h-[clamp(7rem,52dvh-11rem,16.5rem)] overflow-hidden lg:row-span-2 lg:h-auto">
+        {/* On a phone the picture scrolls away with the words, and shrinks to keep the title in view when timers take the room. On a laptop only the words scroll, beside it. */}
+        <section ref={page} aria-label="Step" className="relative min-h-40 flex-1 overflow-y-auto pb-6 [container-type:size] lg:contents">
+          <div className="tile relative h-[clamp(5.5rem,100cqh-10rem,16.5rem)] overflow-hidden lg:row-span-2 lg:h-auto">
             <Stage recipe={recipe} stepIndex={i} progress={stepProgress(state, recipe, now)} className="lg:absolute lg:inset-0" bare />
             {state.paused && (
               <div className="absolute inset-0 grid place-items-center bg-white/85">
@@ -63,7 +64,9 @@ export function StepScreen({
               </p>
             )}
             <div className="label mt-2">
-              <TechniqueNote technique={step.technique} className="inline-block min-h-11 py-3" />
+              <TechniqueNote technique={step.technique} className="inline-block min-h-11 py-3">
+                <TimesUp timers={ringingTimers(state)} />
+              </TechniqueNote>
               {step.heat && ` · ${step.heat} heat`}
             </div>
           </div>

@@ -13,6 +13,7 @@ import {
   remainingMs,
   ringingTimers,
   stepProgress,
+  stepTimerRows,
   summary,
   timersForStep,
 } from "./selectors";
@@ -224,6 +225,42 @@ describe("a timer the cook added", () => {
       expect(stepProgress(s.state, DEMO_RECIPE, T0)).toBeNull();
       expect(hasUnfinishedStayTimer(s.state)).toBe(false);
     });
+  });
+});
+
+describe("stepTimerRows", () => {
+  const withTimers = (timers: Recipe["steps"][number]["timers"]): Recipe => ({
+    ...DEMO_RECIPE,
+    steps: [{ ...DEMO_RECIPE.steps[0], timers }, ...DEMO_RECIPE.steps.slice(1)],
+  });
+  const [A, B, C] = ["A", "B", "C"].map((label, i) => ({ label, seconds: 60 * (i + 1), mode: "background" as const }));
+
+  it("keeps the recipe's order whatever is running", () => {
+    const recipe = withTimers([A, B, C]);
+    const s = cook(recipe).run((c) => startStepTimer(c, 2));
+    expect(stepTimerRows(s.state, recipe).map((r) => [r.label, r.timer?.status])).toEqual([
+      ["A", undefined],
+      ["B", undefined],
+      ["C", "running"],
+    ]);
+  });
+
+  it("still shows a running or finished timer the recipe no longer has", () => {
+    const s = cook(withTimers([A, B, C])).run((c) => startStepTimer(c, 1)).run((c) => startStepTimer(c, 2)).at(120_000).tick();
+    const edited = withTimers([A]);
+    expect(stepTimerRows(s.state, edited).map((r) => [r.label, r.seconds, r.timer?.status])).toEqual([
+      ["A", 60, undefined],
+      ["B", 120, "ringing"],
+      ["C", 180, "running"],
+    ]);
+    s.run((c) => acknowledgeTimer(c, s.state.timers[0].id));
+    expect(stepTimerRows(s.state, edited).map((r) => r.label)).toEqual(["A", "C"]);
+  });
+
+  it("names an active timer by what was started, and a nameless one Timer", () => {
+    const s = cook(withTimers([A])).run(startStepTimer);
+    expect(stepTimerRows(s.state, withTimers([B]))[0]).toMatchObject({ label: "A", seconds: 60 });
+    expect(stepTimerRows(cook().state, withTimers([{ ...A, label: "" }]))[0].label).toBe("Timer");
   });
 });
 

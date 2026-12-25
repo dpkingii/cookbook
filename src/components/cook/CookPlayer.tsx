@@ -6,12 +6,14 @@ import { Pause, Play, X } from "lucide-react";
 import type { Recipe } from "@/lib/recipe/types";
 import { lastWith, type PastCook } from "@/lib/sessions/past-cook";
 import {
+  acknowledgeTimer,
   back,
   beginCooking,
   finish,
   next,
   pause,
   resume,
+  ringingTimers,
   toggleMise,
 } from "@/lib/player";
 import { unlockAudio } from "@/lib/kitchen/chime";
@@ -19,7 +21,9 @@ import { useWakeLock } from "@/lib/kitchen/useWakeLock";
 import { focusRing, stepColumn, wideColumn } from "./focus";
 import { useSession } from "./useSession";
 import { CookClock } from "./CookClock";
+import { FinishedTimers } from "./FinishedTimers";
 import { MiseScreen } from "./MiseScreen";
+import { TimesUp } from "./TimesUp";
 import { StepScreen } from "./StepScreen";
 import { FinishScreen } from "./FinishScreen";
 
@@ -114,6 +118,10 @@ export function CookPlayer({ recipe, past }: { recipe: Recipe; past: PastCook[] 
         />
       )}
       {stepping && <StepScreen recipe={recipe} state={state} now={now} run={run} onNext={goNext} onBack={goBack} />}
+      {cooking && <TimesUp timers={ringingTimers(state)} />}
+      {cooking && showWrapUp && (
+        <FinishedTimers timers={ringingTimers(state)} onAcknowledge={(id) => run((ctx) => acknowledgeTimer(ctx, id))} />
+      )}
       {showWrapUp && (
         <FinishScreen
           recipe={recipe}

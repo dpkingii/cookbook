@@ -39,7 +39,7 @@ export {
   toggleMise,
 } from "./commands";
 
-export type { SessionSummary } from "./selectors";
+export type { SessionSummary, StepTimerRow } from "./selectors";
 export {
   elapsedMs,
   hasUnfinishedStayTimer,
@@ -47,6 +47,8 @@ export {
   remainingMs,
   ringingTimers,
   stepProgress,
+  stepTimerRows,
   summary,
+  timerName,
   timersForStep,
 } from "./selectors";
