@@ -37,7 +37,7 @@ async function main() {
         misses.push(`  ${key.split("/")[1]}: lost | ${anchor}`);
         continue;
       }
-      const scene = sceneAt({ ...draft, id: key, steps }, at, 0.5);
+      const scene = sceneAt({ ...draft, steps }, at, 0.5);
       const ids = new Set(scene.items.map((it) => it.ingredient.id));
       const vessel = want.includes(scene.vessel);
       const missing = has.filter((id) => !ids.has(id));

@@ -99,7 +99,7 @@ function vesselFor(steps: Step[], j: number, loc: Map<string, Vessel>): Vessel {
   return "pot";
 }
 
-export function sceneAt(recipe: Recipe, stepIndex: number, progress: number | null): Scene {
+export function sceneAt(recipe: Pick<Recipe, "ingredients" | "steps">, stepIndex: number, progress: number | null): Scene {
   const steps = recipe.steps;
   const i = Math.max(0, Math.min(steps.length - 1, stepIndex));
   const byId = new Map(recipe.ingredients.map((ing) => [ing.id, ing]));
