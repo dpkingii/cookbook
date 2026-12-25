@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
-import { TECHNIQUES } from "@/lib/recipe/types";
-import type { Recipe, TokenShape } from "@/lib/recipe/types";
+import { TECHNIQUES, VESSELS } from "@/lib/recipe/types";
+import type { Recipe, TokenShape, Vessel } from "@/lib/recipe/types";
 
 export type StoredRecipe = Recipe & {
   ownerId: string | null;
@@ -70,6 +70,7 @@ export function toStoredRecipe(row: RecipeRow): StoredRecipe {
         portion: use.portion === 1 ? undefined : use.portion,
         note: use.note ?? undefined,
       })),
+      scene: step.vessel ? { vessel: step.vessel as Vessel, contents: step.contents } : undefined,
     })),
     ownerId: row.userId,
     isPublic: row.isPublic,
@@ -122,6 +123,7 @@ const recipeInputSchema = z
               note: optionalText,
             }),
           ),
+          scene: z.object({ vessel: z.enum(VESSELS), contents: z.array(z.string()) }).optional(),
         }),
       )
       .min(1, "A recipe needs at least one step"),
@@ -140,6 +142,9 @@ const recipeInputSchema = z
             message: `Step ${i + 1} uses unknown ingredient "${use.ingredientId}"`,
           });
         }
+      }
+      for (const id of step.scene?.contents ?? []) {
+        if (!ids.has(id)) ctx.addIssue({ code: "custom", message: `Step ${i + 1} shows unknown ingredient "${id}"` });
       }
     });
   });
@@ -199,6 +204,8 @@ export function buildRecipeRows(input: RecipeInput, recipeId: string) {
         timerMode: step.timer?.mode,
         timerLabel: step.timer?.label,
         cue: step.cue,
+        vessel: step.scene?.vessel,
+        contents: step.scene?.contents.map((id) => ingredientIds.get(id)!) ?? [],
       }),
     ),
     uses: recipe.steps.flatMap((step, i) =>

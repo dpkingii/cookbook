@@ -1,4 +1,4 @@
-import type { Difficulty, Heat, Recipe, Step, StepUse, Technique, TokenShape } from "@/lib/recipe/types";
+import type { Difficulty, Heat, Recipe, Step, StepScene, StepUse, Technique, TokenShape } from "@/lib/recipe/types";
 import type { RecipeInput } from "@/lib/db/recipes";
 
 export type Token = { shape: TokenShape; color: string };
@@ -26,6 +26,7 @@ export interface StepForm {
   timerLabel: string;
   cue: string;
   uses: StepUse[];
+  scene?: StepScene;
 }
 
 export interface FormState {
@@ -137,6 +138,7 @@ export function draftToForm(recipe: Source): FormState {
       timerLabel: step.timer?.label ?? "",
       cue: step.cue ?? "",
       uses: step.uses.map((use) => ({ ...use })),
+      scene: step.scene,
     })),
   };
 }
@@ -161,6 +163,7 @@ function toStep(step: StepForm, ids: Set<string>): Step {
         : undefined,
     cue: step.cue.trim() || undefined,
     uses: step.uses.filter((use) => ids.has(use.ingredientId)).map((use) => ({ ...use })),
+    scene: step.scene && { ...step.scene, contents: step.scene.contents.filter((id) => ids.has(id)) },
   };
 }
 
