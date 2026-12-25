@@ -108,3 +108,21 @@ describe("guessStep", () => {
     expect(guessed.timerMinutes).toBe("3");
   });
 });
+
+describe("a step's picture", () => {
+  const step = { ...emptyForm().steps[0], uses: [{ ingredientId: "onion" }], scene: { vessel: "pan" as const, contents: ["oil", "onion"] } };
+
+  it("gains and loses ingredients along with the step", () => {
+    expect(setUse(step, "salt", "new").scene?.contents).toEqual(["oil", "onion", "salt"]);
+    expect(setUse(step, "onion", "off").scene?.contents).toEqual(["oil"]);
+  });
+
+  it("keeps its contents when a used ingredient only changes how it is used", () => {
+    expect(setUse({ ...step, scene: { ...step.scene, contents: ["oil"] } }, "onion", "earlier").scene?.contents).toEqual(["oil"]);
+  });
+
+  it("loses an ingredient removed from the recipe, even one the step doesn't use", () => {
+    const form = removeIngredient({ ...emptyForm(), ingredients: [ing("oil"), ing("onion")], steps: [step] }, "oil");
+    expect(form.steps[0].scene?.contents).toEqual(["onion"]);
+  });
+});

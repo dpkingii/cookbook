@@ -1,5 +1,19 @@
 import { buttonGhost, buttonPrimary, display, input, textLink } from "@/components/ui/styles";
+import type { Vessel } from "@/lib/recipe/types";
 import { cn } from "@/lib/utils";
+
+export const VESSEL_LABEL: Record<Vessel, string> = {
+  board: "Cutting board",
+  bowl: "Bowl",
+  pan: "Pan or wok",
+  pot: "Pot",
+  tray: "Sheet pan",
+  oven: "Oven",
+  cooker: "Rice cooker",
+  microwave: "Microwave",
+  plate: "Plate",
+  none: "No food",
+};
 
 export const inputClass = cn(
   input,
