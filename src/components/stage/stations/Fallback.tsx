@@ -8,7 +8,7 @@ import { TokenArt } from "../tokens";
 const FLAMES: Record<Heat, number> = { low: 1, medium: 2, high: 3 };
 const FLAME = "M0 0C-7 0-9-8-5-14C-3-18-1-21 0-27C3-20 9-15 8-7C7-2 4 0 0 0Z";
 
-/** For stations not drawn yet: a card with the technique, its ingredients and the heat. */
+/** For steps with no vessel to draw: a card with the technique, its ingredients and the heat. */
 export function Fallback({ scene }: { scene: Scene }) {
   const tokens = (scene.uses.length ? scene.uses : scene.items.map((i) => i.ingredient)).slice(0, 5);
   const card = blob(200, 150, 150, 98, 4242, 0.025, 12);
@@ -27,7 +27,7 @@ export function Fallback({ scene }: { scene: Scene }) {
         fill={HEX.grey}
         style={{ fontFamily: "var(--font-inter), system-ui, sans-serif", fontWeight: 600 }}
       >
-        {scene.vessel.toUpperCase()}
+        {scene.vessel === "none" ? "" : scene.vessel.toUpperCase()}
       </text>
       <text
         x={200}

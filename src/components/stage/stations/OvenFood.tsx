@@ -25,7 +25,7 @@ export function roastColor(it: Item, char: number): string {
 }
 
 /** Pieces on a sheet tray over their own drippings, browning and, under the broiler, charring. */
-function Tray({ items, char, sizzle }: { items: Item[]; char: number; sizzle: boolean }) {
+export function SheetTray({ items, char, sizzle }: { items: Item[]; char: number; sizzle: boolean }) {
   const { still } = useStage();
   const liquids = items.filter((it) => shapeOf(it) === "liquid");
   const spices = items.filter((it) => shapeOf(it) === "grain");
@@ -106,7 +106,7 @@ export function OvenFood({ scene, char }: { scene: Scene; char: number }) {
   const { items, technique, heat } = scene;
   const batter = technique === "bake" && items.length > 0 && items.every((it) => ["liquid", "round", "grain"].includes(shapeOf(it)));
   if (items.length === 0) return null;
-  return batter ? <Tin items={items} /> : <Tray items={items} char={char} sizzle={heat != null && technique !== "broil"} />;
+  return batter ? <Tin items={items} /> : <SheetTray items={items} char={char} sizzle={heat != null && technique !== "broil"} />;
 }
 
 /** A thin pour from above the window onto the food, for a glaze or basting liquid added this step. */

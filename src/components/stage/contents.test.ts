@@ -56,3 +56,39 @@ describe("scenes", () => {
     expect(at(1)).not.toBe("#a9cfe0");
   });
 });
+
+describe("scenes the importer described", () => {
+  const ingredient = (id: string, name = id, shape: "bulb" | "liquid" | "cube" = "bulb") => ({ id, name, quantity: 1, unit: null, token: { shape, color: "#c9bfae" } });
+  const soup: Recipe = {
+    ...friedRice,
+    ingredients: [ingredient("onion"), ingredient("stock", "chicken stock", "liquid"), ingredient("bones", "bones", "cube")],
+    steps: [
+      { text: "Chop the onion.", technique: "chop", uses: [{ ingredientId: "onion" }], scene: { vessel: "board", contents: ["onion"] } },
+      { text: "Brown the bones and onion in a stockpot.", technique: "saute", heat: "medium", uses: [{ ingredientId: "bones" }, { ingredientId: "onion", portion: 0 }], scene: { vessel: "pot", contents: ["onion", "bones"] } },
+      { text: "Add the stock and boil.", technique: "boil", heat: "high", uses: [{ ingredientId: "stock" }], scene: { vessel: "pot", contents: ["onion", "bones", "stock"] } },
+      { text: "Discard the bones and season.", technique: "season", uses: [], scene: { vessel: "pot", contents: ["onion", "stock"] } },
+    ],
+  };
+  const at = (i: number) => sceneAt(soup, i, 1);
+  const ids = (i: number) => at(i).items.map((it) => it.ingredient.id).sort();
+
+  it("puts a step in its vessel whatever its technique", () => {
+    expect(vessels(soup)).toEqual(["board", "pot", "pot", "pot"]);
+  });
+
+  it("shows what is in the vessel, and drops what was taken out", () => {
+    expect(ids(2)).toEqual(["bones", "onion", "stock"]);
+    expect(ids(3)).toEqual(["onion", "stock"]);
+  });
+
+  it("remembers how food was cut and cooked in earlier steps", () => {
+    const onion = at(2).items.find((it) => it.ingredient.id === "onion")!;
+    expect(onion.cut).toBe(true);
+    expect(onion.cooked).toBe(2);
+    expect(onion.fresh).toBe(false);
+  });
+
+  it("boils stock as stock, not as a pot of water", () => {
+    expect(at(2).water).toBe(false);
+  });
+});
