@@ -110,6 +110,11 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2);
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No photo of this one yet.")).toBeVisible();
+  await page.getByRole("link", { name: "All history" }).click();
+  await expect(page.getByText("More basil.")).toBeVisible();
+  await expect(page.locator("main img")).toHaveCount(0);
+  await page.getByRole("link", { name: "Garlic & Basil Pomodoro" }).click();
+  await expect(page.getByText("No photo of this one yet.")).toBeVisible();
   await page.getByLabel("Photo of your dish").setInputFiles({ name: "plate.png", mimeType: "image/png", buffer: PLATE });
   await expect(photo).toBeVisible();
 });
@@ -501,6 +506,25 @@ test("Back on a recipe returns to the page before it, or Home when that was not 
   await direct.goto(recipe);
   await direct.getByRole("link", { name: "Back", exact: true }).click();
   await expect(direct.getByRole("heading", { level: 1, name: "What are you cooking?" })).toBeVisible();
+});
+
+test("Back on a recipe skips the cook and the editor that were opened from it", async ({ page }) => {
+  const back = page.getByRole("link", { name: "Back", exact: true });
+  await startPomodoro(page);
+  await page.getByRole("link", { name: "Close, back to the recipe" }).click();
+  await back.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: "What are you cooking?" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pick up where you left off" })).toBeVisible();
+
+  await startOwnRecipe(page, { text: "Stir the spaghetti.", timers: [] });
+  await page.goto("/recipes?q=E2E+Timers");
+  await page.getByRole("link", { name: /E2E Timers/ }).first().click();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await page.getByRole("link", { name: "Back to recipe" }).click();
+  await back.click();
+  await expect(page).toHaveURL(/\/recipes\?q=E2E\+Timers$/);
+  await expect(page.getByRole("searchbox")).toHaveValue("E2E Timers");
 });
 
 test("the navigation marks the tab a page belongs to, and the rail the page itself", async ({ page }) => {

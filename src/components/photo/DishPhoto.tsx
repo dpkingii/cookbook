@@ -15,10 +15,12 @@ const PROBLEMS = {
 };
 
 /** The photo of one cook on its history page, with a way to add, replace or remove it. */
-export function DishPhoto({ sessionId, version: initial, title }: { sessionId: string; version: number | null; title: string }) {
+export function DishPhoto({ sessionId, version: loaded, title }: { sessionId: string; version: number | null; title: string }) {
   const router = useRouter();
   // Taken from the server's answer, because React in Next 16.1 sometimes never renders a finished refresh.
-  const [version, setVersion] = useState(initial);
+  // It stands only until the page brings a newer version than the one it replaced.
+  const [change, setChange] = useState<{ from: number | null; to: number | null } | null>(null);
+  const version = change && change.from === loaded ? change.to : loaded;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem>(null);
 
@@ -28,7 +30,7 @@ export function DishPhoto({ sessionId, version: initial, title }: { sessionId: s
     setBusy(false);
     setProblem(saved === null ? "unsaved" : null);
     if (saved === null) return;
-    setVersion(saved);
+    setChange({ from: loaded, to: saved });
     router.refresh();
   };
 
@@ -38,7 +40,7 @@ export function DishPhoto({ sessionId, version: initial, title }: { sessionId: s
     setBusy(false);
     setProblem(response?.ok ? null : "unsaved");
     if (!response?.ok) return;
-    setVersion(null);
+    setChange({ from: loaded, to: null });
     router.refresh();
   };
 

@@ -53,7 +53,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
           <div className="max-sm:[&>span]:rounded-none">
             <DishPicture recipe={recipe} />
           </div>
-          <BackButton />
+          <BackButton recipeId={recipe.id} />
           {isMember && <FavoriteButton recipeId={recipe.id} initial={recipe.favorited} />}
         </div>
 
