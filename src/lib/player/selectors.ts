@@ -8,10 +8,6 @@ export function remainingMs(timer: Timer, now: number): number {
   return Math.max(0, timer.endsAt - (timer.pausedAt ?? now));
 }
 
-export function timerForStep(state: PlayerState, stepIndex: number): Timer | null {
-  return state.timers.findLast((t) => t.stepIndex === stepIndex) ?? null;
-}
-
 /** The latest of each of the step's timers, by timer index; null for one never started below a started one. */
 export function timersForStep(state: PlayerState, stepIndex: number): (Timer | null)[] {
   const latest: (Timer | null)[] = [];

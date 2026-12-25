@@ -1,25 +1,16 @@
 "use client";
 
-import type { Recipe } from "@/lib/recipe/types";
-import {
-  cancelTimer,
-  goTo,
-  startStepTimer,
-  stepProgress,
-  timerForStep,
-  type CommandContext,
-  type PlayerEvent,
-  type PlayerState,
-} from "@/lib/player";
+import { useEffect, useRef } from "react";
+import { titleOf, type Recipe } from "@/lib/recipe/types";
+import { goTo, stepProgress, type PlayerState } from "@/lib/player";
 import { Stage } from "@/components/stage";
 import { TechniqueNote } from "@/components/technique/TechniqueNote";
-import { buttonGhost } from "@/components/ui/styles";
-import { focusRing, wideColumn } from "./focus";
-import { formatDuration } from "./format";
+import { stepColumn } from "./focus";
+import { StepBar } from "./StepBar";
 import { StepIngredients } from "./StepIngredients";
 import { StepProgress } from "./StepProgress";
-
-type Run = (command: (ctx: CommandContext) => PlayerEvent[]) => void;
+import { TimerDock } from "./TimerDock";
+import type { Run } from "./useSession";
 
 export function StepScreen({
   recipe,
@@ -38,75 +29,49 @@ export function StepScreen({
 }) {
   const i = state.currentStep;
   const step = recipe.steps[i];
-  const firstTimer = step.timers[0];
-  const timer = timerForStep(state, i);
-  const running = timer?.status === "running";
-  const rang = timer?.status === "ringing" || timer?.status === "done";
-  const last = i === recipe.steps.length - 1;
+  const page = useRef<HTMLElement>(null);
+  const words = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    page.current?.scrollTo({ top: 0 });
+    words.current?.scrollTo({ top: 0 });
+  }, [i]);
 
   return (
-    <div className={`mx-auto w-full max-w-xl flex-1 px-5 pb-8 ${wideColumn}`}>
+    <div className={`mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col px-5 ${stepColumn}`}>
       <StepProgress recipe={recipe} current={i} completed={state.completed} onGoTo={(n) => run((ctx) => goTo(ctx, n))} />
 
-      <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-14">
-        <div className="sheet relative mt-1 overflow-hidden lg:sticky lg:top-6 lg:mt-0">
-          <Stage recipe={recipe} stepIndex={i} progress={stepProgress(state, recipe, now)} />
-          <button
-            type="button"
-            aria-label="Previous step"
-            onClick={onBack}
-            disabled={i === 0}
-            className={`absolute inset-y-0 left-0 w-1/3 rounded-[16px] ${focusRing} focus-visible:outline-offset-[-3px]`}
-          />
-          <button
-            type="button"
-            aria-label={last ? "Finish" : "Next step"}
-            onClick={onNext}
-            className={`absolute inset-y-0 right-0 w-2/3 rounded-[16px] ${focusRing} focus-visible:outline-offset-[-3px]`}
-          />
-          {state.paused && (
-            <div className="absolute inset-0 grid place-items-center bg-white/90">
-              <p className="text-4xl font-semibold tracking-[-0.02em]">Paused</p>
-            </div>
-          )}
-        </div>
-
-        <div>
-          <div className="label mt-5 lg:mt-1">
-            Step {i + 1} of {recipe.steps.length} · <TechniqueNote technique={step.technique} />
-            {step.heat && ` · ${step.heat} heat`}
+      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.44fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-x-12 lg:pb-8 lg:pt-2">
+        {/* On a phone the picture scrolls away with the words; on a laptop only the words scroll, beside it. */}
+        <section ref={page} aria-label="Step" className="relative min-h-40 flex-1 overflow-y-auto pb-6 lg:contents">
+          <div className="tile relative h-[clamp(7rem,52dvh-11rem,16.5rem)] overflow-hidden lg:row-span-2 lg:h-auto">
+            <Stage recipe={recipe} stepIndex={i} progress={stepProgress(state, recipe, now)} className="lg:absolute lg:inset-0" bare />
+            {state.paused && (
+              <div className="absolute inset-0 grid place-items-center bg-white/85">
+                <p className="text-3xl font-semibold tracking-[-0.02em]">Paused</p>
+              </div>
+            )}
           </div>
-          <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] sm:text-5xl lg:text-4xl xl:text-5xl">
-            {step.text}
-          </h1>
 
-          <StepIngredients recipe={recipe} uses={step.uses} />
-
-          {step.cue && (
-            <div className="mt-5">
-              <p className="label">Done when</p>
-              <p className="mt-1 text-xl leading-snug">{step.cue}</p>
+          <div ref={words} className="relative lg:min-h-0 lg:overflow-y-auto lg:pb-8">
+            <h1 className="mt-5 text-[1.75rem] font-bold leading-[1.15] tracking-[-0.02em] text-balance lg:mt-2 lg:text-[2.5rem]">{titleOf(step)}</h1>
+            <p className="mt-2 text-lg leading-[1.4] lg:mt-4 lg:text-2xl lg:leading-[1.4]">{step.text}</p>
+            <StepIngredients recipe={recipe} uses={step.uses} />
+            {step.cue && (
+              <p className="mt-4 text-base leading-snug lg:text-lg">
+                <span className="font-semibold">Done when</span> {step.cue}
+              </p>
+            )}
+            <div className="label mt-2">
+              <TechniqueNote technique={step.technique} className="inline-block min-h-11 py-3" />
+              {step.heat && ` · ${step.heat} heat`}
             </div>
-          )}
+          </div>
+        </section>
 
-          {firstTimer && (
-            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-              {running && timer ? (
-                <>
-                  <button type="button" onClick={() => run((ctx) => cancelTimer(ctx, timer.id))} className={buttonGhost}>
-                    Cancel timer
-                  </button>
-                  {firstTimer.mode === "background" && (
-                    <span className="text-base text-[var(--mute)]">Keeps running. Move on.</span>
-                  )}
-                </>
-              ) : (
-                <button type="button" onClick={() => run(startStepTimer)} className={buttonGhost}>
-                  {rang ? "Run it again" : "Start timer"} · {formatDuration(firstTimer.seconds)}
-                </button>
-              )}
-            </div>
-          )}
+        <div className="relative flex flex-col gap-4 bg-white pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-white before:to-transparent lg:col-start-2 lg:pb-0">
+          <TimerDock recipe={recipe} state={state} now={now} run={run} />
+          <StepBar recipe={recipe} state={state} onNext={onNext} onBack={onBack} />
         </div>
       </div>
     </div>

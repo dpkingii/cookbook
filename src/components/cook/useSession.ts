@@ -15,6 +15,8 @@ import { ensureViewer } from "@/lib/auth/client";
 import { chime } from "@/lib/kitchen/chime";
 import { createOutbox, type Outbox } from "./outbox";
 
+export type Run = (command: (ctx: CommandContext) => PlayerEvent[]) => void;
+
 const makeId = () => crypto.randomUUID();
 const storageKey = (recipe: Recipe) => `cookbook:session:${recipe.id}`;
 const RESUME_TIMEOUT_MS = 2500;
@@ -205,8 +207,8 @@ export function useSession(recipe: Recipe) {
     return result === "done" && getOutbox().pending() === 0;
   }, []);
 
-  const run = useCallback(
-    (command: (ctx: CommandContext) => PlayerEvent[]) => {
+  const run: Run = useCallback(
+    (command) => {
       const now = Date.now();
       record(command({ state: stateRef.current, recipe, now, makeId }), now);
     },

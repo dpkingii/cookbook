@@ -1,9 +1,22 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const PLATE = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGN4FmUDRAwQCgAsRgXx6yQjjQAAAABJRU5ErkJggg==",
   "base64",
 );
+
+async function startPomodoro(page: Page) {
+  await page.goto("/");
+  await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
+  await page.getByRole("link", { name: "Cook this" }).click();
+  await page.getByRole("button", { name: /^Start cooking/ }).click();
+  await expect(page.getByText("Step 1 of 10")).toBeVisible();
+}
+
+async function addTimer(page: Page, length: string) {
+  await page.getByRole("button", { name: "Add a timer" }).click();
+  await page.getByRole("dialog", { name: "Add a timer" }).getByRole("button", { name: length, exact: true }).click();
+}
 
 test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({ page }) => {
   await page.goto("/");
@@ -18,8 +31,9 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await page.getByRole("button", { name: /^Start cooking/ }).click();
 
   await expect(page.getByText("Step 1 of 10")).toBeVisible();
-  await page.getByRole("button", { name: /^Start timer/ }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByRole("button", { name: "Start Water to a boil" }).click();
+  await expect(page.getByRole("button", { name: "Cancel Water to a boil" })).toBeVisible();
+  await page.getByRole("button", { name: /^Next step/ }).click();
   await expect(page.getByText("Step 2 of 10")).toBeVisible();
   await expect(page.getByRole("complementary", { name: "Timers" })).toContainText("Water to a boil");
 
@@ -33,7 +47,7 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await expect(page.getByText("Step 2 of 10")).toBeVisible();
 
   for (let step = 2; step < 10; step++) {
-    await page.getByRole("button", { name: /^(Next|Skip ahead anyway)$/ }).click();
+    await page.getByRole("button", { name: /^(Next step|Skip ahead anyway)/ }).click();
     await expect(page.getByText(`Step ${step + 1} of 10`)).toBeVisible();
   }
   await page.getByRole("button", { name: "Done cooking" }).click();
@@ -66,6 +80,55 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await expect(page.getByText("No photo of this one yet.")).toBeVisible();
 });
 
+test("several timers run at once, survive a reload, and a finished one waits for Got it", async ({ page }) => {
+  await page.clock.install();
+  await startPomodoro(page);
+  const timers = page.getByRole("complementary", { name: "Timers" });
+  await timers.getByRole("button", { name: "Start Water to a boil" }).click();
+
+  const add = page.getByRole("button", { name: "Add a timer" });
+  const sheet = page.getByRole("dialog", { name: "Add a timer" });
+  await add.click();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(add).toBeFocused();
+  await expect(page.getByText("Step 1 of 10")).toBeVisible();
+
+  await addTimer(page, "1 min");
+  await expect(add).toBeFocused();
+  await addTimer(page, "5 min");
+  await expect(timers.getByRole("timer")).toHaveCount(3);
+  await page.reload();
+  await expect(timers.getByRole("timer")).toHaveCount(3);
+
+  await page.clock.fastForward(61_000);
+  const ready = timers.getByRole("button", { name: /^Timer is ready/ });
+  await expect(ready).toContainText("Got it");
+  await expect(timers.getByRole("timer")).toHaveCount(2);
+  await ready.click();
+  await expect(ready).toHaveCount(0);
+
+  await page.clock.fastForward(8 * 60_000);
+  await timers.getByRole("button", { name: "Got it: Water to a boil" }).click();
+  await expect(timers.getByRole("button", { name: "Run Water to a boil again" })).toBeVisible();
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("a long step scrolls while its timer and Next stay in view", async ({ page }) => {
+    await startPomodoro(page);
+    const words = page.getByRole("region", { name: "Step", exact: true });
+    const text = words.getByRole("heading", { level: 1 }).locator("+ p");
+    await text.evaluate((p) => (p.textContent = "Cut off the ends, then wash and drain. ".repeat(40)));
+    await expect(page.getByRole("button", { name: /^Next step/ })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Start Water to a boil" })).toBeInViewport({ ratio: 1 });
+    expect(await words.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+  });
+});
+
 test("a member imports a pasted recipe, saves it, and deletes it", async ({ page }) => {
   const email = `e2e-${Date.now()}@example.com`;
   await page.goto("/signup");
@@ -96,8 +159,7 @@ test("a member imports a pasted recipe, saves it, and deletes it", async ({ page
   await page.getByRole("button", { name: "Turn into steps" }).click();
 
   const editor = page.getByRole("form", { name: "New recipe" });
-  // Haiku reads the recipe for real here, which can outlast the default five seconds.
-  await expect(editor).toBeVisible({ timeout: 20_000 });
+  await expect(editor).toBeVisible();
   await expect(editor.locator("svg").first()).toBeVisible();
   await editor.getByRole("button", { name: "Save recipe" }).click();
 

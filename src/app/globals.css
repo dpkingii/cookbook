@@ -168,6 +168,7 @@
   --rule: #e3e5e0;
   --live: #c43d22;
   --live-tint: #fbede9;
+  --live-soft: color-mix(in srgb, var(--live) 45%, white);
   --button: var(--ink);
   --wash: color-mix(in srgb, var(--ink) 6%, transparent);
   --danger: #9b1c1c;

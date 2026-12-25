@@ -1,55 +1,57 @@
 "use client";
 
 import type { Recipe } from "@/lib/recipe/types";
-import { otherTimers, remainingMs, ringingTimers, type PlayerState } from "@/lib/player";
-import { focusRing, wideColumn } from "./focus";
-import { formatClock } from "./format";
+import {
+  acknowledgeTimer,
+  addTimer,
+  cancelTimer,
+  otherTimers,
+  ringingTimers,
+  startStepTimer,
+  timersForStep,
+  type PlayerState,
+} from "@/lib/player";
+import { unlockAudio } from "@/lib/kitchen/chime";
+import { AddTimer } from "./AddTimer";
+import { StepTimers } from "./StepTimers";
+import { TimerRow } from "./TimerRow";
+import type { Run } from "./useSession";
 
-export function TimerDock({
-  recipe,
-  state,
-  now,
-  onAcknowledge,
-}: {
-  recipe: Recipe;
-  state: PlayerState;
-  now: number;
-  onAcknowledge: (timerId: string) => void;
-}) {
-  const ringing = ringingTimers(state);
-  const running = otherTimers(state).filter((t) => t.status === "running");
-  if (ringing.length === 0 && running.length === 0) return null;
+export function TimerDock({ recipe, state, now, run }: { recipe: Recipe; state: PlayerState; now: number; run: Run }) {
+  const others = otherTimers(state);
+  const acknowledge = (id: string) => run((ctx) => acknowledgeTimer(ctx, id));
+  const cancel = (id: string) => run((ctx) => cancelTimer(ctx, id));
+  // After a reload mid-cook, the first tap here is what lets the chime play again.
+  const start = (command: Parameters<Run>[0]) => {
+    unlockAudio();
+    run(command);
+  };
 
   return (
-    <aside aria-label="Timers" className="border-t border-[var(--rule)] bg-white">
-      <ul className={`mx-auto w-full max-w-xl divide-y divide-[var(--rule)] px-5 ${wideColumn}`}>
-        {ringing.map((t) => (
-          <li key={t.id}>
-            <button
-              type="button"
-              onClick={() => onAcknowledge(t.id)}
-              className={`my-2 flex min-h-14 w-full items-center justify-between gap-3 rounded-[16px] bg-[var(--live-tint)] p-3 text-left ${focusRing}`}
-            >
-              <span>
-                <span className="tag mb-1">Ready{t.stepIndex !== null && ` · Step ${t.stepIndex + 1}`}</span>
-                <span className="block text-xl font-semibold leading-tight">{t.label} is ready</span>
-                <span className="block text-base text-[var(--mute)]">
-                  {(t.stepIndex !== null && recipe.steps[t.stepIndex].cue) || "Check it now."}
-                </span>
-              </span>
-              <span className="shrink-0 rounded-[12px] border border-[var(--rule)] bg-white px-4 py-2.5 text-base font-medium">Got it</span>
-            </button>
-          </li>
+    <aside aria-label="Timers" className="flex flex-col gap-2">
+      {/* A log reads out each newly finished timer once, and stays quiet when one is dismissed. */}
+      <div role="log" aria-live="assertive" aria-relevant="additions" className="sr-only">
+        {ringingTimers(state).map((t) => (
+          <p key={t.id}>{t.label} is ready</p>
         ))}
-        {running.map((t) => (
-          <li key={t.id} className="flex min-h-11 items-center justify-between gap-3 py-1">
-            <span className="text-base">{t.label}</span>
-            <span className="text-2xl font-semibold tabular-nums">
-              {formatClock(remainingMs(t, now))}
-            </span>
-          </li>
-        ))}
-      </ul>
+      </div>
+      <StepTimers
+        key={state.currentStep}
+        planned={recipe.steps[state.currentStep].timers}
+        started={timersForStep(state, state.currentStep)}
+        now={now}
+        paused={state.paused}
+        onStart={(i) => start((ctx) => startStepTimer(ctx, i))}
+        onCancel={cancel}
+        onAcknowledge={acknowledge}
+      />
+      <TimerRow recipe={recipe} timers={others} now={now} onAcknowledge={acknowledge} onCancel={cancel}>
+        <AddTimer
+          alone={!others.some((t) => t.status === "running") && others.length !== 1}
+          disabled={state.paused}
+          onAdd={(seconds) => start((ctx) => addTimer(ctx, seconds))}
+        />
+      </TimerRow>
     </aside>
   );
 }

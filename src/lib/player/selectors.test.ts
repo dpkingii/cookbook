@@ -14,7 +14,6 @@ import {
   ringingTimers,
   stepProgress,
   summary,
-  timerForStep,
   timersForStep,
 } from "./selectors";
 import { sequentialIds } from "./testing";
@@ -228,13 +227,9 @@ describe("a timer the cook added", () => {
   });
 });
 
-describe("ringingTimers and timerForStep", () => {
-  it("finds ringing timers anywhere and the latest timer for a step", () => {
+describe("ringingTimers", () => {
+  it("finds ringing timers anywhere", () => {
     const s = cook().run(startStepTimer);
-    const first = s.state.timers[0].id;
-    s.run((c) => cancelTimer(c, first)).run(startStepTimer);
-    expect(timerForStep(s.state, 0)?.id).not.toBe(first);
-    expect(timerForStep(s.state, 1)).toBeNull();
     s.at(480_000).tick();
     expect(ringingTimers(s.state).map((t) => t.stepIndex)).toEqual([0]);
   });

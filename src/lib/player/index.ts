@@ -48,6 +48,5 @@ export {
   ringingTimers,
   stepProgress,
   summary,
-  timerForStep,
   timersForStep,
 } from "./selectors";
