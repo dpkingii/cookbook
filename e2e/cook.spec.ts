@@ -93,8 +93,6 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await page.getByLabel("One note for next time").fill("More basil.");
   await page.getByRole("button", { name: "Save this cook" }).click();
   await expect(page.getByRole("dialog", { name: /^Water to a boil still has/ })).toBeVisible();
-  // Any sooner would pass for the second half of a double tap.
-  await page.waitForTimeout(700);
   await page.getByRole("button", { name: "Finish anyway" }).click();
   await expect(page.getByText("Session logged")).toBeVisible();
   await expect(page.getByText("Photo saved")).toBeVisible();

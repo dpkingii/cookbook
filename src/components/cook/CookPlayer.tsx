@@ -32,7 +32,7 @@ import { TimesUp } from "./TimesUp";
 import { StepScreen } from "./StepScreen";
 import { FinishScreen } from "./FinishScreen";
 import { useFinishDraft } from "./useFinishDraft";
-import { DOUBLE_TAP_MS } from "./useTapGuard";
+import { DOUBLE_TAP_MS, SAME_SPOT_PX } from "./useTapGuard";
 
 const GESTURES = ["pointerup", "click", "keydown"];
 
@@ -57,6 +57,7 @@ export function CookPlayer({
   const draft = useFinishDraft();
   const [question, setQuestion] = useState<{ ending: Ending; go: () => void } | null>(null);
   const questionChangedAt = useRef(0);
+  const lastTap = useRef({ x: 0, y: 0 });
   const focusStep = useRef(false);
   const recipeHref = `/recipes/${recipe.id}${scale}`;
   const timers = activeTimers(state);
@@ -118,7 +119,11 @@ export function CookPlayer({
 
   /** A question comes and goes under the finger, so the second half of a double tap would answer it or land on what it covered. */
   const dropDoubleTap = (e: MouseEvent) => {
+    const { x, y } = lastTap.current;
+    lastTap.current = { x: e.clientX, y: e.clientY };
+    const keyed = e.detail === 0;
     if (Date.now() - questionChangedAt.current >= DOUBLE_TAP_MS) return;
+    if (!keyed && Math.hypot(e.clientX - x, e.clientY - y) >= SAME_SPOT_PX) return;
     e.preventDefault();
     e.stopPropagation();
   };

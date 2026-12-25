@@ -1,7 +1,7 @@
 import { useCallback, useRef, type MouseEvent } from "react";
 
 export const DOUBLE_TAP_MS = 600;
-const SAME_SPOT_PX = 25;
+export const SAME_SPOT_PX = 25;
 
 export type TapGuard = (event: MouseEvent<HTMLElement>) => boolean;
 
