@@ -111,6 +111,8 @@ test("a guest cooks a recipe end to end and a reload resumes mid-cook", async ({
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No photo of this one yet.")).toBeVisible();
   await page.getByLabel("Photo of your dish").setInputFiles({ name: "plate.png", mimeType: "image/png", buffer: PLATE });
+  await expect(photo).toBeVisible();
+});
 
 test("several timers run at once, survive a reload, and a finished one waits for Got it", async ({ page }) => {
   await page.clock.install();
@@ -479,7 +481,73 @@ test("a cook in progress can be picked up from Home", async ({ page }) => {
   await expect(card).toContainText("Step 2 of 10");
   await card.click();
   await expect(page.getByText("Step 2 of 10")).toBeVisible();
+  await page.getByRole("link", { name: "Close, back to the recipe" }).click();
+  await page.getByRole("link", { name: "Resume cooking" }).click();
+  await expect(page.getByText("Step 2 of 10")).toBeVisible();
 });
+
+test("Back on a recipe returns to the page before it, or Home when that was not in the app", async ({ page }) => {
+  await page.goto("/recipes?q=basil");
+  await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
+  await expect(page.getByRole("link", { name: "Start cooking" })).toBeVisible();
+  await page.getByRole("link", { name: "More servings" }).click();
+  await expect(page).toHaveURL(/serves=/);
+  const recipe = page.url();
+  await page.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(page).toHaveURL(/\/recipes\?q=basil$/);
+
+  const direct = await page.context().newPage();
+  await direct.goto("data:text/html,elsewhere");
+  await direct.goto(recipe);
+  await direct.getByRole("link", { name: "Back", exact: true }).click();
+  await expect(direct.getByRole("heading", { level: 1, name: "What are you cooking?" })).toBeVisible();
+});
+
+test("the navigation marks the tab a page belongs to, and the rail the page itself", async ({ page }) => {
+  const current = page.getByRole("navigation", { name: "Main" }).locator("[aria-current=page]");
+  for (const [path, tab] of [["/recipes", "Home"], ["/my", "Profile"], ["/history", "Profile"], ["/skills", "Profile"]]) {
+    await page.goto(path);
+    await expect(current).toHaveText([tab]);
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const [path, name] of [["/my", "My recipes"], ["/history", "History"], ["/skills", "Skills"], ["/profile", "Profile"], ["/recipes", "Home"]]) {
+    await page.goto(path);
+    await expect(current).toHaveText([name]);
+  }
+  await page.getByRole("link", { name: /Garlic & Basil Pomodoro/ }).first().click();
+  await expect(page.getByRole("link", { name: "Start cooking" })).toBeVisible();
+  await expect(current).toHaveText(["Home"]);
+});
+
+for (const width of [390, 1280]) {
+  test(`Home's loading blocks sit where its content lands at ${width} wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/profile");
+    let load = () => {};
+    const held = new Promise<void>((resolve) => (load = resolve));
+    await page.route(/\/\?_rsc=/, async (route) => {
+      if (!route.request().headers()["next-router-prefetch"]) await held;
+      await route.continue();
+    });
+    // The loading page comes with the prefetch of Home.
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home", exact: true }).click();
+    const box = async (selector: string) => {
+      const { x, y, width: w, height } = (await page.locator(selector).first().boundingBox())!;
+      return { x, y, w, height };
+    };
+    const blocks = "main [aria-busy] > ";
+    await expect(page.locator("main [aria-busy]")).toBeVisible();
+    const before = [await box(`${blocks} .grid >> nth=0 >> div >> nth=0`), await box(`${blocks} .grid >> nth=0 >> div >> nth=1`), await box(`${blocks} .grid >> nth=1 >> .tile`)];
+    const title = await box(`${blocks} div >> nth=0`);
+    load();
+    const heading = page.getByRole("heading", { level: 1, name: "What are you cooking?" });
+    await expect(heading).toBeVisible();
+    const after = [await box("main input[type=search]"), await box("main a[href*='from=link']"), await box("main li .tile")];
+    for (const [i, place] of after.entries()) for (const side of ["x", "y", "w", "height"] as const) expect(Math.abs(place[side] - before[i][side]), `${i} ${side}`).toBeLessThanOrEqual(1);
+    expect((await box("main h1")).height).toBe(title.height);
+  });
+}
 
 test("dish pictures are drawn as they come into view, without moving the page", async ({ page }) => {
   await page.goto("/");

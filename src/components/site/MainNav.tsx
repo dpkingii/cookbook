@@ -25,8 +25,11 @@ const row = (here: boolean) =>
 /** A bottom bar on phones and a side rail from laptop width up. Only one of the two is ever displayed. */
 export function MainNav({ noBar = false }: { noBar?: boolean }) {
   const path = usePathname();
-  const isHere = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
-  const current = (href: string) => (isHere(href) ? ("page" as const) : undefined);
+  const under = (href: string) => path === href || path.startsWith(`${href}/`);
+  const isHere = (href: string) => (href === "/" ? path === "/" || (under("/recipes") && !under("/recipes/new")) : under(href));
+  // The bar has no room for the pages in MORE, which are reached from Profile.
+  const isTab = (href: string) => isHere(href) || (href === "/profile" && MORE.some((page) => under(page.href)));
+  const current = (here: boolean) => (here ? ("page" as const) : undefined);
 
   return (
     <>
@@ -40,9 +43,9 @@ export function MainNav({ noBar = false }: { noBar?: boolean }) {
               <Link
                 key={href}
                 href={href}
-                aria-current={current(href)}
+                aria-current={current(isTab(href))}
                 className={`grid min-h-14 place-items-center content-center gap-1 rounded-[12px] text-xs font-semibold ${focus} ${
-                  isHere(href) ? "text-[var(--live)]" : "text-[var(--mute)]"
+                  isTab(href) ? "text-[var(--live)]" : "text-[var(--mute)]"
                 }`}
               >
                 <Icon aria-hidden size={22} strokeWidth={1.75} />
@@ -63,7 +66,7 @@ export function MainNav({ noBar = false }: { noBar?: boolean }) {
         <ul className="mt-6">
           {MAIN.map(({ href, name, Icon }) => (
             <li key={href}>
-              <Link href={href} aria-current={current(href)} className={row(isHere(href))}>
+              <Link href={href} aria-current={current(isHere(href))} className={row(isHere(href))}>
                 <Icon aria-hidden size={20} strokeWidth={1.75} className={isHere(href) ? "text-[var(--live)]" : ""} />
                 {name}
               </Link>
@@ -73,7 +76,7 @@ export function MainNav({ noBar = false }: { noBar?: boolean }) {
         <ul className="mt-6 border-t border-[var(--rule)] pt-6">
           {MORE.map(({ href, name }) => (
             <li key={href}>
-              <Link href={href} aria-current={current(href)} className={row(isHere(href))}>
+              <Link href={href} aria-current={current(isHere(href))} className={row(isHere(href))}>
                 {name}
               </Link>
             </li>
