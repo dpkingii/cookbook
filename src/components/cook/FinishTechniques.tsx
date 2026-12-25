@@ -21,7 +21,7 @@ function Meter({ count }: { count: number }) {
   return (
     <div role="img" aria-label={`${Math.min(count, SOLID)} of ${SOLID}`} className="flex shrink-0 gap-1">
       {Array.from({ length: SOLID }, (_, n) => (
-        <span key={n} className={`h-1 w-8 ${n < count ? "bg-[var(--ink)]" : "bg-[var(--rule)]"}`} />
+        <span key={n} className={`h-1 w-8 rounded-full ${n < count ? "bg-[var(--ink)]" : "bg-[var(--rule)]"}`} />
       ))}
     </div>
   );
@@ -41,19 +41,19 @@ export function FinishTechniques({
   return (
     <>
       <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label-caps">Techniques today</p>
-        <h1 tabIndex={-1} className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] outline-none">
+        <p className="label">Techniques today</p>
+        <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] outline-none">
           {headline(techniques.items)}
         </h1>
 
         <ul className="mt-6 border-b border-[var(--rule)]">
           {techniques.items.map(({ technique, count, first }) => (
             <li key={technique} className="border-t border-[var(--rule)] py-3">
-              <p className={first ? "tag" : "label-caps"}>
+              <p className={first ? "tag" : "label"}>
                 {first ? "First time" : `${ordinal(count)} time`}
               </p>
               <div className="mt-1 flex items-center justify-between gap-4">
-                <div className="font-serif text-2xl font-medium leading-tight">
+                <div className="text-2xl font-semibold leading-tight">
                   <TechniqueNote technique={technique} />
                 </div>
                 <Meter count={count} />
@@ -66,8 +66,8 @@ export function FinishTechniques({
         </ul>
 
         <div className={`${listRow} !border-t-0`}>
-          <span className="label-caps">Techniques</span>
-          <span className="font-serif text-2xl font-medium tabular-nums">
+          <span className="label">Techniques</span>
+          <span className="text-2xl font-semibold tabular-nums">
             {techniques.practised} of {techniques.total}
           </span>
         </div>

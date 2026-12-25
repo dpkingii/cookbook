@@ -18,7 +18,7 @@ export function CookClock({ recipe, state, now }: { recipe: Recipe; state: Playe
     <div className="flex shrink-0 flex-col items-end gap-1">
       <p className="flex items-baseline gap-1.5 whitespace-nowrap tabular-nums">
         <span className="sr-only">Cooking for </span>
-        <span className="font-serif text-xl font-medium leading-none">{formatElapsed(ms)}</span>
+        <span className="text-xl font-semibold leading-none">{formatElapsed(ms)}</span>
         {estimate > 0 && (
           <span className="text-sm text-[var(--mute)]">
             <span aria-hidden>/ </span>
@@ -29,8 +29,8 @@ export function CookClock({ recipe, state, now }: { recipe: Recipe; state: Playe
         )}
       </p>
       {estimate > 0 && (
-        <span aria-hidden className="block h-1 w-full min-w-16 border border-[var(--ink)]">
-          <span className="block h-full bg-[var(--ink)]" style={{ width: `${share * 100}%` }} />
+        <span aria-hidden className="block h-1 w-full min-w-16 overflow-hidden rounded-full bg-[var(--rule)]">
+          <span className="block h-full rounded-full bg-[var(--live)]" style={{ width: `${share * 100}%` }} />
         </span>
       )}
     </div>

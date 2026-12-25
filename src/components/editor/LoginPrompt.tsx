@@ -3,7 +3,7 @@ import { sectionTitle } from "./ui";
 
 export function LoginPrompt({ message = "Log in to save recipes" }: { message?: string }) {
   return (
-    <div role="alert" className="border border-[var(--ink)] p-4 text-base">
+    <div role="alert" className="rounded-[16px] border border-[var(--rule)] p-4 text-base">
       <p className={`${sectionTitle} text-xl`}>{message}</p>
       <p className="mt-1">
         <a href="/login" target="_blank" className={textLink}>

@@ -51,9 +51,9 @@ export default async function ProfilePage() {
     .slice(0, 6);
 
   return (
-    <AppShell tone="mint">
-      <p className="label-caps">Profile</p>
-      <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">
+    <AppShell>
+      <p className="label">Profile</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
         {member ? (member.name ?? member.email) : "Guest"}
       </h1>
 
@@ -78,13 +78,13 @@ export default async function ProfilePage() {
 
       {plates.length > 0 && (
         <section aria-labelledby="plates" className="mt-10">
-          <h2 id="plates" className="label-caps">
+          <h2 id="plates" className="label">
             Your plates
           </h2>
           <ul className="mt-3 grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-6">
             {plates.map((e) => (
               <li key={e.id}>
-                <Link href={`/history/${e.id}`} className={`sheet block transition-transform hover:-translate-y-0.5 motion-reduce:transition-none ${ring}`}>
+                <Link href={`/history/${e.id}`} className={`sheet block overflow-hidden ${ring}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
                   <img
                     src={photoUrl(e.id, e.photoVersion!)}
@@ -102,7 +102,7 @@ export default async function ProfilePage() {
       <div className="lg:mt-12 lg:grid lg:grid-cols-2 lg:content-start lg:gap-x-16">
         <section aria-labelledby="week" className="mt-8 lg:col-start-1 lg:mt-0">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 id="week" className="label-caps">
+            <h2 id="week" className="label">
               This week
             </h2>
             <p className="text-sm text-[var(--mute)]">Days cooked: {days} of 7</p>
@@ -123,7 +123,7 @@ export default async function ProfilePage() {
               className={`group flex min-h-16 items-center justify-between gap-4 border-t border-[var(--rule)] py-3 ${ring}`}
             >
               <span>
-                <span className="block font-serif text-xl font-medium group-hover:underline group-hover:decoration-[var(--rule)] group-hover:underline-offset-4">
+                <span className="block text-xl font-semibold group-hover:underline group-hover:decoration-[var(--rule)] group-hover:underline-offset-4">
                   {l.name}
                 </span>
                 <span className="block text-sm text-[var(--mute)]">{l.note}</span>
@@ -136,7 +136,7 @@ export default async function ProfilePage() {
         </nav>
 
         <section aria-labelledby="account" className="mt-10 lg:col-start-1">
-          <h2 id="account" className="label-caps">
+          <h2 id="account" className="label">
             Account
           </h2>
           {member ? (

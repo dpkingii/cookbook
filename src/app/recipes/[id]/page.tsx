@@ -39,13 +39,13 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   ];
 
   return (
-    <AppShell tone="pink">
+    <AppShell>
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-start lg:gap-14">
         <div>
-          <p className="label-caps">
+          <p className="label">
             {recipe.cuisine} · {recipe.difficulty}
           </p>
-          <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl xl:text-5xl xl:leading-[1.05]">
+          <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] sm:text-4xl xl:text-5xl xl:leading-[1.05]">
             {recipe.title}
           </h1>
           {recipe.description && <p className="mt-3 text-base text-[var(--mute)]">{recipe.description}</p>}
@@ -61,8 +61,8 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
           <dl className="sheet mt-6 grid grid-cols-4 gap-x-2 px-3 py-4 sm:px-4">
             {facts.map(([term, value]) => (
               <div key={term}>
-                <dt className="label-caps">{term}</dt>
-                <dd className="mt-1 whitespace-nowrap font-serif text-xl font-medium tabular-nums sm:text-2xl lg:text-xl xl:text-2xl">{value}</dd>
+                <dt className="label">{term}</dt>
+                <dd className="mt-1 whitespace-nowrap text-xl font-semibold tabular-nums sm:text-2xl lg:text-xl xl:text-2xl">{value}</dd>
               </div>
             ))}
           </dl>
@@ -96,7 +96,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
 
           <section aria-labelledby="need" className="mt-10">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="need" className="label-caps">
+              <h2 id="need" className="label">
                 You&rsquo;ll need
               </h2>
               {saved.servings === null ? (

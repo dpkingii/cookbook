@@ -18,8 +18,8 @@ function Icon({ d }: { d: string }) {
 }
 
 const focus = "focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--ink)]";
-const tab = `grid min-h-14 place-items-center content-center gap-1 text-[0.625rem] font-semibold uppercase tracking-[0.1em] ${focus}`;
-const row = `flex min-h-12 items-center gap-3 px-3 text-base ${focus}`;
+const tab = `grid min-h-14 place-items-center content-center gap-1 text-xs font-semibold ${focus}`;
+const row = `flex min-h-12 items-center gap-3 rounded-[12px] px-3 text-base ${focus}`;
 
 const MORE = [
   { href: "/history", name: "History" },
@@ -32,7 +32,7 @@ const MORE = [
 export function MainNav() {
   const path = usePathname();
   const on = path === "/" ? "home" : path === "/cook" ? "cook" : path.startsWith("/profile") ? "profile" : null;
-  const tone = (key: string) => (on === key ? "text-[var(--ink)]" : "text-[var(--mute)]");
+  const tone = (key: string) => (on === key ? "text-[var(--live)]" : "text-[var(--mute)]");
   const current = (key: string) => (on === key ? ("page" as const) : undefined);
 
   return (
@@ -47,7 +47,7 @@ export function MainNav() {
             Home
           </Link>
           <Link href="/cook" aria-current={current("cook")} className={`${tab} text-[var(--ink)]`}>
-            <span className="grid h-10 w-16 place-items-center border-2 border-[var(--ink)] bg-[var(--tomato)] text-[var(--ink)]">
+            <span className="grid h-10 w-16 place-items-center rounded-[14px] bg-[var(--button)] text-white">
               <Icon d={icons.cook} />
             </span>
             Cook
@@ -63,14 +63,14 @@ export function MainNav() {
         aria-label="Main"
         className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-[var(--rule)] bg-white px-5 pb-6 pt-9 lg:flex"
       >
-        <Link href="/" className={`px-3 font-serif text-3xl font-medium tracking-[-0.02em] ${focus}`}>
+        <Link href="/" className={`px-3 text-3xl font-bold tracking-[-0.02em] ${focus}`}>
           Cookbook
         </Link>
 
         <Link
           href="/cook"
           aria-current={current("cook")}
-          className={`mt-9 flex min-h-12 items-center gap-3 border-2 border-[var(--ink)] bg-[var(--tomato)] px-3 text-base font-bold text-[var(--ink)] transition-transform duration-100 hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none motion-reduce:transition-none focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]`}
+          className={`mt-9 flex min-h-[52px] items-center gap-3 rounded-[14px] bg-[var(--button)] px-4 text-base font-semibold text-white hover:opacity-90 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]`}
         >
           <Icon d={icons.cook} />
           Cook
@@ -88,7 +88,7 @@ export function MainNav() {
                 href={href}
                 aria-current={current(key)}
                 className={`${row} ${
-                  on === key ? "bg-[var(--ink)] font-semibold text-white" : "text-[var(--ink)] hover:bg-[var(--wash)]"
+                  on === key ? "bg-[var(--tile)] font-semibold text-[var(--ink)]" : "text-[var(--ink)] hover:bg-[var(--wash)]"
                 }`}
               >
                 <Icon d={icons[key]} />
@@ -98,7 +98,7 @@ export function MainNav() {
           ))}
         </ul>
 
-        <p className="label-caps mt-9 px-3">Yours</p>
+        <p className="label mt-9 px-3">Yours</p>
         <ul className="mt-1">
           {MORE.map((l) => {
             const here = path === l.href || (l.href !== "/recipes/new" && path.startsWith(`${l.href}/`));
@@ -107,8 +107,8 @@ export function MainNav() {
                 <Link
                   href={l.href}
                   aria-current={here ? "page" : undefined}
-                  className={`flex min-h-10 items-center px-3 text-base ${focus} ${
-                    here ? "bg-[var(--ink)] font-semibold text-white" : "text-[var(--ink)] hover:bg-[var(--wash)]"
+                  className={`flex min-h-11 items-center rounded-[12px] px-3 text-base ${focus} ${
+                    here ? "bg-[var(--tile)] font-semibold text-[var(--ink)]" : "text-[var(--ink)] hover:bg-[var(--wash)]"
                   }`}
                 >
                   {l.name}

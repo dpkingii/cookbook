@@ -9,8 +9,8 @@ import { Footer } from "./Footer";
 function Frame({ caption, className = "", large = false, children }: { caption: string; className?: string; large?: boolean; children: ReactNode }) {
   return (
     <figure className={`sheet p-2 ${className}`}>
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[var(--wash)]">{children}</div>
-      <figcaption className={`px-1 pb-1 pt-3 ${large ? "font-serif text-xl font-medium leading-snug" : "text-sm font-semibold"}`}>
+      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[12px] bg-[var(--wash)]">{children}</div>
+      <figcaption className={`px-1 pb-1 pt-3 ${large ? "text-xl font-semibold leading-snug" : "text-sm font-semibold"}`}>
         {caption}
       </figcaption>
     </figure>
@@ -43,8 +43,8 @@ export function FinishPhoto({
   return (
     <>
       <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label-caps">Plate up</p>
-        <h1 tabIndex={-1} className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] outline-none sm:text-4xl">
+        <p className="label">Plate up</p>
+        <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] outline-none sm:text-4xl">
           {preview ? "That is your cooking." : "Take a photo of your plate."}
         </h1>
         <p className="mt-3 text-lg leading-snug text-[var(--mute)]">

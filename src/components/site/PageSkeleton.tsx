@@ -1,10 +1,10 @@
-import { AppShell, type Tone } from "./AppShell";
+import { AppShell } from "./AppShell";
 
-const block = "bg-[var(--wash)] motion-safe:animate-pulse";
+const block = "rounded-[12px] bg-[var(--wash)] motion-safe:animate-pulse";
 
-export function PageSkeleton({ label, tone, rows = 6 }: { label: string; tone: Tone; rows?: number }) {
+export function PageSkeleton({ label, rows = 6 }: { label: string; rows?: number }) {
   return (
-    <AppShell tone={tone}>
+    <AppShell>
       <div aria-busy="true">
         <p className="sr-only" role="status">
           {label}

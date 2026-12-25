@@ -17,7 +17,7 @@ export const VESSEL_LABEL: Record<Vessel, string> = {
 
 export const inputClass = cn(
   input,
-  "min-h-11 aria-[invalid=true]:border-[var(--danger)] aria-[invalid=true]:outline-[var(--accent)] disabled:opacity-60",
+  "min-h-11 aria-[invalid=true]:border-[var(--danger)] aria-[invalid=true]:outline-[var(--ink)] disabled:opacity-60",
 );
 
 export const primaryButton = cn(buttonPrimary, "gap-2 disabled:cursor-wait");

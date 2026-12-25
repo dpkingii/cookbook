@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { TECHNIQUE_STATION, type Recipe, type Station } from "@/lib/recipe/types";
-import type { Tone } from "@/components/site/AppShell";
+import type { Recipe } from "@/lib/recipe/types";
 import { lastWith, type PastCook } from "@/lib/sessions/past-cook";
 import {
   acknowledgeTimer,
@@ -26,9 +25,6 @@ import { StepScreen } from "./StepScreen";
 import { StepBar } from "./StepBar";
 import { FinishScreen } from "./FinishScreen";
 import { TimerDock } from "./TimerDock";
-
-/** Each station has its own pastel, which tints the stage's shadow and the current step. */
-const STATION_TONE: Record<Station, Tone> = { board: "mint", bowl: "lilac", pan: "tomato", pot: "sky", oven: "pink", rest: "sky" };
 
 export function CookPlayer({ recipe, past }: { recipe: Recipe; past: PastCook[] }) {
   const { state, now, ready, run, flush, sessionId } = useSession(recipe);
@@ -63,14 +59,12 @@ export function CookPlayer({ recipe, past }: { recipe: Recipe; past: PastCook[] 
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const tone = showWrapUp ? "pink" : cooking ? STATION_TONE[TECHNIQUE_STATION[recipe.steps[state.currentStep].technique]] : "tomato";
-
-  if (!ready) return <div data-tone="tomato" className="min-h-dvh bg-[var(--bg)]" />;
+  if (!ready) return <div className="min-h-dvh bg-[var(--bg)]" />;
 
   return (
-    <div data-tone={tone} className="flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--ink)]">
+    <div className="flex min-h-dvh flex-col bg-[var(--bg)] text-[var(--ink)]">
       <header className={`mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-5 pt-2 ${showWrapUp ? "" : wideColumn}`}>
-        <Link href={`/recipes/${recipe.id}`} className="label-caps flex min-h-11 items-center truncate hover:text-[var(--ink)]">
+        <Link href={`/recipes/${recipe.id}`} className="label flex min-h-11 items-center truncate hover:text-[var(--ink)]">
           {recipe.title}
         </Link>
         {!showWrapUp && state.phase !== "finished" && (

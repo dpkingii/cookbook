@@ -13,7 +13,7 @@ function Empty({ href, action, children }: { href: string; action: string; child
   return (
     <p className="border-t border-[var(--rule)] pt-4 text-base text-[var(--mute)]">
       {children}{" "}
-      <Link href={href} className={`${textLink} text-[var(--ink)]`}>
+      <Link href={href} className={textLink}>
         {action}
       </Link>
     </p>
@@ -31,10 +31,10 @@ export default async function MyRecipesPage({ searchParams }: { searchParams: Pr
     : [null, []];
 
   return (
-    <AppShell tone="lilac">
+    <AppShell>
       <BackLink />
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">My recipes</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">My recipes</h1>
         {member && (
           <Link href="/recipes/new" className={buttonPrimary}>
             New recipe
@@ -44,7 +44,7 @@ export default async function MyRecipesPage({ searchParams }: { searchParams: Pr
 
       {!mine ? (
         <section className="mt-8 border-t border-[var(--rule)] pt-6">
-          <h2 className="font-serif text-2xl font-medium">Log in to keep your own recipes</h2>
+          <h2 className="text-2xl font-semibold">Log in to keep your own recipes</h2>
           <p className="mt-2 max-w-md text-base text-[var(--mute)]">
             Paste a recipe or a link, fix the steps, and cook it like any other. You need an account to save it.
           </p>
@@ -60,7 +60,7 @@ export default async function MyRecipesPage({ searchParams }: { searchParams: Pr
       ) : (
         <>
           <section aria-labelledby="mine-heading" className="mt-8">
-            <h2 id="mine-heading" className="label-caps mb-2">
+            <h2 id="mine-heading" className="label mb-2">
               Your recipes · {mine.total}
             </h2>
             {mine.rows.length ? (
@@ -75,7 +75,7 @@ export default async function MyRecipesPage({ searchParams }: { searchParams: Pr
             )}
           </section>
           <section aria-labelledby="favourites-heading" className="mt-10">
-            <h2 id="favourites-heading" className="label-caps mb-2">
+            <h2 id="favourites-heading" className="label mb-2">
               Favourites · {favourites.length}
             </h2>
             {favourites.length ? (

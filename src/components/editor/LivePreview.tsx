@@ -16,7 +16,7 @@ export function LivePreview({ recipe, stepIndex }: { recipe: Recipe; stepIndex: 
       className="sticky top-0 z-20 -mx-5 border-b border-[var(--rule)] bg-white px-5 py-2 sm:-mx-6 sm:px-6 lg:col-start-2 lg:row-start-1 lg:top-4 lg:mx-0 lg:self-start lg:border-b-0 lg:p-0"
     >
       <div className="flex items-center gap-3 lg:block">
-        <div className="w-36 shrink-0 border border-[var(--rule)] bg-white lg:w-full">
+        <div className="w-36 shrink-0 overflow-hidden rounded-[16px] border border-[var(--rule)] bg-white lg:w-full">
           {step ? (
             <Stage recipe={recipe} stepIndex={stepIndex} progress={step.timer ? progress / 100 : null} />
           ) : (
@@ -25,7 +25,7 @@ export function LivePreview({ recipe, stepIndex }: { recipe: Recipe; stepIndex: 
         </div>
         {step && (
           <div className="min-w-0 flex-1 lg:mt-3">
-            <p className="label-caps">
+            <p className="label">
               Step {stepIndex + 1} of {recipe.steps.length} · {step.technique}
             </p>
             <p className="text-sm text-[var(--mute)] lg:text-base">

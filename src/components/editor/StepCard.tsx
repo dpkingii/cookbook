@@ -58,7 +58,7 @@ export function StepCard({
     >
       <div className={`border-l-2 pl-4 ${active ? "border-[var(--ink)]" : "border-transparent"}`}>
         <div className="flex items-center gap-2">
-          <h3 className="font-serif text-xl font-medium">Step {index + 1}</h3>
+          <h3 className="text-xl font-semibold">Step {index + 1}</h3>
           <span className="ml-auto flex gap-2">
             <button id={`${at}-up`} type="button" className={smallButton} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move step ${index + 1} up`}>
               Up

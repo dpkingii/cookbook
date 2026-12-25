@@ -25,14 +25,14 @@ function Total({ label, before, after, accent }: { label: string; before: number
   return (
     <div className={listRow + " flex-col !items-stretch gap-0"}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="label-caps">{label}</span>
+        <span className="label">{label}</span>
         {delta > 0 && (
-          <span className={`text-sm font-semibold tabular-nums ${accent ? "bg-[var(--ink)] px-1.5 py-0.5 text-white" : "text-[var(--mute)]"}`}>
+          <span className={`text-sm font-semibold tabular-nums ${accent ? "rounded-full bg-[var(--live-tint)] px-2 py-0.5 text-[var(--live)]" : "text-[var(--mute)]"}`}>
             +{formatMinutes(delta)}
           </span>
         )}
       </div>
-      <span className="font-serif text-2xl font-medium tabular-nums">
+      <span className="text-2xl font-semibold tabular-nums">
         {formatMinutes(shown)}
       </span>
     </div>
@@ -45,7 +45,7 @@ function Rows({ recap }: { recap: Recap }) {
       <Total label="Today" before={recap.today.before} after={recap.today.after} accent />
       <Total label="This week" before={recap.week.before} after={recap.week.after} />
       <div className={listRow + " border-b"}>
-        <span className="label-caps">Session</span>
+        <span className="label">Session</span>
         <span className="text-base tabular-nums">
           {ordinal(recap.nth.today!)} today · {ordinal(recap.nth.week!)} this week
         </span>
@@ -64,7 +64,7 @@ function Photo({ photo, title }: { photo: LoggedPhoto; title: string }) {
   return (
     <figure className="sheet mt-6 w-56 -rotate-2 p-2 motion-reduce:rotate-0">
       {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the photo just taken */}
-      <img src={photo.url} alt={`Your ${title}`} className="aspect-[4/3] w-full object-cover" />
+      <img src={photo.url} alt={`Your ${title}`} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
       <figcaption role="status" className="px-1 pt-2 text-sm text-[var(--mute)]">
         {photo.status === "saving" && "Saving your photo…"}
         {photo.status === "saved" && "Photo saved"}
@@ -104,8 +104,8 @@ export function FinishLogged({
   return (
     <>
       <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label-caps">Session logged</p>
-        <h1 tabIndex={-1} className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] outline-none">
+        <p className="label">Session logged</p>
+        <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] outline-none">
           {local.title}
         </h1>
         {photo && <Photo photo={photo} title={local.title} />}
@@ -129,7 +129,7 @@ export function FinishLogged({
           <div role="status" className="mt-8 border-t border-[var(--rule)] pt-3">
             {local.plausible && local.techniques.length > 0 && (
               <div>
-                <p className="label-caps">Practised</p>
+                <p className="label">Practised</p>
                 <p className="mt-1 text-base capitalize">{local.techniques.join(", ")}</p>
               </div>
             )}
@@ -141,7 +141,7 @@ export function FinishLogged({
         {guest && (
           <p className="mt-6 border-t border-[var(--rule)] pt-3 text-base text-[var(--mute)]">
             You are cooking as a guest.{" "}
-            <Link href="/signup" className={`${textLink} text-[var(--ink)]`}>
+            <Link href="/signup" className={textLink}>
               Sign up
             </Link>{" "}
             to keep your history and skills.

@@ -19,7 +19,7 @@ export const metadata = { title: "History" };
 function Section({ id, title, count, children }: { id: string; title: string; count: number; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="mt-10">
-      <h2 id={id} className="label-caps mb-2">
+      <h2 id={id} className="label mb-2">
         {title} · {count}
       </h2>
       <ul className="border-b border-[var(--rule)]">{children}</ul>
@@ -39,7 +39,7 @@ function Finished({ entry, tz }: { entry: SessionEntry; tz: string }) {
           {" · "}
           {formatDuration(entry.durationSeconds ?? 0)}
         </p>
-        <h3 className="mt-1 font-serif text-xl font-medium leading-snug">
+        <h3 className="mt-1 text-xl font-semibold leading-snug">
           <Link href={`/history/${entry.id}`} className={`inline-block py-1 hover:underline hover:decoration-[var(--rule)] hover:underline-offset-4 ${ring}`}>
             {entry.recipe.title}
           </Link>
@@ -53,7 +53,7 @@ function Finished({ entry, tz }: { entry: SessionEntry; tz: string }) {
         <div className="mt-2">
           <TechniqueChips techniques={entry.techniques} />
         </div>
-        {entry.note && <p className="mt-3 border-l border-[var(--ink)] pl-3 font-serif text-lg italic">{entry.note}</p>}
+        {entry.note && <p className="mt-3 border-l border-[var(--rule)] pl-3 text-lg">{entry.note}</p>}
       </div>
       {entry.photoVersion !== null && (
         <Link href={`/history/${entry.id}`} tabIndex={-1} aria-hidden className="shrink-0">
@@ -62,7 +62,7 @@ function Finished({ entry, tz }: { entry: SessionEntry; tz: string }) {
             src={photoUrl(entry.id, entry.photoVersion)}
             alt=""
             loading="lazy"
-            className="h-24 w-24 border-2 border-[var(--ink)] object-cover shadow-[4px_4px_0_var(--room)] sm:h-28 sm:w-36"
+            className="h-24 w-24 rounded-[12px] border border-[var(--rule)] object-cover sm:h-28 sm:w-36"
           />
         </Link>
       )}
@@ -75,7 +75,7 @@ function Unfinished({ entry, live, tz }: { entry: SessionEntry; live: boolean; t
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--rule)] py-3">
       <div className="min-w-0">
-        <p className="font-serif text-xl font-medium leading-snug">{entry.recipe.title}</p>
+        <p className="text-xl font-semibold leading-snug">{entry.recipe.title}</p>
         <p className="text-sm text-[var(--mute)]">
           Started {formatDate(entry.startedAt, tz)}, {formatTime(entry.startedAt, tz)}
         </p>
@@ -95,10 +95,10 @@ export default async function HistoryPage() {
     : { total: 0, finished: [], inProgress: [], abandoned: [] };
 
   return (
-    <AppShell tone="sky" reading>
+    <AppShell reading>
       <BackLink />
-      <p className="label-caps mt-2">History</p>
-      <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">What you have cooked</h1>
+      <p className="label mt-2">History</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">What you have cooked</h1>
       {viewer?.isGuest && total > 0 && <GuestNote />}
 
       {total === 0 && (

@@ -24,8 +24,8 @@ export function StepProgress({
             className={`flex h-11 w-full items-center ${focusRing}`}
           >
             <span
-              className={`block w-full border-2 border-[var(--ink)] transition-[height,background-color] ${
-                n === current ? "h-3.5 bg-[var(--room)]" : completed.includes(n) ? "h-2 bg-[var(--ink)]" : "h-2 bg-transparent"
+              className={`block w-full rounded-full transition-[height,background-color] motion-reduce:transition-none ${
+                n === current ? "h-2.5 bg-[var(--live)]" : completed.includes(n) ? "h-1.5 bg-[var(--live)]" : "h-1.5 bg-[var(--rule)]"
               }`}
             />
           </button>

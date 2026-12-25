@@ -48,34 +48,34 @@ export function StepScreen({
       <StepProgress recipe={recipe} current={i} completed={state.completed} onGoTo={(n) => run((ctx) => goTo(ctx, n))} />
 
       <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start lg:gap-14">
-        <div className="sheet relative mt-1 lg:sticky lg:top-6 lg:mt-0">
+        <div className="sheet relative mt-1 overflow-hidden lg:sticky lg:top-6 lg:mt-0">
           <Stage recipe={recipe} stepIndex={i} progress={stepProgress(state, recipe, now)} />
           <button
             type="button"
             aria-label="Previous step"
             onClick={onBack}
             disabled={i === 0}
-            className={`absolute inset-y-0 left-0 w-1/3 ${focusRing}`}
+            className={`absolute inset-y-0 left-0 w-1/3 rounded-[16px] ${focusRing} focus-visible:outline-offset-[-3px]`}
           />
           <button
             type="button"
             aria-label={last ? "Finish" : "Next step"}
             onClick={onNext}
-            className={`absolute inset-y-0 right-0 w-2/3 ${focusRing}`}
+            className={`absolute inset-y-0 right-0 w-2/3 rounded-[16px] ${focusRing} focus-visible:outline-offset-[-3px]`}
           />
           {state.paused && (
             <div className="absolute inset-0 grid place-items-center bg-white/90">
-              <p className="font-serif text-4xl font-medium tracking-[-0.02em]">Paused</p>
+              <p className="text-4xl font-semibold tracking-[-0.02em]">Paused</p>
             </div>
           )}
         </div>
 
         <div>
-          <div className="label-caps mt-5 lg:mt-1">
+          <div className="label mt-5 lg:mt-1">
             Step {i + 1} of {recipe.steps.length} · <TechniqueNote technique={step.technique} />
             {step.heat && ` · ${step.heat} heat`}
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] sm:text-5xl lg:text-4xl xl:text-5xl">
+          <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] sm:text-5xl lg:text-4xl xl:text-5xl">
             {step.text}
           </h1>
 
@@ -83,7 +83,7 @@ export function StepScreen({
 
           {step.cue && (
             <div className="mt-5">
-              <p className="label-caps">Done when</p>
+              <p className="label">Done when</p>
               <p className="mt-1 text-xl leading-snug">{step.cue}</p>
             </div>
           )}

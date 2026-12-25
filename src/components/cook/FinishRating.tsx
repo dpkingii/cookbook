@@ -28,8 +28,8 @@ export function FinishRating({
   return (
     <>
       <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label-caps">How did it go</p>
-        <h1 tabIndex={-1} className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] outline-none sm:text-4xl">
+        <p className="label">How did it go</p>
+        <h1 tabIndex={-1} className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] outline-none sm:text-4xl">
           How did it turn out?
         </h1>
 
@@ -57,7 +57,7 @@ export function FinishRating({
                   }
                 }}
                 className={`flex min-h-12 w-full items-center gap-4 border-t border-[var(--rule)] px-3 text-left text-lg ${
-                  on ? "border-[var(--ink)] bg-[var(--ink)] font-semibold text-white" : ""
+                  on ? "rounded-[12px] border-[var(--ink)] bg-[var(--ink)] font-semibold text-white" : ""
                 } ${focusRing}`}
               >
                 <span className={`w-4 text-base tabular-nums ${on ? "text-white" : "text-[var(--mute)]"}`}>{n + 1}</span>
@@ -67,7 +67,7 @@ export function FinishRating({
           })}
         </div>
 
-        <label className="label-caps mt-6 block" htmlFor="cook-note">
+        <label className="label mt-6 block" htmlFor="cook-note">
           One note for next time
         </label>
         <textarea

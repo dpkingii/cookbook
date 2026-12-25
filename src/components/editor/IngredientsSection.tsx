@@ -110,7 +110,7 @@ function IngredientRow({
           onChange={(event) =>
             onChange(setIngredientToken(ingredient, { ...ingredient.token, color: event.target.value }))
           }
-          className="size-11 shrink-0 cursor-pointer border border-[var(--ink)] bg-white p-1"
+          className="size-11 shrink-0 cursor-pointer rounded-[12px] border border-[var(--rule)] bg-white p-1"
         />
         <span className="ml-auto flex gap-2">
           <button id={`${at}-up`} type="button" className={smallButton} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${label} up`}>

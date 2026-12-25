@@ -52,7 +52,7 @@ export function DishPhoto({ sessionId, version, title }: { sessionId: string; ve
         <>
           <div className="sheet max-w-lg p-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- private photo served by our own route */}
-            <img src={photoUrl(sessionId, version)} alt={`Your ${title}`} className="aspect-[4/3] w-full object-cover" />
+            <img src={photoUrl(sessionId, version)} alt={`Your ${title}`} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <PhotoButton className={textLink} onPhoto={save} onError={() => setProblem("unreadable")}>

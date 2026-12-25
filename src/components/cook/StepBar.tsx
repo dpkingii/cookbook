@@ -30,7 +30,7 @@ export function StepBar({
         <span
           role="timer"
           aria-label={`${timer.label} time left`}
-          className="mr-auto font-serif text-3xl font-medium tabular-nums"
+          className="mr-auto text-3xl font-bold tabular-nums"
         >
           {formatClock(remainingMs(timer, now))}
         </span>

@@ -1,5 +1,5 @@
 import { PageSkeleton } from "@/components/site/PageSkeleton";
 
 export default function Loading() {
-  return <PageSkeleton tone="tomato" label="Loading recipes" />;
+  return <PageSkeleton label="Loading recipes" />;
 }

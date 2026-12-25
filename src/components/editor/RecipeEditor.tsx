@@ -77,7 +77,7 @@ export function RecipeEditor({
   return (
     <form noValidate onSubmit={submit} aria-label={recipeId ? "Edit recipe" : "New recipe"}>
       {warnings.length > 0 && (
-        <section aria-labelledby="warnings-heading" className="mb-8 border border-[var(--ink)] p-4">
+        <section aria-labelledby="warnings-heading" className="mb-8 rounded-[16px] border border-[var(--rule)] p-4">
           <div className="flex items-start gap-3">
             <h2 id="warnings-heading" className={`${sectionTitle} flex-1 text-xl`}>
               We weren&rsquo;t sure about these
@@ -116,7 +116,7 @@ export function RecipeEditor({
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-5 mt-8 border-t border-[var(--ink)] bg-white px-5 py-3 sm:-mx-6 sm:px-6">
+      <div className="sticky bottom-0 z-10 -mx-5 mt-8 border-t border-[var(--rule)] bg-white px-5 py-3 sm:-mx-6 sm:px-6">
         <div aria-live="polite" className="empty:hidden">
           {attempted && issues.length > 0 && (
             <p className={`mb-2 ${errorClass}`}>
@@ -147,7 +147,7 @@ export function RecipeEditor({
           <Link href={recipeId ? `/recipes/${recipeId}` : "/my"} className={linkButton}>
             Cancel
           </Link>
-          {dirty && <span className="label-caps">Unsaved changes</span>}
+          {dirty && <span className="label">Unsaved changes</span>}
         </div>
       </div>
 

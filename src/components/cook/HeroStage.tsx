@@ -20,13 +20,13 @@ export function HeroStage({ recipe }: { recipe: Recipe }) {
   const step = recipe.steps[stepIndex];
 
   return (
-    <figure className="sheet">
+    <figure className="sheet overflow-hidden">
       <Stage recipe={recipe} stepIndex={stepIndex} progress={step.timer ? (tick % 12) / 11 : null} />
-      <figcaption className="border-t-2 border-[var(--ink)] px-4 py-3">
-        <span className="label-caps">
+      <figcaption className="border-t border-[var(--rule)] px-4 py-3">
+        <span className="label">
           Step {stepIndex + 1} of {recipe.steps.length}
         </span>
-        <span className="mt-1 block font-serif text-xl font-medium leading-snug">{step.text}</span>
+        <span className="mt-1 block text-xl font-semibold leading-snug">{step.text}</span>
       </figcaption>
     </figure>
   );

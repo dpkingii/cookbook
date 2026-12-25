@@ -4,6 +4,7 @@ import { ring } from "@/components/site/focus";
 import { Pager } from "@/components/site/Pager";
 import { RecipeList } from "@/components/site/RecipeList";
 import { plural } from "@/components/stats/format";
+import { textLink } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { listCuisineNames, listRecipePage } from "@/lib/db/browse";
 import { listSessions, toFinished } from "@/lib/sessions/queries";
@@ -39,7 +40,7 @@ function FilterRow({
             key={text}
             href={hrefOf(name)}
             aria-current={on ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center px-3 text-base ${ring} ${
+            className={`inline-flex min-h-11 items-center rounded-full px-3 text-base ${ring} ${
               on
                 ? "bg-[var(--ink)] font-semibold text-white"
                 : "text-[var(--ink)] hover:bg-[var(--wash)]"
@@ -72,17 +73,17 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const streak = weeklyStreak(finished, new Date(), await viewerTimeZone()).current;
 
   return (
-    <AppShell tone="tomato">
+    <AppShell>
       <header className="flex items-baseline justify-between gap-4">
-        <h1 className="font-serif text-3xl font-medium tracking-[-0.02em] lg:text-5xl">
+        <h1 className="text-3xl font-bold tracking-[-0.02em] lg:text-5xl">
           <span className="lg:hidden">Cookbook</span>
           <span className="hidden lg:inline">What will you cook next?</span>
         </h1>
-        {streak > 0 && <p className="label-caps">Streak · {plural(streak, "week")}</p>}
+        {streak > 0 && <p className="label">Streak · {plural(streak, "week")}</p>}
       </header>
 
       <section aria-labelledby="all" className="mt-8">
-        <h2 id="all" className="label-caps">
+        <h2 id="all" className="label">
           All recipes · {list.total}
         </h2>
         <div className="mt-2 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-10">
@@ -98,7 +99,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           <p className="mt-6 border-t border-[var(--rule)] pt-4 text-base text-[var(--mute)]">
             No recipes match.{" "}
             {filtered && (
-              <Link href="/" className="font-medium text-[var(--ink)] underline underline-offset-4">
+              <Link href="/" className={textLink}>
                 Clear filters
               </Link>
             )}

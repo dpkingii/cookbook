@@ -20,7 +20,7 @@ export function FinishWeek({
   return (
     <>
       <div className="mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6">
-        <p className="label-caps">Your week</p>
+        <p className="label">Your week</p>
         <h1 tabIndex={-1} className="sr-only outline-none">
           {streak.weeks} week streak
         </h1>
@@ -43,8 +43,8 @@ export function FinishWeek({
                 </span>
                 <span
                   aria-hidden
-                  className={`grid aspect-square w-full place-items-center border-2 ${
-                    today ? "border-[var(--ink)] bg-[var(--ink)] shadow-[3px_3px_0_var(--tomato)]" : on ? "border-[var(--ink)] bg-[var(--ink)]" : "border-[var(--rule)]"
+                  className={`grid aspect-square w-full place-items-center rounded-[12px] border ${
+                    today ? "border-[var(--ink)] bg-[var(--ink)] outline-2 outline-offset-2 outline-[var(--live)]" : on ? "border-[var(--ink)] bg-[var(--ink)]" : "border-[var(--rule)]"
                   }`}
                 >
                   {on && (
@@ -53,7 +53,7 @@ export function FinishWeek({
                     </svg>
                   )}
                 </span>
-                <span aria-hidden className={`label-caps ${today ? "!text-[var(--ink)]" : ""}`}>
+                <span aria-hidden className={`label ${today ? "!text-[var(--ink)]" : ""}`}>
                   {day[0]}
                 </span>
               </li>
@@ -62,8 +62,8 @@ export function FinishWeek({
         </ul>
 
         <div className={`${listRow} mt-8`}>
-          <span className="label-caps">Days cooked</span>
-          <span className="font-serif text-2xl font-medium tabular-nums">{cooked} of 7</span>
+          <span className="label">Days cooked</span>
+          <span className="text-2xl font-semibold tabular-nums">{cooked} of 7</span>
         </div>
         <p className="border-t border-[var(--rule)] pt-3 text-base">
           Cook once next week and the streak becomes {streak.weeks + 1} {streak.weeks + 1 === 1 ? "week" : "weeks"}.

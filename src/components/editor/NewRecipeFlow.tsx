@@ -20,7 +20,7 @@ export function NewRecipeFlow({ canSave }: { canSave: boolean }) {
   return (
     <>
       {!canSave && (
-        <p className="mb-6 max-w-xl border-l-2 border-[var(--ink)] pl-3 text-base text-[var(--mute)]">
+        <p className="mb-6 max-w-xl border-l-2 border-[var(--rule)] pl-3 text-base text-[var(--mute)]">
           You can try this without an account. To keep the recipe you will need to{" "}
           <a href="/login" target="_blank" className={textLink}>
             log in

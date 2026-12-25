@@ -40,15 +40,15 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
   const total = timeline.steps.reduce((sum, s) => sum + s.spentSeconds, 0);
 
   return (
-    <AppShell tone="sky" reading>
+    <AppShell reading>
       <BackLink />
-      <p className="label-caps mt-2">
+      <p className="label mt-2">
         <time dateTime={entry.startedAt.toISOString()}>
           {formatDate(entry.startedAt, tz)}, {formatTime(entry.startedAt, tz)}
         </time>
         {entry.finishedAt === null && " · not finished"}
       </p>
-      <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">{entry.recipe.title}</h1>
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{entry.recipe.title}</h1>
 
       {entry.finishedAt && <DishPhoto sessionId={entry.id} version={entry.photoVersion} title={entry.recipe.title} />}
 
@@ -59,13 +59,13 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
           ["Rating", entry.rating ? RATINGS[entry.rating - 1] : "None"],
         ].map(([term, value]) => (
           <div key={term}>
-            <dt className="label-caps">{term}</dt>
-            <dd className="mt-1 font-serif text-xl font-medium tabular-nums">{value}</dd>
+            <dt className="label">{term}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
 
-      {entry.note && <p className="mt-6 border-l border-[var(--ink)] pl-3 font-serif text-xl italic">{entry.note}</p>}
+      {entry.note && <p className="mt-6 border-l border-[var(--rule)] pl-3 text-xl">{entry.note}</p>}
       {entry.finishedAt && !entry.plausible && (
         <p className="mt-4 text-sm text-[var(--mute)]">
           Faster than the timers allow, so this walkthrough does not count towards your skills.
@@ -73,7 +73,7 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
       )}
 
       <section aria-labelledby="steps" className="mt-10">
-        <h2 id="steps" className="label-caps">
+        <h2 id="steps" className="label">
           Step by step
         </h2>
         <p className="mt-1 text-sm text-[var(--mute)]">
@@ -86,18 +86,18 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
             return (
               <li key={step.index} className="border-t border-[var(--rule)] py-4">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="label-caps">
+                  <p className="label">
                     Step {step.index + 1} · {TECHNIQUE_NOTES[step.technique].name}
                   </p>
-                  <p className="shrink-0 font-serif text-xl font-medium tabular-nums">
+                  <p className="shrink-0 text-xl font-semibold tabular-nums">
                     {step.reached ? formatDuration(step.spentSeconds) : "Not reached"}
                   </p>
                 </div>
                 <p className="mt-2 text-base leading-snug">{step.text}</p>
                 {step.reached && (
-                  <div aria-hidden className="mt-3 h-1 bg-[var(--rule)]">
+                  <div aria-hidden className="mt-3 h-1 overflow-hidden rounded-full bg-[var(--rule)]">
                     <div
-                      className="h-1 bg-[var(--ink)]"
+                      className="h-1 rounded-full bg-[var(--ink)]"
                       style={{ width: `${Math.max(2, (step.spentSeconds / longest) * 100)}%` }}
                     />
                   </div>

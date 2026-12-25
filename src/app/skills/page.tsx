@@ -38,7 +38,7 @@ const STATION_LABEL = {
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="mt-10">
-      <h2 id={id} className="font-serif text-2xl font-medium">
+      <h2 id={id} className="text-2xl font-semibold">
         {title}
       </h2>
       {note && <p className="mt-1 text-sm text-[var(--mute)]">{note}</p>}
@@ -58,14 +58,14 @@ function TechniqueMap({ sessions }: { sessions: FinishedSession[] }) {
       <div className="grid gap-6 lg:grid-cols-3 lg:gap-x-8">
         {techniqueMap(sessions).map(({ station, techniques }) => (
           <section key={station} aria-labelledby={`st-${station}`}>
-            <h3 id={`st-${station}`} className="label-caps mb-2">
+            <h3 id={`st-${station}`} className="label mb-2">
               {STATION_LABEL[station]}
             </h3>
-            <ul className="grid grid-cols-2 border-l border-t border-[var(--rule)]">
+            <ul className="grid grid-cols-2 gap-2">
               {techniques.map(({ technique, count }) => (
                 <li
                   key={technique}
-                  className={`flex min-h-12 items-baseline justify-between gap-2 border-b border-r border-[var(--rule)] px-3 py-3 ${
+                  className={`flex min-h-12 items-baseline justify-between gap-2 rounded-[12px] border border-[var(--rule)] px-3 py-3 ${
                     count > 0 ? "text-[var(--ink)]" : "text-[var(--mute)]"
                   }`}
                 >
@@ -97,11 +97,11 @@ function Cuisines({ sessions }: { sessions: FinishedSession[] }) {
           {rows.map((r) => (
             <li key={r.cuisine} className="border-t border-[var(--rule)] py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <p className="font-serif text-xl font-medium">{r.cuisine}</p>
+                <p className="text-xl font-semibold">{r.cuisine}</p>
                 <p className="text-base font-medium">{r.level}</p>
               </div>
-              <div aria-hidden className="mt-2 h-1 bg-[var(--rule)]">
-                <div className="h-1 bg-[var(--ink)]" style={{ width: `${(r.points / top) * 100}%` }} />
+              <div aria-hidden className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--rule)]">
+                <div className="h-1 rounded-full bg-[var(--ink)]" style={{ width: `${(r.points / top) * 100}%` }} />
               </div>
               <p className="mt-2 text-sm text-[var(--mute)]">
                 {plural(r.points, "point")} from {plural(r.sessions, "cook")}
@@ -137,7 +137,7 @@ function Pace({ sessions }: { sessions: FinishedSession[] }) {
               <span className="text-[var(--mute)]">You</span>
               <span
                 aria-hidden
-                className="h-2 bg-[var(--ink)]"
+                className="h-2 rounded-full bg-[var(--ink)]"
                 style={{
                   width: `${Math.max(1, (e.actualMinutes / scale) * 100)}%`,
                 }}
@@ -146,7 +146,7 @@ function Pace({ sessions }: { sessions: FinishedSession[] }) {
               <span className="text-[var(--mute)]">Recipe</span>
               <span
                 aria-hidden
-                className="h-2 border border-[var(--ink)]"
+                className="h-2 rounded-full border border-[var(--ink)]"
                 style={{
                   width: `${Math.max(1, (e.plannedMinutes / scale) * 100)}%`,
                 }}
@@ -173,10 +173,10 @@ export default async function SkillsPage() {
   const skipped = finished.filter((s) => !s.plausible).length;
 
   return (
-    <AppShell tone="mint">
+    <AppShell>
       <BackLink />
-      <p className="label-caps mt-2">Skills</p>
-      <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">What your hands know</h1>
+      <p className="label mt-2">Skills</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">What your hands know</h1>
       {viewer?.isGuest && finished.length > 0 && <GuestNote />}
 
       {finished.length === 0 ? (
@@ -230,7 +230,7 @@ export default async function SkillsPage() {
               {upNext.map(({ recipe, newTechniques }) => (
                 <li key={recipe.id} className="border-t border-[var(--rule)]">
                   <Link href={`/recipes/${recipe.id}`} className={`group block min-h-16 py-3 ${ring}`}>
-                    <span className="block font-serif text-xl font-medium leading-snug group-hover:underline group-hover:decoration-[var(--rule)] group-hover:underline-offset-4">
+                    <span className="block text-xl font-semibold leading-snug group-hover:underline group-hover:decoration-[var(--rule)] group-hover:underline-offset-4">
                       {recipe.title}
                     </span>
                     <span className="mt-0.5 block text-sm text-[var(--mute)]">

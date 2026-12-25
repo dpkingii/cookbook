@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/site/AppShell";
 import { ring } from "@/components/site/focus";
+import { textLink } from "@/components/ui/styles";
 import { Pager } from "@/components/site/Pager";
 import { RecipeList } from "@/components/site/RecipeList";
 import { SearchField } from "@/components/site/SearchField";
@@ -18,7 +19,7 @@ export const metadata = { title: "Cook" };
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="mt-10">
-      <h2 id={id} className="label-caps mb-2">
+      <h2 id={id} className="label mb-2">
         {title}
       </h2>
       {children}
@@ -32,7 +33,7 @@ function Resume({ items }: { items: InProgress[] }) {
       {items.map((s) => (
         <li key={s.recipeId} className="border-t border-[var(--rule)]">
           <Link href={`/cook/${s.recipeId}`} className={`group flex min-h-16 flex-col justify-center py-3 ${ring}`}>
-            <span className="font-serif text-xl font-medium leading-snug group-hover:underline group-hover:decoration-[var(--rule)] group-hover:underline-offset-4">
+            <span className="text-xl font-semibold leading-snug group-hover:underline group-hover:decoration-[var(--rule)] group-hover:underline-offset-4">
               {s.title}
             </span>
             <span className="mt-0.5 text-sm text-[var(--mute)]">
@@ -73,7 +74,7 @@ async function Ready({ viewerId }: { viewerId: string | null }) {
     return (
       <p className="mt-10 max-w-sm border-t border-[var(--rule)] pt-4 text-base text-[var(--mute)]">
         Nothing to pick up yet. Choose a recipe on{" "}
-        <Link href="/" className={`font-medium text-[var(--ink)] underline underline-offset-4 ${ring}`}>
+        <Link href="/" className={textLink}>
           Home
         </Link>
         , or search above.
@@ -108,9 +109,9 @@ export default async function CookPage({ searchParams }: { searchParams: Promise
   const q = (Array.isArray(raw) ? raw[0] : raw)?.trim() || undefined;
 
   return (
-    <AppShell tone="tomato">
-      <p className="label-caps">Cook</p>
-      <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.02em] sm:text-4xl">What are you making?</h1>
+    <AppShell>
+      <p className="label">Cook</p>
+      <h1 className="mt-2 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">What are you making?</h1>
       <div className="mt-6 max-w-xl">
         <SearchField defaultValue={q} />
       </div>

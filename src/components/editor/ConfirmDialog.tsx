@@ -41,7 +41,7 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[calc(100%-2.5rem)] max-w-md border border-[var(--ink)] bg-white p-6 text-[var(--ink)] backdrop:bg-[var(--ink)]/40"
+      className="m-auto w-[calc(100%-2.5rem)] max-w-md rounded-[20px] border border-[var(--rule)] bg-white p-6 text-[var(--ink)] backdrop:bg-[var(--ink)]/40"
     >
       <h2 id="confirm-title" className={`${sectionTitle} leading-tight`}>
         {title}

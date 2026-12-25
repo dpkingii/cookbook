@@ -26,10 +26,10 @@ export function MiseScreen({
   return (
     <>
       <div className={`mx-auto w-full max-w-xl flex-1 px-5 pb-8 pt-6 ${wideColumn}`}>
-        <p className="label-caps">
+        <p className="label">
           Mise en place · {checked.length} of {recipe.ingredients.length} out
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-medium leading-[1.1] tracking-[-0.02em] sm:text-4xl">
+        <h1 className="mt-2 text-3xl font-bold leading-[1.1] tracking-[-0.02em] sm:text-4xl">
           Get everything out first.
         </h1>
         <p className="mt-3 text-base text-[var(--mute)]">Tap each ingredient as it lands on the counter.</p>
@@ -49,7 +49,7 @@ export function MiseScreen({
                 >
                   <span
                     aria-hidden
-                    className={`grid size-6 shrink-0 place-items-center border ${
+                    className={`grid size-6 shrink-0 place-items-center rounded-full border ${
                       on ? "border-[var(--ink)] bg-[var(--ink)]" : "border-[var(--rule)] bg-white"
                     }`}
                   >
