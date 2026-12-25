@@ -26,7 +26,7 @@ const eventSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("timer_started"),
     timerId: refId,
-    stepIndex,
+    stepIndex: stepIndex.nullable(),
     timerIndex: z.number().int().min(0).max(100).optional(),
     endsAt: z.number().int().positive(),
     seconds: z.number().positive().max(86_400),

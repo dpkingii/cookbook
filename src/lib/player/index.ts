@@ -24,6 +24,7 @@ export { initialState, reduce, replay } from "./reducer";
 export type { CommandContext, MakeId } from "./commands";
 export {
   acknowledgeTimer,
+  addTimer,
   back,
   beginCooking,
   cancelTimer,
@@ -40,12 +41,13 @@ export {
 
 export type { SessionSummary } from "./selectors";
 export {
-  dockTimers,
   elapsedMs,
   hasUnfinishedStayTimer,
+  otherTimers,
   remainingMs,
   ringingTimers,
   stepProgress,
   summary,
   timerForStep,
+  timersForStep,
 } from "./selectors";

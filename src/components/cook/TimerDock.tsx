@@ -1,7 +1,7 @@
 "use client";
 
 import type { Recipe } from "@/lib/recipe/types";
-import { dockTimers, remainingMs, ringingTimers, type PlayerState } from "@/lib/player";
+import { otherTimers, remainingMs, ringingTimers, type PlayerState } from "@/lib/player";
 import { focusRing, wideColumn } from "./focus";
 import { formatClock } from "./format";
 
@@ -17,7 +17,7 @@ export function TimerDock({
   onAcknowledge: (timerId: string) => void;
 }) {
   const ringing = ringingTimers(state);
-  const running = dockTimers(state).filter((t) => t.status === "running");
+  const running = otherTimers(state).filter((t) => t.status === "running");
   if (ringing.length === 0 && running.length === 0) return null;
 
   return (
@@ -31,10 +31,10 @@ export function TimerDock({
               className={`my-2 flex min-h-14 w-full items-center justify-between gap-3 rounded-[16px] bg-[var(--live-tint)] p-3 text-left ${focusRing}`}
             >
               <span>
-                <span className="tag mb-1">Ready · Step {t.stepIndex + 1}</span>
+                <span className="tag mb-1">Ready{t.stepIndex !== null && ` · Step ${t.stepIndex + 1}`}</span>
                 <span className="block text-xl font-semibold leading-tight">{t.label} is ready</span>
                 <span className="block text-base text-[var(--mute)]">
-                  {recipe.steps[t.stepIndex].cue ?? "Check it now."}
+                  {(t.stepIndex !== null && recipe.steps[t.stepIndex].cue) || "Check it now."}
                 </span>
               </span>
               <span className="shrink-0 rounded-[12px] border border-[var(--rule)] bg-white px-4 py-2.5 text-base font-medium">Got it</span>

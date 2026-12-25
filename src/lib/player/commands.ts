@@ -72,6 +72,19 @@ export const startStepTimer = (ctx: CommandContext, timerIndex = 0) => {
   ]);
 };
 
+export const addTimer = (ctx: CommandContext, seconds: number, label = "Timer") =>
+  emit(ctx, [
+    {
+      type: "timer_started",
+      timerId: ctx.makeId(),
+      stepIndex: null,
+      endsAt: ctx.now + seconds * 1000,
+      seconds,
+      label,
+      mode: "background",
+    },
+  ]);
+
 export const cancelTimer = (ctx: CommandContext, timerId: string) =>
   emit(ctx, [{ type: "timer_cancelled", timerId }]);
 

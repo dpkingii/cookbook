@@ -38,6 +38,7 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
   const timeline = buildTimeline(entry.recipe, events);
   const longest = Math.max(1, ...timeline.steps.map((s) => s.spentSeconds));
   const total = timeline.steps.reduce((sum, s) => sum + s.spentSeconds, 0);
+  const added = timeline.timers.filter((t) => t.stepIndex === null);
 
   return (
     <AppShell reading>
@@ -120,6 +121,18 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
             );
           })}
         </ol>
+        {added.length > 0 && (
+          <>
+            <h3 className="label mt-6">Timers you added</h3>
+            <ul className="mt-3 grid gap-1 text-sm text-[var(--mute)]">
+              {added.map((t) => (
+                <li key={t.id}>
+                  {t.label}, {formatDuration(t.seconds)}; {timerLine(t)}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <div className="mt-8 flex flex-wrap gap-3">

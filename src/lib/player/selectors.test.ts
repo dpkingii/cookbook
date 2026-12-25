@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_RECIPE } from "@/lib/recipe/demo";
 import type { Recipe } from "@/lib/recipe/types";
-import { beginCooking, cancelTimer, finish, goTo, next, pause, resume, start, startStepTimer, tick } from "./commands";
+import { acknowledgeTimer, addTimer, beginCooking, cancelTimer, finish, goTo, next, pause, resume, start, startStepTimer, tick } from "./commands";
 import type { CommandContext } from "./commands";
 import type { PlayerEvent } from "./events";
 import { initialState, reduce } from "./reducer";
 import type { Timer } from "./reducer";
 import {
-  dockTimers,
   elapsedMs,
   hasUnfinishedStayTimer,
+  otherTimers,
   remainingMs,
   ringingTimers,
   stepProgress,
   summary,
   timerForStep,
+  timersForStep,
 } from "./selectors";
 import { sequentialIds } from "./testing";
 
@@ -85,27 +86,145 @@ describe("remainingMs", () => {
   });
 });
 
-describe("dockTimers", () => {
+describe("otherTimers", () => {
   it("lists running or ringing timers from other steps, soonest first", () => {
     const s = cook().run(startStepTimer);
-    expect(dockTimers(s.state)).toEqual([]);
+    expect(otherTimers(s.state)).toEqual([]);
     s.run((c) => goTo(c, 5)).run(startStepTimer);
-    expect(dockTimers(s.state).map((t) => t.label)).toEqual(["Water to a boil"]);
+    expect(otherTimers(s.state).map((t) => t.label)).toEqual(["Water to a boil"]);
     s.run((c) => goTo(c, 6)).at(10_000).run(startStepTimer);
     s.run((c) => goTo(c, 7));
-    expect(dockTimers(s.state).map((t) => t.label)).toEqual(["Water to a boil", "Spaghetti", "Sauce simmering"]);
+    expect(otherTimers(s.state).map((t) => t.label)).toEqual(["Water to a boil", "Spaghetti", "Sauce simmering"]);
   });
 
   it("keeps ringing timers until acknowledged and drops cancelled ones", () => {
     const s = cook().run(startStepTimer).run((c) => goTo(c, 5)).run(startStepTimer).run((c) => goTo(c, 7));
     s.at(480_000).tick();
-    expect(dockTimers(s.state).map((t) => [t.label, t.status])).toEqual([
+    expect(otherTimers(s.state).map((t) => [t.label, t.status])).toEqual([
       ["Water to a boil", "ringing"],
       ["Sauce simmering", "running"],
     ]);
     const sauce = s.state.timers[1].id;
     s.run((c) => cancelTimer(c, sauce));
-    expect(dockTimers(s.state).map((t) => t.label)).toEqual(["Water to a boil"]);
+    expect(otherTimers(s.state).map((t) => t.label)).toEqual(["Water to a boil"]);
+  });
+
+  it("puts ringing timers first, then the soonest to end", () => {
+    const timers = [
+      timer({ id: "late", stepIndex: 1, endsAt: T0 + 90_000 }),
+      timer({ id: "soon", stepIndex: 2, endsAt: T0 + 10_000 }),
+      timer({ id: "rang", stepIndex: null, endsAt: T0 + 50_000, status: "ringing" }),
+      timer({ id: "done", stepIndex: 1, status: "done" }),
+      timer({ id: "here", stepIndex: 0 }),
+    ];
+    expect(otherTimers({ ...cook().state, timers }).map((t) => t.id)).toEqual(["rang", "soon", "late"]);
+  });
+});
+
+const [boilStep, ...laterSteps] = DEMO_RECIPE.steps;
+const TWO: Recipe = {
+  ...DEMO_RECIPE,
+  steps: [{ ...boilStep, timers: [...boilStep.timers, { seconds: 1000, mode: "stay", label: "More" }] }, ...laterSteps],
+};
+
+describe("several timers on one step", () => {
+  it("runs both together, and neither can be started twice", () => {
+    const s = cook(TWO).run(startStepTimer).run((c) => startStepTimer(c, 1));
+    s.run(startStepTimer).run((c) => startStepTimer(c, 1));
+    expect(s.state.timers.map((t) => [t.timerIndex, t.status])).toEqual([
+      [0, "running"],
+      [1, "running"],
+    ]);
+    s.at(480_000).tick().run(startStepTimer);
+    expect(s.state.timers).toHaveLength(2);
+  });
+
+  it("lists the latest timer for each index, with gaps as null", () => {
+    const s = cook(TWO);
+    expect(timersForStep(s.state, 0)).toEqual([]);
+    s.run((c) => startStepTimer(c, 1));
+    expect(timersForStep(s.state, 0).map((t) => t?.label ?? null)).toEqual([null, "More"]);
+    const first = s.state.timers[0].id;
+    s.run((c) => cancelTimer(c, first)).run((c) => startStepTimer(c, 1)).run(startStepTimer);
+    expect(timersForStep(s.state, 0).map((t) => t!.id)).toEqual(s.state.timers.slice(1).map((t) => t.id).reverse());
+  });
+
+  it("shows the progress of the running timer that ends last, then of a finished one", () => {
+    const s = cook(TWO).run((c) => startStepTimer(c, 1)).run(startStepTimer);
+    expect(stepProgress(s.state, TWO, T0 + 500_000)).toBe(0.5);
+    const long = s.state.timers[0].id;
+    s.run((c) => cancelTimer(c, long));
+    expect(stepProgress(s.state, TWO, T0 + 240_000)).toBe(0.5);
+    s.at(480_000).tick();
+    expect(stepProgress(s.state, TWO, T0 + 480_000)).toBe(1);
+    s.run((c) => startStepTimer(c, 1));
+    expect(stepProgress(s.state, TWO, T0 + 980_000)).toBe(0.5);
+    const again = s.state.timers.at(-1)!.id;
+    s.run((c) => cancelTimer(c, again));
+    expect(stepProgress(s.state, TWO, T0 + 980_000)).toBe(1);
+  });
+
+  it("waits for any running stay timer of the step", () => {
+    const s = cook(TWO).run((c) => startStepTimer(c, 1)).run(startStepTimer);
+    expect(hasUnfinishedStayTimer(s.state)).toBe(true);
+    s.at(1_000_000).tick();
+    expect(hasUnfinishedStayTimer(s.state)).toBe(false);
+  });
+
+  it("shifts three running timers by the same pause", () => {
+    const s = cook(TWO).run(startStepTimer).run((c) => startStepTimer(c, 1)).run((c) => addTimer(c, 90));
+    const ends = s.state.timers.map((t) => t.endsAt);
+    s.at(10_000).run(pause).at(40_000).run(resume);
+    expect(s.state.timers.map((t) => t.endsAt)).toEqual(ends.map((end) => end + 30_000));
+  });
+
+  it("rings two that finish in one tick and acknowledges them one at a time", () => {
+    const s = cook(TWO).run(startStepTimer).run((c) => addTimer(c, 480)).at(480_000).tick();
+    expect(s.state.timers.map((t) => t.status)).toEqual(["ringing", "ringing"]);
+    const [first, second] = s.state.timers.map((t) => t.id);
+    s.run((c) => acknowledgeTimer(c, first));
+    expect(s.state.timers.map((t) => t.status)).toEqual(["done", "ringing"]);
+    s.run((c) => acknowledgeTimer(c, second));
+    expect(s.state.timers.map((t) => t.status)).toEqual(["done", "done"]);
+  });
+});
+
+describe("a timer the cook added", () => {
+  it("belongs to no step, runs, rings and is acknowledged", () => {
+    const s = cook().at(1000).run((c) => addTimer(c, 90));
+    expect(s.state.timers[0]).toMatchObject({ stepIndex: null, label: "Timer", mode: "background", seconds: 90, endsAt: T0 + 91_000, status: "running" });
+    s.at(91_000).tick();
+    expect(ringingTimers(s.state)).toHaveLength(1);
+    const id = s.state.timers[0].id;
+    s.run((c) => acknowledgeTimer(c, id));
+    expect(s.state.timers[0].status).toBe("done");
+  });
+
+  it("takes a label, sits beside others and can be cancelled", () => {
+    const s = cook().run((c) => addTimer(c, 90, "Rice")).run((c) => addTimer(c, 90));
+    expect(s.state.timers.map((t) => [t.label, t.status])).toEqual([
+      ["Rice", "running"],
+      ["Timer", "running"],
+    ]);
+    const id = s.state.timers[0].id;
+    s.run((c) => cancelTimer(c, id));
+    expect(s.state.timers[0].status).toBe("cancelled");
+  });
+
+  it("is refused without a duration", () => {
+    const s = cook();
+    expect(addTimer({ state: s.state, recipe: DEMO_RECIPE, now: T0, makeId: sequentialIds() }, 0)).toEqual([]);
+  });
+
+  it("stays in otherTimers whichever step is current, and leaves the step's own selectors alone", () => {
+    const s = cook().run((c) => addTimer(c, 90));
+    DEMO_RECIPE.steps.forEach((_, i) => {
+      s.run((c) => goTo(c, i));
+      expect(otherTimers(s.state).map((t) => t.stepIndex)).toEqual([null]);
+      expect(timersForStep(s.state, i)).toEqual([]);
+      expect(stepProgress(s.state, DEMO_RECIPE, T0)).toBeNull();
+      expect(hasUnfinishedStayTimer(s.state)).toBe(false);
+    });
   });
 });
 

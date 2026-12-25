@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { summary, replay } from "@/lib/player";
+import { addTimer, beginCooking, initialState, reduce, replay, start, summary, tick, type CommandContext, type PlayerEvent } from "@/lib/player";
 import { SEED_RECIPES } from "@/lib/recipe/seed-recipes";
 import type { RecipeInput } from "@/lib/db/mapping";
 import { totalTimerSeconds, type Recipe } from "@/lib/recipe/types";
@@ -42,6 +42,21 @@ describe("simulated cook", () => {
     expect(summary(state, seed)).toMatchObject({ plausible: true, completedSteps: seed.steps.length });
   });
 });
+
+function cookWithAddedTimer(recipe: Recipe, startAt: number) {
+  const events: PlayerEvent[] = [];
+  let state = initialState(recipe);
+  const run = (command: (ctx: CommandContext) => PlayerEvent[], now: number) => {
+    const out = command({ state, recipe, now, makeId: randomUUID });
+    state = reduce(state, out);
+    events.push(...out);
+  };
+  run(start, startAt);
+  run(beginCooking, startAt + 1000);
+  run((ctx) => addTimer(ctx, 90, "Rice"), startAt + 2000);
+  run((ctx) => tick(ctx.state, ctx.now, ctx.makeId), startAt + 92_000);
+  return events;
+}
 
 describe("ingest body schema", () => {
   const event = { id: randomUUID(), type: "session_started", at: Date.now() - 1000 };
@@ -101,6 +116,13 @@ describe("a step with two timers", () => {
     expect(timeline.timers.map((t) => [t.label, t.outcome])).toEqual([[timers[0].label, "rang"], ["Second", "rang"]]);
     expect(timeline.steps[0].timerSeconds).toBe(timers[0].seconds + 90);
     expect(replay(recipe, events).timers.map((t) => t.timerIndex)).toEqual([0, 1]);
+  });
+});
+
+describe("a timer the cook added", () => {
+  it("is named in the history timeline without a step", () => {
+    const timeline = buildTimeline(seed, cookWithAddedTimer(seed, 1_700_000_000_000));
+    expect(timeline.timers).toMatchObject([{ stepIndex: null, label: "Rice", seconds: 90, outcome: "rang" }]);
   });
 });
 
@@ -199,6 +221,17 @@ describe.skipIf(!reachable)("session ingestion", () => {
     expect(entry.recipe.steps.map((s) => s.timers)).toEqual(recipe.steps.map((s) => s.timers));
     expect(entry).toMatchObject({ plausible: true, durationSeconds: summary(replay(recipe, events), recipe).durationSeconds });
     expect(replay(entry.recipe, stored)).toEqual(replay(recipe, events));
+  });
+
+  it("keeps a timer the cook added across a reload", async () => {
+    const sessionId = randomUUID();
+    const events = cookWithAddedTimer(recipe, Date.now() - HOUR);
+    const body = ingestBody.parse({ recipeId: recipe.id, events });
+    await send(sessionId, body.events);
+
+    const { events: stored } = (await getSessionDetail(ownerId, sessionId))!;
+    expect(stored).toEqual(events);
+    expect(replay(recipe, stored).timers).toMatchObject([{ stepIndex: null, label: "Rice", status: "ringing" }]);
   });
 
   it("settles to the same summary however the batches are split or ordered", async () => {

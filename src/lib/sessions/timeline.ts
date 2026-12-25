@@ -14,7 +14,8 @@ export interface TimelineStep {
 
 export interface TimelineTimer {
   id: string;
-  stepIndex: number;
+  /** Null for a timer the cook added. */
+  stepIndex: number | null;
   label: string;
   seconds: number;
   startedOffset: number;

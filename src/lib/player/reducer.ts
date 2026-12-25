@@ -6,7 +6,8 @@ export type TimerStatus = "running" | "ringing" | "done" | "cancelled";
 
 export interface Timer {
   id: string;
-  stepIndex: number;
+  /** Null for a timer the cook added. */
+  stepIndex: number | null;
   /** Which of the step's timers; absent means the first. */
   timerIndex?: number;
   label: string;
@@ -59,6 +60,8 @@ export function initialState(recipe: Recipe): PlayerState {
   };
 }
 
+export const isActive = (t: Timer) => t.status === "running" || t.status === "ringing";
+
 type Handler<T extends PlayerEventType> = (s: PlayerState, e: EventOf<T>) => PlayerState | null;
 
 const isLive = (s: PlayerState) => s.startedAt !== null && s.phase !== "finished";
@@ -101,11 +104,13 @@ const handlers: { [T in PlayerEventType]: Handler<T> } = {
       : null,
 
   timer_started: (s, e) => {
-    if (!isCooking(s) || !isStep(s, e.stepIndex) || !(e.seconds > 0) || findTimer(s, e.timerId)) return null;
-    const stepBusy = s.timers.some(
-      (t) => t.stepIndex === e.stepIndex && (t.status === "running" || t.status === "ringing"),
-    );
-    if (stepBusy) return null;
+    if (!isCooking(s) || !(e.seconds > 0) || findTimer(s, e.timerId)) return null;
+    if (e.stepIndex !== null) {
+      const busy = s.timers.some(
+        (t) => t.stepIndex === e.stepIndex && (t.timerIndex ?? 0) === (e.timerIndex ?? 0) && isActive(t),
+      );
+      if (!isStep(s, e.stepIndex) || busy) return null;
+    }
     const timer: Timer = {
       id: e.timerId,
       stepIndex: e.stepIndex,
