@@ -144,6 +144,7 @@ export function ImportPanel({ onDraft, onScratch }: { onDraft: (draft: RecipeDra
             Start from scratch
           </button>
         </div>
+        {busy && <p className="text-base text-[var(--mute)]">This can take up to a minute for a long recipe. Keep this page open.</p>}
       </form>
     </div>
   );
