@@ -6,7 +6,7 @@ import { draftFromLlmSteps, requestLlmSteps } from "../src/lib/import/llm";
 import type { RecipeDraft } from "../src/lib/import/types";
 import { isAllowed, parseRobots, PoliteFetcher, readCache, readSitemap, StopCrawl, writeCache } from "./lib/crawl";
 
-config({ path: [".env.local", ".env"], quiet: true });
+config({ path: [".env.local", ".env"], quiet: true, override: false });
 
 const USAGE =
   "npx tsx scripts/import-site.ts --sitemap <url> --match <text> --owner <email> [--limit N] [--llm] [--dry-run] [--refresh]";

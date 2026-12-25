@@ -4,7 +4,7 @@ import { z } from "zod";
 import { applyAnnotations } from "../src/lib/import/annotate";
 import { requestClaude, TIMER_RULE, TimerSchema, TITLE_RULE } from "../src/lib/import/llm";
 
-config({ path: [".env.local", ".env"], quiet: true });
+config({ path: [".env.local", ".env"], quiet: true, override: false });
 
 const USAGE = "npx tsx scripts/add-titles.ts --owner <email> [--yes]";
 
