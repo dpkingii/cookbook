@@ -1,6 +1,7 @@
 "use client";
 
 import { sceneAt } from "@/components/stage/contents";
+import { titleOf } from "@/lib/recipe/types";
 import { moveItem } from "@/lib/recipes/edit";
 import { blankStep, formToRecipe, type FormState, type StepForm } from "@/lib/recipes/form";
 import { StepCard } from "./StepCard";
@@ -22,6 +23,7 @@ export function StepsSection({
   error: (field: string) => string | undefined;
 }) {
   const steps = form.steps;
+  const saved = formToRecipe(form);
 
   const replace = (index: number, next: StepForm) =>
     setForm((f) => ({ ...f, steps: f.steps.map((step, i) => (i === index ? next : step)) }));
@@ -50,14 +52,17 @@ export function StepsSection({
             index={index}
             count={steps.length}
             step={step}
+            fallbackTitle={titleOf({ ...saved.steps[index], title: undefined })}
             ingredients={form.ingredients}
             guess={() => {
-              const { vessel, items } = sceneAt(formToRecipe(form), index, null);
+              const { vessel, items } = sceneAt(saved, index, null);
               return { vessel, contents: items.map((it) => it.ingredient.id) };
             }}
             active={index === activeStep}
             error={error}
             onChange={(next) => replace(index, next)}
+            setForm={setForm}
+            focusAfter={focusAfter}
             onMove={(dir) => move(index, dir)}
             onActivate={() => setActiveStep(index)}
             onRemove={() => {

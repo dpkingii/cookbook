@@ -1,86 +1,112 @@
-import { blankTimer, type StepForm, type TimerForm } from "@/lib/recipes/form";
+import { addStepTimer, removeStepTimer, updateStepTimer } from "@/lib/recipes/edit";
+import type { FormState, StepForm, TimerForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
-import { checkbox, inputClass } from "./ui";
+import { checkbox, inputClass, labelClass, secondaryButton, smallButton } from "./ui";
 
 export function StepTimer({
   index,
   step,
   error,
-  onChange,
+  setForm,
+  focusAfter,
 }: {
   index: number;
   step: StepForm;
-  error?: string;
-  onChange: (next: StepForm) => void;
+  error: (field: string) => string | undefined;
+  setForm: (update: (form: FormState) => FormState) => void;
+  focusAfter: (id: string) => void;
 }) {
-  const at = `step-${index}-timer-0`;
-  const timer = step.timers[0];
-  const edit = (change: Partial<TimerForm>) => onChange({ ...step, timers: [{ ...timer, ...change }, ...step.timers.slice(1)] });
+  const addId = `step-${index}-add-timer`;
   return (
     <fieldset className="min-w-0">
-      <legend className="sr-only">Timer</legend>
-      <label htmlFor={`${at}-on`} className="flex min-h-11 items-center gap-3 text-base font-medium">
-        <input
-          id={`${at}-on`}
-          type="checkbox"
-          checked={Boolean(timer)}
-          onChange={(event) => onChange({ ...step, timers: event.target.checked ? [blankTimer()] : [] })}
-          className={checkbox}
-        />
-        This step has a timer
-      </label>
-      {timer && (
-        <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Field id={`${at}-minutes`} label="Minutes" error={error}>
-            {(props) => (
-              <input
-                {...props}
-                inputMode="numeric"
-                placeholder="0"
-                className={inputClass}
-                value={timer.minutes}
-                onChange={(event) => edit({ minutes: event.target.value })}
-              />
-            )}
-          </Field>
-          <Field id={`${at}-seconds`} label="Seconds">
-            {(props) => (
-              <input
-                {...props}
-                inputMode="numeric"
-                placeholder="0"
-                className={inputClass}
-                value={timer.seconds}
-                onChange={(event) => edit({ seconds: event.target.value })}
-              />
-            )}
-          </Field>
-          <Field id={`${at}-mode`} label="While it runs" className="col-span-2">
-            {(props) => (
-              <select
-                {...props}
-                className={inputClass}
-                value={timer.mode}
-                onChange={(event) => edit({ mode: event.target.value as TimerForm["mode"] })}
-              >
-                <option value="stay">Stay on this step</option>
-                <option value="background">Run in the background</option>
-              </select>
-            )}
-          </Field>
-          <Field id={`${at}-label`} label="Timer label" className="col-span-2 sm:col-span-4">
-            {(props) => (
-              <input
-                {...props}
-                placeholder="Noodles"
-                className={inputClass}
-                value={timer.label}
-                onChange={(event) => edit({ label: event.target.value })}
-              />
-            )}
-          </Field>
-        </div>
+      <legend className={labelClass}>Timers</legend>
+      {step.timers.length > 0 && (
+        <ul className="mt-2 grid gap-3">
+          {step.timers.map((timer, n) => {
+            const at = `step-${index}-timer-${n}`;
+            const which = <span className="sr-only">, timer {n + 1}</span>;
+            const edit = (patch: Partial<TimerForm>) => setForm((f) => updateStepTimer(f, step.key, timer.key, patch));
+            return (
+              <li key={timer.key} className="rounded-[16px] border border-[var(--rule)] p-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <Field id={`${at}-minutes`} label={<>Minutes{which}</>} error={error(`${at}-minutes`)}>
+                    {(props) => (
+                      <input
+                        {...props}
+                        inputMode="numeric"
+                        placeholder="0"
+                        className={inputClass}
+                        value={timer.minutes}
+                        onChange={(event) => edit({ minutes: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field id={`${at}-seconds`} label={<>Seconds{which}</>}>
+                    {(props) => (
+                      <input
+                        {...props}
+                        inputMode="numeric"
+                        placeholder="0"
+                        className={inputClass}
+                        value={timer.seconds}
+                        onChange={(event) => edit({ seconds: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                  <Field id={`${at}-label`} label={<>Name{which}</>} className="col-span-2">
+                    {(props) => (
+                      <input
+                        {...props}
+                        placeholder="Noodles"
+                        className={inputClass}
+                        value={timer.label}
+                        onChange={(event) => edit({ label: event.target.value })}
+                      />
+                    )}
+                  </Field>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <label htmlFor={`${at}-mode`} className="flex min-h-11 items-center gap-3 text-base">
+                    <input
+                      id={`${at}-mode`}
+                      type="checkbox"
+                      checked={timer.mode === "background"}
+                      onChange={(event) => edit({ mode: event.target.checked ? "background" : "stay" })}
+                      className={checkbox}
+                    />
+                    <span>
+                      You can move on while it runs{which}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    className={`${smallButton} ml-auto`}
+                    aria-label={`Remove timer ${n + 1} of step ${index + 1}`}
+                    onClick={() => {
+                      focusAfter(addId);
+                      setForm((f) => removeStepTimer(f, step.key, timer.key));
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
+      <button
+        id={addId}
+        type="button"
+        className={`${secondaryButton} mt-3`}
+        aria-label={`Add a timer to step ${index + 1}`}
+        onClick={() => {
+          focusAfter(`step-${index}-timer-${step.timers.length}-minutes`);
+          setForm((f) => addStepTimer(f, step.key));
+        }}
+      >
+        Add a timer
+      </button>
     </fieldset>
   );
 }

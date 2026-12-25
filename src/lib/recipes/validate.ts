@@ -32,7 +32,7 @@ export function validateForm(form: FormState): Issue[] {
       if ([timer.minutes, timer.seconds].some((text) => text.trim() && !isWhole(text))) {
         add(field, `Step ${i + 1}: timer minutes and seconds must be whole numbers`);
       } else if (timerSecondsOf(timer) <= 0) {
-        add(field, `Step ${i + 1}: set the timer to at least 1 second, or turn it off`);
+        add(field, `Step ${i + 1}: set the timer to at least 1 second, or remove it`);
       }
     });
   });

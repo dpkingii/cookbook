@@ -61,7 +61,7 @@ describe("validateForm", () => {
   it("rejects an empty timer", () => {
     const form = valid();
     form.steps[0].timers = [{ ...blankTimer(), minutes: "0", seconds: "0" }];
-    expect(validateForm(form)).toEqual([{ field: "step-0-timer-0-minutes", message: "Step 1: set the timer to at least 1 second, or turn it off" }]);
+    expect(validateForm(form)).toEqual([{ field: "step-0-timer-0-minutes", message: "Step 1: set the timer to at least 1 second, or remove it" }]);
   });
 
   it("checks every timer of a step", () => {

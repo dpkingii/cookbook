@@ -2,7 +2,7 @@
 
 import { TECHNIQUE_STATION, STATIONS, type Heat, type StepScene, type Technique } from "@/lib/recipe/types";
 import { guessStep } from "@/lib/recipes/edit";
-import type { IngredientForm, StepForm } from "@/lib/recipes/form";
+import type { FormState, IngredientForm, StepForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
 import { StepPicture } from "./StepPicture";
 import { StepTimer } from "./StepTimer";
@@ -24,11 +24,14 @@ export function StepCard({
   index,
   count,
   step,
+  fallbackTitle,
   ingredients,
   guess,
   active,
   error,
   onChange,
+  setForm,
+  focusAfter,
   onMove,
   onRemove,
   onActivate,
@@ -36,11 +39,14 @@ export function StepCard({
   index: number;
   count: number;
   step: StepForm;
+  fallbackTitle: string;
   ingredients: IngredientForm[];
   guess: () => StepScene;
   active: boolean;
   error: (field: string) => string | undefined;
   onChange: (next: StepForm) => void;
+  setForm: (update: (form: FormState) => FormState) => void;
+  focusAfter: (id: string) => void;
   onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
   onActivate: () => void;
@@ -73,6 +79,18 @@ export function StepCard({
         </div>
 
         <div className="mt-3 grid gap-5">
+          <Field id={`${at}-title`} label="Short title">
+            {(props) => (
+              <input
+                {...props}
+                placeholder={fallbackTitle}
+                className={inputClass}
+                value={step.title}
+                onChange={(event) => onChange({ ...step, title: event.target.value })}
+              />
+            )}
+          </Field>
+
           <div>
             <Field id={`${at}-text`} label="What to do" error={error(`${at}-text`)}>
               {(props) => (
@@ -140,7 +158,7 @@ export function StepCard({
             </Field>
           </div>
 
-          <StepTimer index={index} step={step} error={error(`${at}-timer-0-minutes`)} onChange={onChange} />
+          <StepTimer index={index} step={step} error={error} setForm={setForm} focusAfter={focusAfter} />
 
           <Field id={`${at}-cue`} label="What done looks like" hint="Optional. Shown while cooking, for example “golden at the edges”.">
             {(props) => (

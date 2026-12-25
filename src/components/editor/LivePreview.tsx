@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Stage } from "@/components/stage";
 import { sceneAt } from "@/components/stage/contents";
 import { VESSEL_LABEL } from "./ui";
-import type { Recipe } from "@/lib/recipe/types";
+import { titleOf, type Recipe } from "@/lib/recipe/types";
 
 export function LivePreview({ recipe, stepIndex }: { recipe: Recipe; stepIndex: number }) {
   const [progress, setProgress] = useState(60);
@@ -28,6 +28,7 @@ export function LivePreview({ recipe, stepIndex }: { recipe: Recipe; stepIndex: 
             <p className="label">
               Step {stepIndex + 1} of {recipe.steps.length} · {step.technique}
             </p>
+            <p className="font-semibold break-words">{titleOf(step)}</p>
             <p className="text-sm text-[var(--mute)] lg:text-base">
               {VESSEL_LABEL[sceneAt(recipe, stepIndex, null).vessel]}
               {step.heat ? `, ${step.heat} heat` : ""}
