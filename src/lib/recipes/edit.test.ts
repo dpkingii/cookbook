@@ -116,6 +116,19 @@ describe("guessStep", () => {
     const guessed = guessStep({ ...emptyForm().steps[0], text: "Simmer for 10 minutes.", timers });
     expect(guessed.timers.map((t) => t.minutes)).toEqual(["10", "20"]);
   });
+
+  it("keeps a timer name the person typed, but renews one it guessed itself", () => {
+    const text = "Simmer the sauce for 10 minutes.";
+    const typed = { ...blankTimer(), minutes: "3", label: "My sauce" };
+    expect(guessStep({ ...emptyForm().steps[0], text, timers: [typed] }).timers[0]).toMatchObject({ minutes: "10", label: "My sauce" });
+
+    const guessed = guessStep({ ...emptyForm().steps[0], text });
+    const name = guessed.timers[0].label;
+    expect(name).not.toBe("");
+    const again = guessStep({ ...guessed, text: "Boil the noodles for 8 minutes." });
+    expect(again.timers[0].minutes).toBe("8");
+    expect(again.timers[0].label).not.toBe(name);
+  });
 });
 
 describe("a step's picture", () => {

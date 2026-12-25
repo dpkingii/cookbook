@@ -104,5 +104,8 @@ export function guessStep(step: StepForm): StepForm {
   const next: StepForm = { ...step, technique, heat: detectHeat(step.text) ?? step.heat, scene: undefined };
   const timer = detectTimer(step.text, technique);
   if (!timer) return next;
-  return { ...next, timers: [timerToForm(timer), ...step.timers.slice(1)] };
+  const [first, ...others] = step.timers;
+  const typed = first?.label.trim() && first.label !== first.guessedLabel;
+  const guessed = { ...timerToForm(timer), guessedLabel: timer.label };
+  return { ...next, timers: [typed ? { ...guessed, label: first.label } : guessed, ...others] };
 }

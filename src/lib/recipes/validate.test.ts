@@ -70,6 +70,6 @@ describe("validateForm", () => {
       { ...blankTimer(), minutes: "2" },
       { ...blankTimer(), seconds: "soon" },
     ];
-    expect(validateForm(form)).toEqual([{ field: "step-0-timer-1-minutes", message: "Step 1: timer minutes and seconds must be whole numbers" }]);
+    expect(validateForm(form)).toEqual([{ field: "step-0-timer-1-minutes", message: "Step 1, timer 2: timer minutes and seconds must be whole numbers" }]);
   });
 });

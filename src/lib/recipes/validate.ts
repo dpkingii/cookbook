@@ -29,10 +29,11 @@ export function validateForm(form: FormState): Issue[] {
     if (!step.text.trim()) add(`step-${i}-text`, `Step ${i + 1} has no text`);
     step.timers.forEach((timer, n) => {
       const field = `step-${i}-timer-${n}-minutes`;
+      const at = step.timers.length > 1 ? `Step ${i + 1}, timer ${n + 1}` : `Step ${i + 1}`;
       if ([timer.minutes, timer.seconds].some((text) => text.trim() && !isWhole(text))) {
-        add(field, `Step ${i + 1}: timer minutes and seconds must be whole numbers`);
+        add(field, `${at}: timer minutes and seconds must be whole numbers`);
       } else if (timerSecondsOf(timer) <= 0) {
-        add(field, `Step ${i + 1}: set the timer to at least 1 second, or remove it`);
+        add(field, `${at}: set the timer to at least 1 second, or remove it`);
       }
     });
   });

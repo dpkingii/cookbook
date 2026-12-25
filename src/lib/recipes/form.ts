@@ -20,6 +20,8 @@ export interface TimerForm {
   seconds: string;
   mode: "stay" | "background";
   label: string;
+  /** The name "Guess from text" gave it, so the next guess can tell it from one the person typed. */
+  guessedLabel?: string;
 }
 
 export interface StepForm {
