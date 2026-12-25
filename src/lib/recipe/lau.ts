@@ -136,7 +136,7 @@ const BEEF_CHOW_FUN: Recipe = {
       uses: [...again("noodles", "s-soy"), ...uses("sprouts")],
     },
     {
-      title: "Return beef, add sesame oil",
+      title: "Return beef, add oil off-heat",
       text: "Return the beef and cook everything together. Off the heat, add the sesame oil.",
       technique: "fry",
       heat: "high",
@@ -308,7 +308,7 @@ const CONGEE: Recipe = {
       uses: uses("water"),
     },
     {
-      title: "Cut ginger and green onion",
+      title: "Cut ginger, green onion, cilantro",
       text: "Cut the ginger into thin strips. Chop the green onion and cilantro small.",
       technique: "chop",
       timers: [],
@@ -350,7 +350,7 @@ const CONGEE: Recipe = {
       uses: again("rice"),
     },
     {
-      title: "Add the chicken",
+      title: "Turn heat high, add chicken",
       text: "Turn the heat to high. Add the chicken a little at a time, stirring so it doesn't clump.",
       technique: "boil",
       heat: "high",
@@ -438,7 +438,7 @@ const SEARED_SALMON: Recipe = {
       uses: again("salmon"),
     },
     {
-      title: "Sear the narrow sides",
+      title: "Sear sides, splash the wine",
       text: "Sear the two narrow sides, then splash the wine around the edge of the pan.",
       technique: "sear",
       heat: "high",
@@ -640,7 +640,7 @@ const EGG_DROP_SOUP: Recipe = {
       uses: again("potato-starch"),
     },
     {
-      title: "Pour in the egg",
+      title: "Turn off heat, add egg",
       text: "Turn off the heat. Pour the egg in a thin stream while stirring gently in one direction.",
       technique: "simmer",
       timers: [],
@@ -737,7 +737,7 @@ const EGG_FRIED_RICE: Recipe = {
       uses: again("rice"),
     },
     {
-      title: "Pour in the eggs",
+      title: "Lower heat, pour in eggs",
       text: "Heat the wok until barely smoking, add the oil, lower the heat and pour in the beaten eggs.",
       technique: "fry",
       heat: "medium",
@@ -940,7 +940,7 @@ const STIR_FRIED_GREEN_BEANS: Recipe = {
       uses: uses("starch", "water"),
     },
     {
-      title: "Heat the wok",
+      title: "Heat the wok and oil",
       text: "Heat the wok on high for 2\u20133 minutes, add the corn oil and heat until it shimmers.",
       technique: "fry",
       heat: "high",

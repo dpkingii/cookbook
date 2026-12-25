@@ -58,7 +58,7 @@ const FRIED_RICE: Recipe = {
       uses: [{ ingredientId: "rice" }],
     },
     {
-      title: "Mince ginger, slice scallions",
+      title: "Mince ginger, garlic; slice scallions",
       text: "Mince the ginger and garlic. Slice the scallions thin, keeping whites and greens apart.",
       technique: "mince",
       timers: [],
