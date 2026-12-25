@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { UNITS } from "@/lib/import/ingredient";
 import type { Ingredient } from "@/lib/recipe/types";
-import { formatAmount, formatElapsed, formatMinutes, ordinal } from "./format";
+import { formatAmount, formatClock, formatElapsed, formatMinutes, ordinal } from "./format";
 
 const amount = (quantity: number | null, unit: string | null, portion?: number) =>
   formatAmount({ id: "a", name: "a", quantity, unit, token: { shape: "round", color: "" } } satisfies Ingredient, portion);
@@ -47,6 +47,14 @@ describe("formatElapsed", () => {
     expect(formatElapsed(59_999)).toBe("0:59");
     expect(formatElapsed(372_000)).toBe("6:12");
     expect(formatElapsed(3_725_000)).toBe("1:02:05");
+  });
+});
+
+describe("formatClock", () => {
+  it("rounds up to the second, and reads h:mm:ss from an hour on", () => {
+    expect([0, 1, 59_001, 850_000, 3_599_000, 3_599_001, 5_400_000, 86_400_000].map(formatClock)).toEqual([
+      "0:00", "0:01", "1:00", "14:10", "59:59", "1:00:00", "1:30:00", "24:00:00",
+    ]);
   });
 });
 

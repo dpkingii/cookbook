@@ -6,7 +6,7 @@ import { AppShell } from "@/components/site/AppShell";
 import { BackLink } from "@/components/site/BackLink";
 import { DishPhoto } from "@/components/photo/DishPhoto";
 import { formatDate, formatTime } from "@/components/stats/format";
-import { TECHNIQUE_NOTES } from "@/lib/recipe/technique-notes";
+import { titleOf } from "@/lib/recipe/types";
 import { viewerTimeZone } from "@/lib/stats/viewer-time-zone";
 import { buttonGhost, heading, pageTitle } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
@@ -88,7 +88,7 @@ export default async function SessionPage({ params }: PageProps<"/history/[id]">
               <li key={step.index} className="border-b border-[var(--rule)] py-4">
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="text-base font-semibold">
-                    Step {step.index + 1} · {TECHNIQUE_NOTES[step.technique].name}
+                    Step {step.index + 1} · {titleOf(entry.recipe.steps[step.index])}
                   </p>
                   <p className="shrink-0 text-base tabular-nums">
                     {step.reached ? formatDuration(step.spentSeconds) : "Not reached"}

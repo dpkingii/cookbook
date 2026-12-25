@@ -44,12 +44,8 @@ export function describeUse(use: StepUse, ingredient: Ingredient) {
   };
 }
 
-export function formatClock(ms: number): string {
-  const total = Math.ceil(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
+/** Time left, counting down: it only reads 0:00 once there is none. */
+export const formatClock = (ms: number) => formatElapsed(Math.ceil(ms / 1000) * 1000);
 
 /** Time that has passed, counting up: whole seconds, with hours only once there are some. */
 export function formatElapsed(ms: number): string {
