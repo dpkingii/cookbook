@@ -1034,4 +1034,29 @@ test.describe("the browser's Back button", () => {
     await warning(tab).getByRole("button", { name: "Leave without saving" }).click();
     await expect(tab).toHaveURL(/\/$/);
   });
+
+  test("asks before it closes a cook with a timer running, also after a reload", async ({ page }) => {
+    await startPomodoro(page);
+    await addTimer(page, "20 min");
+    await back(page);
+    await expect(leaveQuestion(page)).toContainText("20 min timer");
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Keep cooking" }).click();
+    await expect(page.getByRole("timer")).toHaveCount(1);
+    await page.reload();
+    await expect(page.getByText("Step 1 of 10")).toBeVisible();
+    await back(page);
+    await expect(leaveQuestion(page)).toBeVisible();
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Leave anyway" }).click();
+    await expect(page.getByRole("link", { name: "Resume cooking" })).toBeVisible();
+  });
+
+  test("leaves a cook at once when no timer is running, even if one was", async ({ page }) => {
+    await startPomodoro(page);
+    await addTimer(page, "20 min");
+    await page.getByRole("button", { name: "Pause" }).click();
+    await back(page);
+    await expect(page.getByRole("link", { name: /^(Start|Resume) cooking/ })).toBeVisible();
+  });
 });

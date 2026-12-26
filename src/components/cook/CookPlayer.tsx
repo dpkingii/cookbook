@@ -22,6 +22,7 @@ import {
 } from "@/lib/player";
 import { unlockAudio } from "@/lib/kitchen/chime";
 import { useWakeLock } from "@/lib/kitchen/useWakeLock";
+import { useBackGuard } from "@/lib/useBackGuard";
 import { focusRing, stepColumn, wideColumn } from "./focus";
 import { useSession } from "./useSession";
 import { CookClock } from "./CookClock";
@@ -146,6 +147,7 @@ export function CookPlayer({
 
   // Paused timers wait for the cook to come back, so leaving costs them nothing.
   const counting = !state.paused && timers.some((t) => t.status === "running");
+  const arm = useBackGuard(counting, (go) => ask({ ending: "leave", go }));
 
   if (!ready) return <div className="min-h-dvh bg-[var(--bg)]" />;
 
@@ -209,6 +211,7 @@ export function CookPlayer({
         onCancel={() => {
           if (question?.ending === "finish") backToSteps();
           ask(null);
+          arm();
         }}
       />
 
