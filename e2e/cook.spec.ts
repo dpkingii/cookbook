@@ -988,3 +988,75 @@ test.describe("cancelling from a small timer card", () => {
     });
   }
 });
+
+test.describe("the browser's Back button", () => {
+  const warning = (page: Page) => page.getByRole("dialog", { name: "Leave without saving?" });
+  const title = (page: Page) => page.getByRole("form", { name: "New recipe" }).getByLabel("Title", { exact: true });
+  const writeDraft = async (page: Page) => {
+    await page.goto("/profile");
+    await page.goto("/");
+    await page.getByRole("link", { name: "Add from a link" }).click();
+    await page.getByRole("button", { name: "Start from scratch" }).click();
+    await title(page).fill("Swiped away");
+  };
+  const back = (page: Page) => page.evaluate(() => history.back());
+
+  test("asks before it drops an unsaved recipe, every time", async ({ page }) => {
+    await writeDraft(page);
+    for (let n = 0; n < 2; n++) {
+      await back(page);
+      await warning(page).getByRole("button", { name: "Keep editing" }).click();
+      await expect(warning(page)).toBeHidden();
+      await expect(title(page)).toHaveValue("Swiped away");
+    }
+    await back(page);
+    await warning(page).getByRole("button", { name: "Leave without saving" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { level: 1, name: "What are you cooking?" })).toBeVisible();
+  });
+
+  test("takes one press once there is nothing left to lose", async ({ page }) => {
+    await writeDraft(page);
+    await page.getByRole("button", { name: "Start over" }).click();
+    await warning(page).getByRole("button", { name: "Leave without saving" }).click();
+    await expect(page.getByRole("button", { name: "Start from scratch" })).toBeVisible();
+    await back(page);
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("goes Home when the editor was the first page", async ({ context }) => {
+    const page = await context.newPage();
+    await page.goto("/");
+    const [tab] = await Promise.all([context.waitForEvent("page"), page.evaluate(() => void window.open("/recipes/new"))]);
+    await tab.getByRole("button", { name: "Start from scratch" }).click();
+    await title(tab).fill("Opened directly");
+    await back(tab);
+    await warning(tab).getByRole("button", { name: "Leave without saving" }).click();
+    await expect(tab).toHaveURL(/\/$/);
+  });
+
+  test("asks before it closes a cook with a timer running, also after a reload", async ({ page }) => {
+    await startPomodoro(page);
+    await addTimer(page, "20 min");
+    await back(page);
+    await expect(leaveQuestion(page)).toContainText("20 min timer");
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Keep cooking" }).click();
+    await expect(page.getByRole("timer")).toHaveCount(1);
+    await page.reload();
+    await expect(page.getByText("Step 1 of 10")).toBeVisible();
+    await back(page);
+    await expect(leaveQuestion(page)).toBeVisible();
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Leave anyway" }).click();
+    await expect(page.getByRole("link", { name: "Resume cooking" })).toBeVisible();
+  });
+
+  test("leaves a cook at once when no timer is running, even if one was", async ({ page }) => {
+    await startPomodoro(page);
+    await addTimer(page, "20 min");
+    await page.getByRole("button", { name: "Pause" }).click();
+    await back(page);
+    await expect(page.getByRole("link", { name: /^(Start|Resume) cooking/ })).toBeVisible();
+  });
+});
