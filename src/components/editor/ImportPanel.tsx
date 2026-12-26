@@ -3,6 +3,7 @@
 import { useId, useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { importFromText, importFromUrl } from "@/lib/recipes/actions";
 import type { RecipeDraft } from "@/lib/import";
+import { useBackGuard } from "@/lib/useBackGuard";
 import { Field } from "./Field";
 import { quietButton } from "@/components/ui/styles";
 import { inputClass, primaryButton } from "./ui";
@@ -46,6 +47,8 @@ export function ImportPanel({
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, startBusy] = useTransition();
+  // Nothing to ask here, but starting over leaves the editor's copy of the page in the history, which Back has to pass.
+  useBackGuard(false, () => {});
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({ text: null, url: null });
 
   function run(event: React.FormEvent) {
