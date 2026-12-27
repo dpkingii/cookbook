@@ -1,10 +1,10 @@
 import { buildDraft, type DraftInput } from "./draft";
+import { joinLabels, takeHeader, type Header } from "./header";
 import { parseIngredientLine } from "./ingredient";
 import { isInstruction } from "./steps";
-import { durationMinutes } from "./timer";
 import type { RecipeDraft } from "./types";
 
-const ING_HEADING = /^(?:#{1,6}\s*)?\**\s*(?:ingredients?|what you(?:'ll| will)? need|you(?:'ll| will) need)\s*:?\s*\**$/i;
+const ING_HEADING = /^(?:#{1,6}\s*)?\**\s*(?:ingredients?|what you(?:'ll| will)? need|you(?:'ll| will) need)\s*(?:\(([^)]*)\)|for\s+(\d+)(?:\s+\w+)?)?\s*:?\s*\**$/i;
 const STEP_HEADING = /^(?:#{1,6}\s*)?\**\s*(?:instructions?|directions?|method|steps?|preparation|procedure|how to make(?: it)?)\s*:?\s*\**$/i;
 const MARKER = /^\s*(?:[-*•·▪◦–]\s+|\d+[.)]\s+|step\s*\d+\s*[.:)-]?\s*)/i;
 const QUANTITY_START = /^(?:\d|[½⅓⅔¼¾⅛⅜⅝⅞]|an? (?:handful|pinch|dash|couple|few|sprig|knob|splash)\b)/i;
@@ -27,42 +27,19 @@ function stripMarker(line: string): string {
   return line.replace(MARKER, "").trim();
 }
 
-interface Meta {
-  servings?: number;
-  prep?: number;
-  cook?: number;
-  total?: number;
-}
-
-function readMeta(line: string, meta: Meta): boolean {
-  const servings = line.match(/^(?:serves|servings?|yield|makes)\s*:?\s*(\d+)/i);
-  if (servings) {
-    meta.servings = Number(servings[1]);
-    return true;
-  }
-  const time = line.match(/^(prep(?:aration)?|cook(?:ing)?|total)\s*time\s*:?\s*(.+)$/i);
-  if (!time) return false;
-  const minutes = durationMinutes(time[2]);
-  if (minutes !== null) {
-    const kind = time[1].toLowerCase();
-    meta[kind.startsWith("prep") ? "prep" : kind.startsWith("cook") ? "cook" : "total"] = minutes;
-  }
-  return true;
-}
-
 export function draftFromText(text: string): RecipeDraft {
   return buildDraft(inputFromText(text));
 }
 
 export function inputFromText(text: string): DraftInput {
-  const lines = String(text ?? "")
+  const lines = joinLabels(String(text ?? "")
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u200b-\u200d\ufeff]/g, "")
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .map((l) => l.replace(/\s+/g, " ").trim());
+    .map((l) => l.replace(/\s+/g, " ").trim()));
 
   const hasHeadings = lines.some((l) => ING_HEADING.test(l) || STEP_HEADING.test(l));
-  const meta: Meta = {};
+  const header: Header = {};
   const head: string[] = [];
   const ingredientLines: string[] = [];
   const stepLines: string[] = [];
@@ -72,18 +49,20 @@ export function inputFromText(text: string): DraftInput {
   let sub = "";
   let titleTaken = false;
 
-  for (const line of lines) {
-    if (!line) continue;
-    if (ING_HEADING.test(line)) {
+  for (const full of lines) {
+    const ingredients = full.match(ING_HEADING);
+    if (ingredients) {
+      takeHeader(ingredients[1] ?? (ingredients[2] ? `Serves ${ingredients[2]}` : ""), header, true);
       mode = "ing";
       continue;
     }
-    if (STEP_HEADING.test(line)) {
+    if (STEP_HEADING.test(full)) {
       mode = "steps";
       continue;
     }
 
-    if (mode === "head" && readMeta(line, meta)) continue;
+    const line = takeHeader(full, header, mode === "head" && hasHeadings && head.length > 0);
+    if (!line) continue;
 
     const bare = stripMarker(line);
     if (!bare) continue;
@@ -140,10 +119,10 @@ export function inputFromText(text: string): DraftInput {
   return {
     title,
     description: head.slice(1).join(" "),
-    servings: meta.servings,
-    prepMinutes: meta.prep,
-    cookMinutes: meta.cook,
-    totalMinutes: meta.total,
+    servings: header.servings,
+    prepMinutes: header.prep,
+    cookMinutes: header.cook,
+    totalMinutes: header.total,
     ingredientLines,
     steps,
     warnings,

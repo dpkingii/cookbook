@@ -118,3 +118,47 @@ describe("draftFromText robustness", () => {
     expect(d.warnings.some((w) => /title/i.test(w))).toBe(true);
   });
 });
+
+describe("servings and times", () => {
+  const recipe = (head: string, ingredients = "Ingredients") =>
+    draftFromText(`Beef Noodles\n${head}\n${ingredients}\n1 lb beef\nDirections\n1. Simmer the beef for 1 hour.\n2. Serve.`);
+
+  it.each<[string, number | undefined, number, number]>([
+    ["Serves 4. Prep 15 minutes, cook 1 hour 30 mins.", 4, 15, 90],
+    ["Prep: 15 min | Cook: 30 min | Serves: 4", 4, 15, 30],
+    ["Prep Time 15 mins Cook Time 1 hr 10 mins Total Time 1 hr 25 mins Servings 6", 6, 15, 70],
+    ["Prep time: 10 minutes • Cook time: 45 minutes • 4 servings", 4, 10, 45],
+    ["Prep Time\n15 minutes\nCook Time\n1 hour\nServings\n4", 4, 15, 60],
+    ["Serves 4-6\nPrep: 5 mins\nCook: 1h 20m", 4, 5, 80],
+    ["Feeds 4 people\nPreparation: 20 min\nBaking time: 40 min", 4, 20, 40],
+  ])("%j", (head, servings, prep, cook) => {
+    const d = recipe(head);
+    expect([d.servings, d.prepMinutes, d.cookMinutes]).toEqual([servings, prep, cook]);
+    expect(d.title).toBe("Beef Noodles");
+    expect(d.description).toBe("");
+    expect(d.ingredients).toHaveLength(1);
+  });
+
+  it("keeps the rest of the line as the description", () => {
+    const d = recipe("This was always our Sunday dinner! Serves 4. Prep 15 minutes, cook 1 hour 30 mins.");
+    expect(d.description).toBe("This was always our Sunday dinner!");
+    expect([d.servings, d.prepMinutes, d.cookMinutes]).toEqual([4, 15, 90]);
+  });
+
+  it.each(["Ingredients (serves 4)", "Ingredients (4 servings):", "Ingredients for 4", "Ingredients\nServes 4"])("reads servings from %j", (heading) => {
+    const d = recipe("Good.", heading);
+    expect(d.servings).toBe(4);
+    expect(d.ingredients.map((i) => i.name)).toEqual(["beef"]);
+  });
+
+  it("leaves sentences that only mention a time alone", () => {
+    const d = recipe("My grandma would cook 2 hours every Sunday and it makes 4 kids happy.");
+    expect(d.description).toBe("My grandma would cook 2 hours every Sunday and it makes 4 kids happy.");
+    expect(d.servings).toBeNull();
+  });
+
+  it("does not take a step for a cooking time", () => {
+    const d = draftFromText("Eggs\n2 eggs\nCook 10 minutes.\nPeel the eggs and serve.");
+    expect(d.steps[0].timers[0]?.seconds).toBe(600);
+  });
+});
