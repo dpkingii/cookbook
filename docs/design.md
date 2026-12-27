@@ -77,12 +77,12 @@ Touch targets are at least 44px. Keyboard focus is a 3px ink outline. Sheets ris
 
 ## Screens
 
-- **Home.** Search, Add from a link, Pick up where you left off, Cooked recently, Favourites, then 12 recipes, the cook's own first. See all opens the full list with search and cuisine filters.
+- **Home.** With no recipes of your own yet: a card to paste one or use a link, then the examples (the built-in recipes). After that: search, Pick up where you left off, your 7 newest recipes and a tile to add one, Cooked recently, Favourites, and one line that leads to the examples. See all opens My recipes.
 - **Recipe.** Finished dish, name, time, steps and difficulty, ingredients with a servings stepper, and the steps as titles that open to their full text. The button stays in view on a phone and reads Start cooking, Resume cooking, or Cook it again. Under it, "Your cooks" is a row of dated photos, oldest first, then the last note. On a laptop the picture stays on the left.
 - **Get everything out.** Ingredients to tick off, with the last note above them.
 - **Cooking.** See below.
 - **Finish.** A photo of the plate (or Skip), beside last time's when there is one; a rating and a note (or Skip); then the session's time and totals, the week, and the techniques used. One main button each, and the last one is Done, which goes Home. Running and finished timers stay above the photo and the rating. Saving stops them, so if one is still running it asks first: "Keep cooking" goes back to the steps with the photo, rating and note kept. A cook that was too fast to be real shows only its time and says it is not counted. A finished cook reopens on its recap for 15 minutes; after that, opening the recipe starts a new cook.
-- **Add and the editor.** Paste text, give a link, or start from scratch. The editor has a live drawing of the chosen step, and each step's title, words, technique, heat, timers, cue, ingredients and picture. Leaving through a link with unsaved changes asks first.
+- **Add and the editor.** Paste text, give a link, or start from scratch. The editor is one short page: details, steps and ingredients, a row each. A row opens over the page, the whole screen on a phone and a window on a laptop, and Back closes it. An open step has its drawing, title, words, timers and ingredients, with heat, technique and cue under More; Next step goes through them in order. Saving with a problem opens the row it is in. A new recipe is kept on the device until it is saved or thrown away, and the Add page offers to finish it. Leaving with unsaved changes asks first.
 - **Profile, History, Skills, My recipes.** Figures and hairline lists. Each says what will appear there while it is still empty.
 
 ## Cooking
