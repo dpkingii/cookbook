@@ -21,10 +21,13 @@ export async function RecipeList({
   rows,
   viewerId,
   showVisibility = false,
+  last,
 }: {
   rows: RecipeRow[];
   viewerId: string | null;
   showVisibility?: boolean;
+  /** One more cell after the recipes. */
+  last?: React.ReactNode;
 }) {
   const dishes = await listDishRecipes(rows.map((r) => r.id), viewerId);
 
@@ -47,6 +50,7 @@ export async function RecipeList({
           </Link>
         </li>
       ))}
+      {last && <li className="min-w-0">{last}</li>}
     </ul>
   );
 }

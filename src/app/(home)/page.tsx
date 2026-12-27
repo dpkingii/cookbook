@@ -1,21 +1,25 @@
-import { ChevronRight, Link as LinkIcon } from "lucide-react";
+import { ChevronRight, Link as LinkIcon, Plus } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/site/AppShell";
 import { DishPicture } from "@/components/site/DishPicture";
 import { ring } from "@/components/site/focus";
 import { RecipeList } from "@/components/site/RecipeList";
 import { SearchField } from "@/components/site/SearchField";
-import { heading, pageTitle, textLink } from "@/components/ui/styles";
+import { buttonGhost, buttonPrimary, heading, pageTitle, textLink } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import {
   countRecipes,
+  listDishRecipes,
   listFavouriteRows,
   listHomeRecipes,
   listInProgress,
   listRecentlyCooked,
   type InProgress,
+  type RecipeRow,
 } from "@/lib/db/browse";
-import { titleOf } from "@/lib/recipe/types";
+import { titleOf, type Recipe } from "@/lib/recipe/types";
+
+const EXAMPLES_HREF = "/recipes?show=examples";
 
 function Section({
   id,
@@ -62,30 +66,90 @@ function ResumeCard({ cook }: { cook: InProgress }) {
   );
 }
 
+function Examples({ rows, total, viewerId }: { rows: RecipeRow[]; total: number; viewerId: string | null }) {
+  return (
+    <Section
+      id="examples"
+      title="Or cook an example"
+      more={
+        total > rows.length && (
+          <Link href={EXAMPLES_HREF} className={`${textLink} inline-flex min-h-11 items-center`}>
+            See all
+          </Link>
+        )
+      }
+    >
+      <p className="-mt-3 mb-3 text-sm text-[var(--mute)]">These are ours, to show how it works.</p>
+      <RecipeList rows={rows} viewerId={viewerId} />
+    </Section>
+  );
+}
+
+function FirstRecipe({ dish }: { dish: Recipe | undefined }) {
+  return (
+    <section aria-labelledby="first" className="sheet mt-5 overflow-hidden lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-center">
+      {dish && (
+        <div className="grid h-36 place-items-center overflow-hidden bg-[var(--tile)] lg:h-full lg:min-h-52">
+          <div className="w-52 lg:w-72">
+            <DishPicture recipe={dish} />
+          </div>
+        </div>
+      )}
+      <div className="p-4 lg:p-8">
+        <h2 id="first" className="text-xl font-bold tracking-[-0.01em]">
+          Add your first recipe
+        </h2>
+        <p className="mb-4 mt-1 max-w-md text-base text-[var(--mute)]">
+          Paste one you love. It becomes steps, pictures and timers you can cook from.
+        </p>
+        <div className="flex flex-wrap gap-2.5">
+          <Link href="/recipes/new" className={`${buttonPrimary} grow lg:grow-0`}>
+            Paste a recipe
+          </Link>
+          <Link href="/recipes/new?from=link" className={`${buttonGhost} grow gap-2 lg:grow-0`}>
+            <LinkIcon aria-hidden size={20} strokeWidth={1.75} />
+            Use a link
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AddCard() {
+  return (
+    <Link
+      href="/recipes/new"
+      className={`flex aspect-[13/9] w-full flex-col items-center justify-center gap-1 rounded-[16px] border border-dashed border-[var(--mute)] text-base font-semibold hover:bg-[var(--wash)] ${ring}`}
+    >
+      <Plus aria-hidden size={20} strokeWidth={1.75} />
+      Add a recipe
+    </Link>
+  );
+}
+
 export default async function Home() {
   const viewerId = (await getViewer())?.id ?? null;
-  const [count, recipes, progress, recent, favourites] = await Promise.all([
-    countRecipes(viewerId),
-    listHomeRecipes(viewerId, 12),
+  const [{ own, examples }, progress, recent, favourites] = await Promise.all([
+    listHomeRecipes(viewerId, { own: 7, examples: 12 }),
     viewerId ? listInProgress(viewerId) : [],
     viewerId ? listRecentlyCooked(viewerId, 4) : [],
     viewerId ? listFavouriteRows(viewerId, 4) : [],
   ]);
+  const started = own.total > 0;
+  const sample = examples.rows[0];
+  const dishes = sample ? await listDishRecipes([sample.id], viewerId) : new Map<string, Recipe>();
 
   return (
     <AppShell>
       <h1 className={pageTitle}>What are you cooking?</h1>
-      <div className="mt-5 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-3">
-        <SearchField count={count} />
-        <Link
-          href="/recipes/new?from=link"
-          className={`flex min-h-[52px] items-center gap-3 rounded-[14px] border border-[var(--rule)] px-4 text-base font-semibold hover:bg-[var(--wash)] ${ring}`}
-        >
-          <LinkIcon aria-hidden size={20} strokeWidth={1.75} />
-          <span className="flex-1">Add from a link</span>
-          <ChevronRight aria-hidden size={18} className="text-[var(--mute)]" />
-        </Link>
-      </div>
+      {started ? (
+        <div className="mt-5">
+          <SearchField count={await countRecipes(viewerId)} />
+        </div>
+      ) : (
+        <FirstRecipe dish={sample && dishes.get(sample.id)} />
+      )}
 
       {progress.length > 0 && (
         <Section id="progress" title="Pick up where you left off">
@@ -98,6 +162,21 @@ export default async function Home() {
           </ul>
         </Section>
       )}
+      {started && (
+        <Section
+          id="recipes"
+          title={`Your recipes · ${own.total}`}
+          more={
+            own.total > own.rows.length && (
+              <Link href="/my" className={`${textLink} inline-flex min-h-11 items-center`}>
+                See all
+              </Link>
+            )
+          }
+        >
+          <RecipeList rows={own.rows} viewerId={viewerId} last={<AddCard />} />
+        </Section>
+      )}
       {recent.length > 0 && (
         <Section id="recent" title="Cooked recently">
           <RecipeList rows={recent} viewerId={viewerId} />
@@ -108,17 +187,22 @@ export default async function Home() {
           <RecipeList rows={favourites} viewerId={viewerId} />
         </Section>
       )}
-      <Section
-        id="recipes"
-        title={recipes.own > 0 ? "Your recipes" : "Recipes"}
-        more={
-          <Link href="/recipes" className={`${textLink} inline-flex min-h-11 items-center`}>
-            See all
-          </Link>
-        }
-      >
-        <RecipeList rows={recipes.rows} viewerId={viewerId} />
-      </Section>
+      {!started && examples.total > 0 && <Examples {...examples} viewerId={viewerId} />}
+      {started && sample && (
+        <Link
+          href={EXAMPLES_HREF}
+          className={`mt-8 flex items-center gap-3.5 border-y border-[var(--rule)] py-2.5 hover:bg-[var(--wash)] lg:max-w-md ${ring}`}
+        >
+          <span className="w-20 shrink-0">
+            <DishPicture recipe={dishes.get(sample.id) ?? { ingredients: [], steps: [] }} />
+          </span>
+          <span className="flex-1">
+            <span className="block text-base font-semibold">Example recipes</span>
+            <span className="block text-sm text-[var(--mute)]">{examples.total} to try</span>
+          </span>
+          <ChevronRight aria-hidden size={18} className="text-[var(--mute)]" />
+        </Link>
+      )}
     </AppShell>
   );
 }

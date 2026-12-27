@@ -6,7 +6,7 @@ process.env.DATABASE_URL = "postgresql://nickpeng@localhost:5432/cookbook_test";
 
 const { prisma } = await import("./client");
 const { createRecipe, getRecipe } = await import("./recipes");
-const { countRecipes, listCuisineNames, listDishRecipes, listHomeRecipes } = await import("./browse");
+const { countRecipes, listCuisineNames, listDishRecipes, listHomeRecipes, listRecipePage } = await import("./browse");
 
 const reachable = await prisma.$queryRaw`select 1`.then(
   () => true,
@@ -73,18 +73,28 @@ describe.skipIf(!reachable)("recipe lists", () => {
     expect(await listDishRecipes([], ownerId)).toEqual(new Map());
   });
 
-  it("puts the viewer's own recipes first on Home, newest first, then public ones", async () => {
-    const all = await listHomeRecipes(ownerId, 1000);
-    expect(all.own).toBe(2);
-    expect(all.rows.slice(0, 2).map((r) => r.id)).toEqual([newer, older]);
-    expect(all.rows.map((r) => r.id)).toContain(shared);
-    expect(new Set(all.rows.map((r) => r.id)).size).toBe(all.rows.length);
-    expect((await listHomeRecipes(ownerId, 1)).rows.map((r) => r.id)).toEqual([newer]);
+  it("keeps the viewer's own recipes on Home, newest first, apart from the examples", async () => {
+    const ids = (list: { rows: { id: string }[] }) => list.rows.map((r) => r.id);
+    const take = { own: 1000, examples: 1000 };
+    const mine = await listHomeRecipes(ownerId, take);
+    expect([ids(mine.own), mine.own.total]).toEqual([[newer, older], 2]);
+    expect(ids(mine.examples)).toContain(shared);
 
-    const guest = await listHomeRecipes(null, 1000);
-    expect(guest.own).toBe(0);
-    expect(guest.rows.map((r) => r.id)).toContain(shared);
-    expect(guest.rows.map((r) => r.id)).not.toContain(newer);
+    const first = await listHomeRecipes(ownerId, { own: 1, examples: 1 });
+    expect([ids(first.own), first.own.total]).toEqual([[newer], 2]);
+
+    const guest = await listHomeRecipes(null, take);
+    expect(guest.own).toEqual({ rows: [], total: 0 });
+    expect(ids(guest.examples)).toContain(shared);
+  });
+
+  it("does not call another person's public recipe an example", async () => {
+    const theirs = await make("theirs", true, otherId);
+    const { examples } = await listHomeRecipes(ownerId, { own: 1, examples: 1000 });
+    const page = await listRecipePage({ viewerId: ownerId, scope: "examples", q: tag });
+    await prisma.recipe.delete({ where: { id: theirs } });
+    expect(examples.rows.map((r) => r.id)).not.toContain(theirs);
+    expect(page.rows.map((r) => r.id)).toEqual([shared]);
   });
 
   it("counts public recipes and the viewer's own, but not other people's private ones", async () => {
