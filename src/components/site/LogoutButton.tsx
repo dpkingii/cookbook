@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth/client";
+import { clearDraft } from "@/lib/recipes/draft-store";
 import { buttonGhost } from "@/components/ui/styles";
 
 export function LogoutButton() {
@@ -12,6 +13,7 @@ export function LogoutButton() {
   async function logout() {
     setBusy(true);
     await authClient.signOut();
+    clearDraft();
     router.push("/");
     router.refresh();
   }
