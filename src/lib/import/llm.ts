@@ -121,10 +121,18 @@ export async function requestClaude<T extends z.ZodType>(prompt: string, title: 
   return response.parsed_output;
 }
 
-/** The live importer: Haiku splits and labels the steps, and the rule-based parser takes over when the API can't be reached. */
-export async function draftWithLlm(input: DraftInput): Promise<RecipeDraft> {
-  if (!process.env.ANTHROPIC_API_KEY || !input.steps.length) return buildDraft(input);
+/** Far longer than any recipe. A linked page can hold megabytes, and the model is paid by length. */
+const MAX_PROMPT = 60_000;
+
+/**
+ * The live importer: Haiku splits and labels the steps, and the rule-based parser takes over when the API can't be
+ * reached or `take` refuses. `take` is only asked when a paid request would follow.
+ */
+export async function draftWithLlm(input: DraftInput, take: () => Promise<{ refused?: string }>): Promise<RecipeDraft> {
+  if (!process.env.ANTHROPIC_API_KEY || !input.steps.length || userPrompt(input).length > MAX_PROMPT) return buildDraft(input);
   try {
+    const { refused } = await take();
+    if (refused) return buildDraft({ ...input, warnings: [...(input.warnings ?? []), refused] });
     return draftFromLlmSteps(input, await requestLlmSteps(input, "haiku"));
   } catch (error) {
     console.error("LLM import failed; using the rule-based importer", error);

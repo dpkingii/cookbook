@@ -7,12 +7,15 @@ import { createRecipe, deleteRecipe, getRecipe, setFavorite, updateRecipe } from
 import type { RecipeInput } from "@/lib/db/recipes";
 import { draftWithLlm, fetchRecipeDraft, inputFromText } from "@/lib/import";
 import type { RecipeDraft } from "@/lib/import";
+import { takeReading } from "@/lib/import/allowance";
 
 export type ActionError = { error: string; needsLogin?: boolean };
 export type ImportResult = { draft: RecipeDraft } | ActionError;
 
 const LOGIN_ERROR: ActionError = { error: "Log in to save recipes", needsLogin: true };
 const MAX_TEXT = 60_000;
+
+const take = async () => takeReading(await getViewer());
 
 async function member() {
   const viewer = await getViewer();
@@ -27,7 +30,7 @@ export async function importFromText(text: string): Promise<ImportResult> {
   if (typeof text !== "string" || !text.trim()) return { error: "Paste a recipe first." };
   if (text.length > MAX_TEXT) return { error: "That is too long to import. Paste one recipe at a time." };
   try {
-    const draft = await draftWithLlm(inputFromText(text));
+    const draft = await draftWithLlm(inputFromText(text), take);
     if (draft.steps.length === 0 && draft.ingredients.length === 0) {
       return { error: "We could not find ingredients or steps in that text. Paste the ingredient list and the method." };
     }
@@ -41,7 +44,7 @@ export async function importFromUrl(url: string): Promise<ImportResult> {
   const trimmed = typeof url === "string" ? url.trim() : "";
   if (!trimmed) return { error: "Enter the link to a recipe page." };
   try {
-    return { draft: await fetchRecipeDraft(trimmed) };
+    return { draft: await fetchRecipeDraft(trimmed, take) };
   } catch (error) {
     return { error: messageOf(error, "We could not fetch that page. Try pasting the recipe text instead.") };
   }

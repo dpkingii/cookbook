@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildDraft, type DraftInput } from "./draft";
 import { draftFromLlmSteps, draftWithLlm } from "./llm";
 
+const parse = vi.hoisted(() => vi.fn(() => Promise.reject(new Error("overloaded"))));
+
 vi.mock("@anthropic-ai/sdk", () => ({
   default: class {
-    beta = { messages: { parse: () => Promise.reject(new Error("overloaded")) } };
+    beta = { messages: { parse } };
   },
 }));
 
@@ -130,16 +132,43 @@ describe("draftFromLlmSteps", () => {
 });
 
 describe("draftWithLlm", () => {
+  const take = vi.fn(async (): Promise<{ refused?: string }> => ({}));
+  beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.unstubAllEnvs());
 
-  it("uses the rule-based importer when there is no API key", async () => {
+  it("uses the rule-based importer when there is no API key, and counts nothing", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "");
-    expect(await draftWithLlm(input)).toEqual(buildDraft(input));
+    expect(await draftWithLlm(input, take)).toEqual(buildDraft(input));
+    expect(take).not.toHaveBeenCalled();
+  });
+
+  it("makes no paid request when refused, and says so", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test");
+    take.mockResolvedValueOnce({ refused: "Used up" });
+    const draft = await draftWithLlm(input, take);
+    expect(draft.steps).toEqual(buildDraft(input).steps);
+    expect(draft.warnings).toContain("Used up");
+    expect(parse).not.toHaveBeenCalled();
+  });
+
+  it("makes no paid request when the count can't be taken", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    take.mockRejectedValueOnce(new Error("database down"));
+    expect(await draftWithLlm(input, take)).toEqual(buildDraft(input));
+    expect(parse).not.toHaveBeenCalled();
+  });
+
+  it("does not pay for a page far longer than a recipe", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test");
+    await draftWithLlm({ ...input, steps: [{ text: "Stir the greens. ".repeat(5000) }] }, take);
+    expect([take.mock.calls.length, parse.mock.calls.length]).toEqual([0, 0]);
   });
 
   it("falls back to the rule-based importer when the request fails", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test");
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await draftWithLlm(input)).toEqual(buildDraft(input));
+    expect(await draftWithLlm(input, take)).toEqual(buildDraft(input));
+    expect(parse).toHaveBeenCalledOnce();
   });
 });
