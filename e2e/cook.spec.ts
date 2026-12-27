@@ -18,8 +18,10 @@ async function startPomodoro(page: Page) {
   await expect(page.getByText("Step 1 of 10")).toBeVisible();
 }
 
-/** Signs up a member, writes a recipe in the editor and starts cooking it. Teardown deletes both. */
-async function startOwnRecipe(page: Page, step: { text: string; timers: [name: string, minutes: number][] }) {
+type OwnStep = { text: string; timers: [name: string, minutes: number][] };
+
+/** Signs up a member and writes a recipe in the editor. Teardown deletes both. */
+async function writeOwnRecipe(page: Page, step: OwnStep) {
   await page.goto("/signup");
   await page.getByLabel(/name/i).fill("E2E Cook");
   await page.getByLabel(/email/i).fill(`e2e-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`);
@@ -31,13 +33,20 @@ async function startOwnRecipe(page: Page, step: { text: string; timers: [name: s
   await page.getByLabel("Recipe text").fill("E2E Timers\n\nIngredients\n200 g spaghetti\n\nInstructions\n1. Stir the spaghetti.\n2. Plate the spaghetti.");
   await page.getByRole("button", { name: "Turn into steps" }).click();
   const editor = page.getByRole("form", { name: "New recipe" });
-  await editor.getByLabel("What to do").first().fill(step.text);
+  await editor.getByRole("button", { name: /Stir the spaghetti/ }).click();
+  await editor.getByLabel("What to do").fill(step.text);
   for (const [n, [name, minutes]] of step.timers.entries()) {
     await editor.getByRole("button", { name: "Add a timer to step 1" }).click();
     await editor.getByLabel(`Minutes, timer ${n + 1}`).fill(String(minutes));
     await editor.getByLabel(`Name, timer ${n + 1}`).fill(name);
   }
+  await editor.getByRole("button", { name: "Back to the recipe" }).click();
   await editor.getByRole("button", { name: "Save recipe" }).click();
+  await expect(page.getByRole("link", { name: "Start cooking" })).toBeVisible();
+}
+
+async function startOwnRecipe(page: Page, step: OwnStep) {
+  await writeOwnRecipe(page, step);
   await page.getByRole("link", { name: "Start cooking" }).click();
   await page.getByRole("button", { name: /^Start cooking/ }).click();
   await expect(page.getByText("Step 1 of 2")).toBeVisible();
@@ -385,9 +394,12 @@ test("a member imports a pasted recipe, saves it, and deletes it", async ({ page
 
   const editor = page.getByRole("form", { name: "New recipe" });
   await expect(editor).toBeVisible();
-  await expect(editor.locator("svg").first()).toBeVisible();
+  await editor.getByRole("button", { name: /Boil the spaghetti/ }).click();
+  await expect(editor.getByRole("dialog", { name: "Step 1 of 3" }).locator("svg").first()).toBeVisible();
+  await editor.getByRole("button", { name: "Back to the recipe" }).click();
   await editor.getByRole("button", { name: "Save recipe" }).click();
 
+  await expect(page.getByRole("link", { name: "Start cooking" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "E2E Garlic Noodles" })).toBeVisible();
   await page.goto("/my");
   await expect(page.getByRole("link", { name: /E2E Garlic Noodles/ }).first()).toBeVisible();
@@ -448,6 +460,7 @@ test("old Cook links lead to search, and tapping a technique explains it", async
   await page.goto("/cook");
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { level: 1, name: "What are you cooking?" })).toBeVisible();
+  await page.goto("/recipes");
   await page.getByRole("searchbox").fill("pomodoro");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/recipes\?q=pomodoro$/);
@@ -473,7 +486,7 @@ test("the bottom bar reaches Home, Add and Profile, where a guest can log in", a
   await expect(page).toHaveURL(/\/recipes\/new$/);
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Add from a link" }).click();
+  await page.getByRole("link", { name: "Use a link" }).click();
   await expect(page.getByLabel("Recipe link")).toBeVisible();
 });
 
@@ -540,7 +553,7 @@ test("leaving a new recipe without saving discards it, and the next one is guard
   };
 
   await page.goto("/");
-  await page.getByRole("link", { name: "Add from a link" }).click();
+  await page.getByRole("link", { name: "Use a link" }).click();
   await startFromScratch("Draft to discard");
   await add.click();
   await warning.getByRole("button", { name: "Leave without saving" }).click();
@@ -572,6 +585,7 @@ test("the navigation marks the tab a page belongs to, and the rail the page itse
 
 for (const width of [390, 1280]) {
   test(`Home's loading blocks sit where its content lands at ${width} wide`, async ({ page }) => {
+    await writeOwnRecipe(page, { text: "Stir the spaghetti.", timers: [] });
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/profile");
     let load = () => {};
@@ -589,12 +603,12 @@ for (const width of [390, 1280]) {
     };
     const blocks = "main [aria-busy] > ";
     await expect(page.locator("main [aria-busy]")).toBeVisible();
-    const before = [await box(`${blocks} .grid >> nth=0 >> div >> nth=0`), await box(`${blocks} .grid >> nth=0 >> div >> nth=1`), await box(`${blocks} .grid >> nth=1 >> .tile`)];
+    const before = [await box(`${blocks} div >> nth=1`), await box(`${blocks} .grid >> .tile`)];
     const title = await box(`${blocks} div >> nth=0`);
     load();
     const heading = page.getByRole("heading", { level: 1, name: "What are you cooking?" });
     await expect(heading).toBeVisible();
-    const after = [await box("main input[type=search]"), await box("main a[href*='from=link']"), await box("main li .tile")];
+    const after = [await box("main input[type=search]"), await box("main section[aria-labelledby=recipes] li .tile")];
     for (const [i, place] of after.entries()) for (const side of ["x", "y", "w", "height"] as const) expect(Math.abs(place[side] - before[i][side]), `${i} ${side}`).toBeLessThanOrEqual(1);
     expect((await box("main h1")).height).toBe(title.height);
   });
@@ -602,7 +616,7 @@ for (const width of [390, 1280]) {
 
 test("dish pictures are drawn as they come into view, without moving the page", async ({ page }) => {
   await page.goto("/");
-  const pictures = page.getByRole("region", { name: "Recipes", exact: true }).getByRole("listitem");
+  const pictures = page.getByRole("region", { name: "Or cook an example" }).getByRole("listitem");
   await expect(pictures.first().locator("svg").first()).toBeVisible();
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   await expect(pictures.last().locator("svg")).toHaveCount(0);
@@ -836,9 +850,12 @@ test("the editor refuses a timer over 24 hours", async ({ page }) => {
   await page.getByRole("button", { name: "Start from scratch" }).click();
   const editor = page.getByRole("form", { name: "New recipe" });
   await editor.getByLabel("Title", { exact: true }).fill("Cured egg yolks");
+  await editor.getByRole("button", { name: "Add a step" }).click();
+  await expect(editor.getByLabel("What to do")).toBeFocused();
   await editor.getByLabel("What to do").fill("Cure the yolks.");
   await editor.getByRole("button", { name: "Add a timer to step 1" }).click();
   await editor.getByLabel("Minutes, timer 1").fill("1441");
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
   await editor.getByRole("button", { name: "Save recipe" }).click();
   await expect(editor.getByText("Step 1: a timer can run for 24 hours at most").first()).toBeVisible();
   await expect(editor.getByLabel("Minutes, timer 1")).toBeFocused();
@@ -995,7 +1012,7 @@ test.describe("the browser's Back button", () => {
   const writeDraft = async (page: Page) => {
     await page.goto("/profile");
     await page.goto("/");
-    await page.getByRole("link", { name: "Add from a link" }).click();
+    await page.getByRole("link", { name: "Use a link" }).click();
     await page.getByRole("button", { name: "Start from scratch" }).click();
     await title(page).fill("Swiped away");
   };
@@ -1058,5 +1075,118 @@ test.describe("the browser's Back button", () => {
     await page.getByRole("button", { name: "Pause" }).click();
     await back(page);
     await expect(page.getByRole("link", { name: /^(Start|Resume) cooking/ })).toBeVisible();
+  });
+});
+
+test("Home asks a new cook for a first recipe, then puts their own first", async ({ page }) => {
+  await page.goto("/");
+  const first = page.getByRole("region", { name: "Add your first recipe" });
+  await expect(first.getByRole("link", { name: "Paste a recipe" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Or cook an example" }).getByRole("listitem").first()).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+
+  await startOwnRecipe(page, { text: "Stir the spaghetti.", timers: [] });
+  await page.goto("/");
+  await expect(first).toHaveCount(0);
+  const own = page.getByRole("region", { name: "Your recipes · 1" });
+  await expect(own.getByRole("link", { name: /E2E Timers/ })).toBeVisible();
+  await expect(own.getByRole("link", { name: "Add a recipe" })).toBeVisible();
+  await page.getByRole("link", { name: /Example recipes/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Example recipes" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Garlic & Basil Pomodoro/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /E2E Timers/ })).toHaveCount(0);
+});
+
+test.describe("writing a recipe", () => {
+  const editor = (page: Page) => page.getByRole("form", { name: "New recipe" });
+  const paste = async (page: Page) => {
+    await page.goto("/recipes/new");
+    await page.getByLabel("Recipe text").fill("Garlic Toast\n\nIngredients\n2 slices bread\n1 clove garlic\n\nInstructions\n1. Toast the bread.\n2. Rub the garlic on the bread.\n3. Serve the toast.");
+    await page.getByRole("button", { name: "Turn into steps" }).click();
+    await expect(editor(page).getByRole("heading", { level: 1, name: "Garlic Toast" })).toBeVisible();
+  };
+
+  test("an unfinished recipe is still there after the tab is closed, until it is thrown away", async ({ page, context }) => {
+    await paste(page);
+    await editor(page).getByRole("button", { name: /Rub the garlic/ }).click();
+    await editor(page).getByLabel("What to do").fill("Rub a lot of garlic on the bread.");
+    await page.close();
+
+    const next = await context.newPage();
+    await next.goto("/recipes/new");
+    const offer = next.getByRole("region", { name: "Finish the recipe you started?" });
+    await expect(offer).toContainText("Garlic Toast");
+    await offer.getByRole("button", { name: "Continue" }).click();
+    await expect(editor(next).getByRole("button", { name: /Rub a lot of garlic/ })).toBeVisible();
+
+    await next.getByRole("button", { name: "Start over" }).click();
+    await next.getByRole("button", { name: "Leave without saving" }).click();
+    await expect(next.getByLabel("Recipe text")).toBeVisible();
+    await expect(offer).toHaveCount(0);
+  });
+
+  test("a save that never reaches the server keeps the recipe, here and on the device", async ({ page }) => {
+    await paste(page);
+    await page.route("**/recipes/new", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+    await editor(page).getByRole("button", { name: "Save recipe" }).click();
+    await expect(editor(page).getByRole("alert")).toContainText("could not be saved");
+    await expect(editor(page).getByRole("button", { name: /Rub the garlic/ })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("cookbook:draft"))).toContain("Garlic Toast");
+  });
+
+  test("Back closes an open step and stays on the recipe", async ({ page }) => {
+    await page.goto("/");
+    await paste(page);
+    await editor(page).getByRole("button", { name: /Toast the bread/ }).click();
+    const step = editor(page).getByRole("dialog");
+    await expect(step).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(step).toHaveCount(0);
+    await expect(page).toHaveURL(/\/recipes\/new$/);
+    await expect(page.getByRole("dialog", { name: "Leave without saving?" })).toBeHidden();
+  });
+
+  test("steps are walked through, moved and removed, and an empty one is dropped", async ({ page }) => {
+    await paste(page);
+    const form = editor(page);
+    const steps = form.getByRole("region", { name: "Steps" }).getByRole("listitem");
+    await form.getByRole("button", { name: /Toast the bread/ }).click();
+    await form.getByRole("button", { name: "Next step" }).click();
+    await expect(form.getByRole("dialog", { name: "Step 2 of 3" })).toBeVisible();
+    await form.getByRole("button", { name: "Next step" }).click();
+    await form.getByRole("button", { name: "Remove step 3" }).click();
+    await expect(steps).toHaveCount(2);
+
+    await form.getByRole("button", { name: "Add a step" }).click();
+    await form.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(steps).toHaveCount(2);
+    await expect(form.getByRole("button", { name: "Add a step" })).toBeFocused();
+
+    await form.getByRole("button", { name: "Reorder", exact: true }).click();
+    await form.getByRole("button", { name: "Move step 2 up" }).click();
+    await expect(steps.first()).toContainText("Rub the garlic");
+  });
+
+  test("a long recipe fits a small phone without scrolling sideways", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto("/recipes/new");
+    await page.getByLabel("Recipe text").fill("Toast\n\nIngredients\n2 tbsp extra virgin olive oil\n4 cloves garlic\n1 tbsp smoked paprika\n1 tsp dried oregano\n\nInstructions\n1. Mix the olive oil, garlic, smoked paprika and dried oregano in a bowl for 5 minutes.");
+    await page.getByRole("button", { name: "Turn into steps" }).click();
+    await expect(editor(page).getByRole("button", { name: "garlic 4 cloves" })).toBeVisible();
+    const spare = () => page.evaluate(() => document.documentElement.clientWidth - document.documentElement.scrollWidth);
+    expect(await spare()).toBe(0);
+    await editor(page).getByRole("button", { name: /Mix the olive oil/ }).click();
+    expect(await editor(page).getByRole("dialog").evaluate((d) => [...d.querySelectorAll("*")].some((el) => !el.closest("svg") && el.getBoundingClientRect().right > innerWidth))).toBe(false);
+  });
+
+  test("a problem in an ingredient opens it", async ({ page }) => {
+    await paste(page);
+    const form = editor(page);
+    await form.getByRole("button", { name: /^bread/ }).click();
+    await form.getByLabel("Quantity").fill("two");
+    await form.getByRole("button", { name: "Done", exact: true }).click();
+    await form.getByRole("button", { name: "Save recipe" }).click();
+    await expect(form.getByLabel("Quantity")).toBeFocused();
+    await expect(form.getByLabel("Quantity")).toHaveAttribute("aria-invalid", "true");
   });
 });
