@@ -2,15 +2,27 @@ import type { StepTimer, Technique } from "@/lib/recipe/types";
 
 const WORD_NUMBERS: Record<string, number> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-  fifteen: 15, twenty: 20, thirty: 30, "half an": 0.5, "half a": 0.5, "a couple of": 2,
+  eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90,
+  "half an": 0.5, "half a": 0.5, "a couple of": 2,
 };
 
-const NUM_SRC = String.raw`\d+(?:\.\d+)?(?:\s+\d+/\d+)?|\d+/\d+|half an?|a couple of|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty`;
-const UNIT_SRC = String.raw`seconds?|secs?|minutes?|mins?|hours?|hrs?`;
+const FRACTIONS: Record<string, string> = { "½": "1/2", "⅓": "1/3", "⅔": "2/3", "¼": "1/4", "¾": "3/4" };
 
-const CROSS = new RegExp(String.raw`\b(${NUM_SRC})\s*(${UNIT_SRC})\s*(?:to|[-–—])\s*(${NUM_SRC})\s*(${UNIT_SRC})\b`, "gi");
+const ONES = "one|two|three|four|five|six|seven|eight|nine";
+const NUM_SRC = String.raw`\d+(?:\.\d+)?(?:\s+\d+/\d+)?(?:\s+and\s+a\s+half)?|\d+/\d+|half an?|a couple of|(?:${ONES})\s+and\s+a\s+half|(?:twenty|thirty|forty|fifty)[\s-](?:${ONES})|an?|${ONES}|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety`;
+const UNIT_SRC = String.raw`seconds?|secs?|minutes?|mins?|hours?|hrs?|h`;
+
+/** "1 hour 15 minutes", "1h 30m" and "2 minutes and 30 seconds", but not "1 hour, 10 minutes before serving". */
+const joined = (big: string, small: string, letter: string) =>
+  String.raw`(?:${NUM_SRC})\s*(?:${big})(?:\b,?\s*|\.\s*(?=\d))(?:and\s+)?(?:(?!an?\b)(?:${NUM_SRC})\s*(?:${small})|\d+\s*${letter})\b(?!\s+(?:before|after|later|into|per)\b)`;
+const COMPOUND_SRC = `${joined("hours?|hrs?|h", "minutes?|mins?", "m")}|${joined("minutes?|mins?|m", "seconds?|secs?", "s")}|\\d+\\s*h\\s*\\d{2}\\b`;
+const LENGTH_SRC = String.raw`(?:${COMPOUND_SRC}|(?:${NUM_SRC})\s*(?:${UNIT_SRC})\b)`;
+
+const COMPOUND = new RegExp(`\\b(?:${COMPOUND_SRC})`, "gi");
+const CROSS = new RegExp(String.raw`\b(${LENGTH_SRC})\s*(?:to|[-–—])\s*(${LENGTH_SRC})`, "gi");
+const PART = new RegExp(String.raw`(${NUM_SRC})\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)?(?![a-z])`, "gi");
 const SIMPLE = new RegExp(
-  String.raw`\b(${NUM_SRC})(?:\s*(?:[-–—]|\bto\b)\s*(${NUM_SRC}))?(-)?\s*(?:(?:more|additional|extra|further|full)\s+)?(${UNIT_SRC})\b(\s+and\s+a\s+half\b)?`,
+  String.raw`\b(${NUM_SRC})(?:\s*(?:[-–—]|\bto\b)\s*(${NUM_SRC}))?(-)?\s*(?:(?:more|additional|extra|further|full)\s+)?(${UNIT_SRC})\b(?:\s+and\s+a\s+(half|quarter)\b)?`,
   "gi",
 );
 
@@ -20,6 +32,9 @@ const FOR_BEFORE = /\bfor\s+(?:about\s+|around\s+|roughly\s+|approximately\s+|an
 function numberOf(src: string): number {
   const s = src.trim().toLowerCase();
   if (s in WORD_NUMBERS) return WORD_NUMBERS[s];
+  const half = s.match(/^(.+?)\s+and\s+a\s+half$/);
+  if (half) return numberOf(half[1]) + 0.5;
+  if (/^[a-z]/.test(s)) return s.split(/[\s-]/).reduce((sum, word) => sum + WORD_NUMBERS[word], 0);
   return s.split(/\s+/).reduce((sum, p) => {
     const f = p.match(/^(\d+)\/(\d+)$/);
     return sum + (f ? Number(f[1]) / Number(f[2]) : Number(p));
@@ -33,6 +48,11 @@ function unitSeconds(unit: string): number {
   return 3600;
 }
 
+/** Adds up "1 hour 15 minutes". A last number without a unit is the minutes of "1h30". */
+function lengthOf(text: string): number {
+  return [...text.matchAll(PART)].reduce((sum, m) => sum + numberOf(m[1]) * (m[2] ? unitSeconds(m[2]) : 60), 0);
+}
+
 const AFTER_BEFORE = /\b(?:after\s+(?:[a-z-]+ing\s+(?:[a-z-]+\s+){0,2})?(?:for\s+)?(?:about\s+|around\s+|roughly\s+|~\s*)?|in the (?:last|final)\s+(?:about\s+)?|during the (?:last|final)\s+(?:about\s+)?)$/i;
 const A_SECOND_OK = /\b(?:for|about|within|in|just|only|another)\s+$/i;
 
@@ -43,7 +63,8 @@ interface Candidate {
   after: boolean;
 }
 
-function candidates(text: string): Candidate[] {
+function candidates(written: string): Candidate[] {
+  const text = written.replace(/(\d)?\s?([½⅓⅔¼¾])/g, (_, whole, f) => `${whole ? `${whole} ` : " "}${FRACTIONS[f]}`);
   const found: Candidate[] = [];
   const taken: [number, number][] = [];
   const overlaps = (i: number, end: number) => taken.some(([a, b]) => i < b && end > a);
@@ -57,9 +78,10 @@ function candidates(text: string): Candidate[] {
   };
 
   for (const m of text.matchAll(CROSS)) {
-    const a = numberOf(m[1]) * unitSeconds(m[2]);
-    const b = numberOf(m[3]) * unitSeconds(m[4]);
-    push((a + b) / 2, m.index, m.index + m[0].length);
+    push((lengthOf(m[1]) + lengthOf(m[2])) / 2, m.index, m.index + m[0].length);
+  }
+  for (const m of text.matchAll(COMPOUND)) {
+    if (!overlaps(m.index, m.index + m[0].length)) push(lengthOf(m[0]), m.index, m.index + m[0].length);
   }
   for (const m of text.matchAll(SIMPLE)) {
     if (overlaps(m.index, m.index + m[0].length) || m[3]) continue;
@@ -67,7 +89,7 @@ function candidates(text: string): Candidate[] {
     if (singleSecond && (!A_SECOND_OK.test(text.slice(Math.max(0, m.index - 12), m.index)) || /^\s+(?:time|ladle|bag|batch|round|pass|layer|coat)/i.test(text.slice(m.index + m[0].length)))) continue;
     const lo = numberOf(m[1]);
     const hi = m[2] ? numberOf(m[2]) : lo;
-    push(((lo + hi) / 2 + (m[5] ? 0.5 : 0)) * unitSeconds(m[4]), m.index, m.index + m[0].length);
+    push(((lo + hi) / 2 + (m[5] ? (/half/i.test(m[5]) ? 0.5 : 0.25) : 0)) * unitSeconds(m[4]), m.index, m.index + m[0].length);
   }
   const overnight = /\bovernight\b/i.exec(text);
   if (overnight) push(8 * 3600, overnight.index, overnight.index + overnight[0].length);
@@ -165,7 +187,10 @@ export function parseDuration(iso: unknown): number | null {
   return Math.round(d * 1440 + h * 60 + min + s / 60);
 }
 
+/** A length as recipe headers write it: "15 min", "1h 30m", "40-45 minutes" or "90m". */
+export const HEADER_LENGTH = String.raw`${LENGTH_SRC}(?:\s*(?:to|[-–—])\s*${LENGTH_SRC})?|\d+(?:\s*(?:to|[-–—])\s*\d+)?\s*(?:${UNIT_SRC}|m)\b`;
+
 export function durationMinutes(text: string): number | null {
-  const first = candidates(text)[0];
+  const first = candidates(text.replace(/(\d)\s*m\b/gi, "$1 min"))[0];
   return first ? Math.round(first.seconds / 60) : null;
 }
