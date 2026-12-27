@@ -129,9 +129,9 @@ async function fetchHtml(rawUrl: string): Promise<string> {
   }
 }
 
-export async function fetchRecipeDraft(url: string): Promise<RecipeDraft> {
+export async function fetchRecipeDraft(url: string, take: Parameters<typeof draftWithLlm>[1]): Promise<RecipeDraft> {
   const html = await fetchHtml(url);
   const recipe = extractJsonLdRecipe(html);
   if (!recipe) throw new Error("That page doesn't contain a recipe we can read");
-  return draftWithLlm(inputFromJsonLd(recipe, url));
+  return draftWithLlm(inputFromJsonLd(recipe, url), take);
 }

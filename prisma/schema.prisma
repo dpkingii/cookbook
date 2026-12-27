@@ -71,8 +71,21 @@ model User {
   favoriteRecipes FavoriteRecipe[]
   sessions        AuthSession[]
   accounts        Account[]
+  paidReadings    PaidReading[]
 
   @@map("users")
+}
+
+/// One recipe read by the paid model, counted against the daily limits.
+model PaidReading {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("paid_readings")
 }
 
 model AuthSession {
@@ -247,8 +260,8 @@ model CookingSession {
   rating          Int?
   note            String?
 
-  user   User?   @relation(fields: [userId], references: [id])
-  recipe Recipe? @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  user   User?          @relation(fields: [userId], references: [id])
+  recipe Recipe?        @relation(fields: [recipeId], references: [id], onDelete: SetNull)
   events SessionEvent[]
   photo  SessionPhoto?
 
