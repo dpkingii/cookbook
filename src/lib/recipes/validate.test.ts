@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { blankTimer, emptyForm, timerToForm } from "./form";
+import { blankIngredient, blankStep, blankTimer, emptyForm, timerToForm } from "./form";
 import { validateForm } from "./validate";
 
 function valid() {
-  const form = emptyForm();
+  const form = { ...emptyForm(), ingredients: [blankIngredient()], steps: [blankStep()] };
   form.title = "Toast";
   form.steps[0].text = "Toast the bread.";
   return form;

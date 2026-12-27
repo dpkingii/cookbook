@@ -4,12 +4,15 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useBackGuard } from "@/lib/useBackGuard";
 
-/** Warns before the page is left while `active`: tab close and reload, the browser's Back, and clicks on in-app links. */
-export function useLeaveGuard(active: boolean) {
+/**
+ * Warns before the page is left while `active`: tab close and reload, the browser's Back, and clicks on in-app links.
+ * While something is open over the page, `close` shuts it, and Back does only that.
+ */
+export function useLeaveGuard(active: boolean, close: (() => void) | null) {
   const router = useRouter();
   const [pending, setPending] = useState<(() => void) | null>(null);
   const bypass = useRef(false);
-  const arm = useBackGuard(active, (goBack) => setPending(() => goBack));
+  useBackGuard(active || close !== null, (goBack) => (close ? close() : setPending(() => goBack)));
 
   useEffect(() => {
     if (!active) return;
@@ -48,10 +51,7 @@ export function useLeaveGuard(active: boolean) {
     bypass.current = on;
   }, []);
 
-  const stay = useCallback(() => {
-    setPending(null);
-    arm();
-  }, [arm]);
+  const stay = useCallback(() => setPending(null), []);
   const leave = useCallback(() => {
     bypass.current = true;
     pending?.();

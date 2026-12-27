@@ -31,8 +31,8 @@ function withTimers(form: FormState, stepKey: string, change: (timers: TimerForm
   return { ...form, steps: form.steps.map((step) => (step.key === stepKey ? { ...step, timers: change(step.timers) } : step)) };
 }
 
-export function addStepTimer(form: FormState, stepKey: string): FormState {
-  return withTimers(form, stepKey, (timers) => [...timers, blankTimer()]);
+export function addStepTimer(form: FormState, stepKey: string, timer: TimerForm = blankTimer()): FormState {
+  return withTimers(form, stepKey, (timers) => [...timers, timer]);
 }
 
 export function removeStepTimer(form: FormState, stepKey: string, timerKey: string): FormState {

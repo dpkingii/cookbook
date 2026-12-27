@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankTimer, emptyForm, type FormState, type IngredientForm } from "./form";
+import { blankIngredient, blankStep, blankTimer, emptyForm, type FormState, type IngredientForm } from "./form";
 import {
   addStepTimer,
   guessStep,
@@ -55,7 +55,7 @@ describe("ingredient token autofill", () => {
 
 describe("removeIngredient", () => {
   it("also removes its uses from every step", () => {
-    const form: FormState = emptyForm();
+    const form: FormState = { ...emptyForm(), ingredients: [blankIngredient()], steps: [blankStep()] };
     form.ingredients = [ing("a"), ing("b")];
     form.steps[0].uses = [{ ingredientId: "a" }, { ingredientId: "b" }];
     const next = removeIngredient(form, "a");
@@ -65,7 +65,7 @@ describe("removeIngredient", () => {
 });
 
 describe("setUse", () => {
-  const step = emptyForm().steps[0];
+  const step = blankStep();
 
   it("adds, switches to 'used earlier' and removes a use", () => {
     let uses = setUse(step, "a", "new").uses;
@@ -97,7 +97,7 @@ describe("ingredientsFromLines", () => {
 
 describe("guessStep", () => {
   it("re-detects technique, heat and timer from the text", () => {
-    const step = { ...emptyForm().steps[0], text: "Simmer the sauce over low heat for 10 minutes." };
+    const step = { ...blankStep(), text: "Simmer the sauce over low heat for 10 minutes." };
     const guessed = guessStep(step);
     expect(guessed.technique).toBe("simmer");
     expect(guessed.heat).toBe("low");
@@ -105,7 +105,7 @@ describe("guessStep", () => {
   });
 
   it("leaves the timer alone when the text names no duration", () => {
-    const step = { ...emptyForm().steps[0], text: "Chop the onion.", timers: [{ ...blankTimer(), minutes: "3" }] };
+    const step = { ...blankStep(), text: "Chop the onion.", timers: [{ ...blankTimer(), minutes: "3" }] };
     const guessed = guessStep(step);
     expect(guessed.technique).toBe("chop");
     expect(guessed.timers).toEqual(step.timers);
@@ -113,16 +113,16 @@ describe("guessStep", () => {
 
   it("replaces only the first timer", () => {
     const timers = [{ ...blankTimer(), minutes: "3" }, { ...blankTimer(), minutes: "20" }];
-    const guessed = guessStep({ ...emptyForm().steps[0], text: "Simmer for 10 minutes.", timers });
+    const guessed = guessStep({ ...blankStep(), text: "Simmer for 10 minutes.", timers });
     expect(guessed.timers.map((t) => t.minutes)).toEqual(["10", "20"]);
   });
 
   it("keeps a timer name the person typed, but renews one it guessed itself", () => {
     const text = "Simmer the sauce for 10 minutes.";
     const typed = { ...blankTimer(), minutes: "3", label: "My sauce" };
-    expect(guessStep({ ...emptyForm().steps[0], text, timers: [typed] }).timers[0]).toMatchObject({ minutes: "10", label: "My sauce" });
+    expect(guessStep({ ...blankStep(), text, timers: [typed] }).timers[0]).toMatchObject({ minutes: "10", label: "My sauce" });
 
-    const guessed = guessStep({ ...emptyForm().steps[0], text });
+    const guessed = guessStep({ ...blankStep(), text });
     const name = guessed.timers[0].label;
     expect(name).not.toBe("");
     const again = guessStep({ ...guessed, text: "Boil the noodles for 8 minutes." });
@@ -132,7 +132,7 @@ describe("guessStep", () => {
 });
 
 describe("a step's picture", () => {
-  const step = { ...emptyForm().steps[0], uses: [{ ingredientId: "onion" }], scene: { vessel: "pan" as const, contents: ["oil", "onion"] } };
+  const step = { ...blankStep(), uses: [{ ingredientId: "onion" }], scene: { vessel: "pan" as const, contents: ["oil", "onion"] } };
 
   it("gains and loses ingredients along with the step", () => {
     expect(setUse(step, "salt", "new").scene?.contents).toEqual(["oil", "onion", "salt"]);
@@ -152,7 +152,7 @@ describe("a step's picture", () => {
 describe("a step's timers", () => {
   const first = { ...blankTimer(), minutes: "3", label: "Garlic" };
   const second = { ...blankTimer(), minutes: "20", label: "Sauce" };
-  const empty = emptyForm();
+  const empty = { ...emptyForm(), steps: [blankStep()] };
   const form: FormState = {
     ...empty,
     steps: [

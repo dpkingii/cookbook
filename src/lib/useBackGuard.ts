@@ -7,7 +7,8 @@ const marked = () => Boolean((history.state as { backGuard?: boolean } | null)?.
 
 /**
  * Asks before the browser's Back leaves the page while `active`. Back can't be stopped, so the page puts a copy
- * of itself on top of its history: Back lands on the page underneath, and `onBack` asks from there. Its `goBack` goes on to where Back was going.
+ * of itself on top of its history: Back lands on the page underneath, and `onBack` asks from there. Its `goBack`
+ * goes on to where Back was going; without it the page stays, guarded again from the next tap or key.
  */
 export function useBackGuard(active: boolean, onBack: (goBack: () => void) => void) {
   const router = useRouter();
@@ -18,12 +19,6 @@ export function useBackGuard(active: boolean, onBack: (goBack: () => void) => vo
   useEffect(() => {
     latest.current = { active, onBack };
   });
-
-  const arm = useCallback(() => {
-    if (!latest.current.active || marked()) return;
-    history.pushState({ backGuard: true }, "");
-    onCopy.current = true;
-  }, []);
 
   /** Goes to the page before this one, or Home if this was the first. */
   const goBack = useCallback(() => {
@@ -53,12 +48,15 @@ export function useBackGuard(active: boolean, onBack: (goBack: () => void) => vo
 
   useEffect(() => {
     if (!active) return;
-    if (navigator.userActivation?.hasBeenActive ?? true) return arm();
-    // Browsers skip history entries added before the page is touched.
+    const arm = () => {
+      if (leaving.current || marked()) return;
+      history.pushState({ backGuard: true }, "");
+      onCopy.current = true;
+    };
+    // Browsers skip history entries added without a touch or a key, so anything else waits for the next one.
+    if (navigator.userActivation?.isActive ?? true) arm();
     const gestures = ["pointerup", "keydown"];
     gestures.forEach((gesture) => window.addEventListener(gesture, arm));
     return () => gestures.forEach((gesture) => window.removeEventListener(gesture, arm));
-  }, [active, arm]);
-
-  return arm;
+  }, [active]);
 }

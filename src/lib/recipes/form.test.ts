@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Recipe } from "@/lib/recipe/types";
-import { draftToForm, emptyForm, formToInput, formToRecipe, formatQuantity, parseQuantity } from "./form";
+import { blankIngredient, blankStep, draftToForm, emptyForm, formToInput, formToRecipe, formatQuantity, parseQuantity } from "./form";
 
 const draft: Omit<Recipe, "id"> = {
   title: "Garlic noodles",
@@ -105,15 +105,15 @@ describe("draftToForm / formToInput", () => {
     expect(formToInput({ ...draftToForm(draft), isPublic: true }).isPublic).toBe(true);
   });
 
-  it("starts empty with one blank ingredient and one blank step", () => {
+  it("starts with nothing in it", () => {
     const form = emptyForm();
-    expect([form.ingredients.length, form.steps.length]).toEqual([1, 1]);
+    expect([form.ingredients.length, form.steps.length]).toEqual([0, 0]);
   });
 });
 
 describe("formToRecipe", () => {
   it("is lenient so a half-written recipe can still be previewed", () => {
-    const form = emptyForm();
+    const form = { ...emptyForm(), ingredients: [blankIngredient()], steps: [blankStep()] };
     form.steps[0].technique = "fry";
     const recipe = formToRecipe(form);
     expect(recipe.steps).toHaveLength(1);
