@@ -1,211 +1,97 @@
 "use client";
 
 import { useState } from "react";
-import { IngredientToken } from "@/components/stage";
-import type { TokenShape } from "@/lib/recipe/types";
-import { ingredientsFromLines, moveItem, setIngredientName, setIngredientToken } from "@/lib/recipes/edit";
-import { blankIngredient, isBlankIngredient, type FormState, type IngredientForm } from "@/lib/recipes/form";
-import { Field } from "./Field";
-import { hintClass, inputClass, secondaryButton, section, sectionTitle, selectClass, smallButton } from "./ui";
+import { formatAmount } from "@/components/cook/format";
+import { ingredientsFromLines, moveItem } from "@/lib/recipes/edit";
+import { parseQuantity, type FormState, type IngredientForm } from "@/lib/recipes/form";
+import { AddButton } from "./AddButton";
+import { ListRow } from "./ListRow";
+import { inputClass, secondaryButton, sectionTitle, smallButton } from "./ui";
 
-const SHAPES: TokenShape[] = ["round", "bulb", "leaf", "long", "strand", "cube", "liquid", "grain", "wedge"];
-
-function IngredientRow({
-  index,
-  count,
-  ingredient,
-  error,
-  onChange,
-  onMove,
-  onRemove,
-}: {
-  index: number;
-  count: number;
-  ingredient: IngredientForm;
-  error: (field: string) => string | undefined;
-  onChange: (next: IngredientForm) => void;
-  onMove: (dir: -1 | 1) => void;
-  onRemove: () => void;
-}) {
-  const at = `ingredient-${index}`;
-  const label = ingredient.name.trim() || `ingredient ${index + 1}`;
-  return (
-    <li className="border-b border-[var(--rule)] py-5">
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-[5rem_6rem_1fr_1fr]">
-        <Field id={`${at}-quantity`} label="Quantity" error={error(`${at}-quantity`)}>
-          {(props) => (
-            <input
-              {...props}
-              inputMode="decimal"
-              placeholder="1/2"
-              className={inputClass}
-              value={ingredient.quantity}
-              onChange={(event) => onChange({ ...ingredient, quantity: event.target.value })}
-            />
-          )}
-        </Field>
-        <Field id={`${at}-unit`} label="Unit">
-          {(props) => (
-            <input
-              {...props}
-              placeholder="tbsp"
-              className={inputClass}
-              value={ingredient.unit}
-              onChange={(event) => onChange({ ...ingredient, unit: event.target.value })}
-            />
-          )}
-        </Field>
-        <Field id={`${at}-name`} label="Name" error={error(`${at}-name`)} className="col-span-2 sm:col-span-1">
-          {(props) => (
-            <input
-              {...props}
-              className={inputClass}
-              value={ingredient.name}
-              onChange={(event) => onChange(setIngredientName(ingredient, event.target.value))}
-            />
-          )}
-        </Field>
-        <Field id={`${at}-note`} label="Note" className="col-span-2 sm:col-span-1">
-          {(props) => (
-            <input
-              {...props}
-              placeholder="finely chopped"
-              className={inputClass}
-              value={ingredient.note}
-              onChange={(event) => onChange({ ...ingredient, note: event.target.value })}
-            />
-          )}
-        </Field>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <IngredientToken
-          ingredient={{ ...ingredient, quantity: null, unit: null }}
-          size={44}
-        />
-        <label className="sr-only" htmlFor={`${at}-shape`}>
-          Token shape for {label}
-        </label>
-        <select
-          id={`${at}-shape`}
-          className={`${selectClass} !w-auto capitalize`}
-          value={ingredient.token.shape}
-          onChange={(event) =>
-            onChange(setIngredientToken(ingredient, { ...ingredient.token, shape: event.target.value as TokenShape }))
-          }
-        >
-          {SHAPES.map((shape) => (
-            <option key={shape} value={shape}>
-              {shape}
-            </option>
-          ))}
-        </select>
-        <label className="sr-only" htmlFor={`${at}-color`}>
-          Token colour for {label}
-        </label>
-        <input
-          id={`${at}-color`}
-          type="color"
-          value={ingredient.token.color}
-          onChange={(event) =>
-            onChange(setIngredientToken(ingredient, { ...ingredient.token, color: event.target.value }))
-          }
-          className="size-11 shrink-0 cursor-pointer rounded-[12px] border border-[var(--rule)] bg-white p-1"
-        />
-        <span className="-mr-2.5 ml-auto flex">
-          <button id={`${at}-up`} type="button" className={smallButton} disabled={index === 0} onClick={() => onMove(-1)} aria-label={`Move ${label} up`}>
-            Up
-          </button>
-          <button id={`${at}-down`} type="button" className={smallButton} disabled={index === count - 1} onClick={() => onMove(1)} aria-label={`Move ${label} down`}>
-            Down
-          </button>
-          <button type="button" className={smallButton} onClick={onRemove} aria-label={`Remove ${label}`}>
-            Remove
-          </button>
-        </span>
-      </div>
-    </li>
-  );
+/** As the recipe will show it, or as it was typed when that is not a number yet. */
+function amountOf(row: IngredientForm) {
+  const quantity = parseQuantity(row.quantity);
+  if (quantity === null || Number.isNaN(quantity)) return [row.quantity.trim(), row.unit.trim()].filter(Boolean).join(" ");
+  return formatAmount({ ...row, quantity, unit: row.unit.trim() || null });
 }
+
+export const ingredientRow = (id: string) => `row-${id}`;
 
 export function IngredientsSection({
   form,
   setForm,
   focusAfter,
-  error,
-  removeIngredient,
+  firstError,
+  onOpen,
+  onAdd,
 }: {
   form: FormState;
   setForm: (update: (form: FormState) => FormState) => void;
   focusAfter: (id: string) => void;
-  error: (field: string) => string | undefined;
-  removeIngredient: (id: string) => void;
+  firstError: (prefix: string) => string | undefined;
+  onOpen: (id: string) => void;
+  onAdd: () => void;
 }) {
   const [pasted, setPasted] = useState("");
+  const [reordering, setReordering] = useState(false);
   const rows = form.ingredients;
-
-  const replaceRow = (index: number, next: IngredientForm) =>
-    setForm((f) => ({ ...f, ingredients: f.ingredients.map((row, i) => (i === index ? next : row)) }));
+  const moving = reordering && rows.length > 1;
 
   const move = (index: number, dir: -1 | 1) => {
     const to = index + dir;
-    const keepDirection = dir === -1 ? to > 0 : to < rows.length - 1;
-    const button = keepDirection === (dir === -1) ? "up" : "down";
-    focusAfter(`ingredient-${to}-${button}`);
+    const more = dir === -1 ? to > 0 : to < rows.length - 1;
+    focusAfter(`${ingredientRow(rows[index].id)}-${more === (dir === -1) ? "up" : "down"}`);
     setForm((f) => ({ ...f, ingredients: moveItem(f.ingredients, index, to) }));
   };
 
   const addPasted = () => {
-    const added = ingredientsFromLines(pasted, rows.map((row) => row.id));
-    if (!added.length) return;
-    setForm((f) => {
-      const kept = f.ingredients.length === 1 && isBlankIngredient(f.ingredients[0]) ? [] : f.ingredients;
-      return { ...f, ingredients: [...kept, ...added] };
-    });
+    setForm((f) => ({ ...f, ingredients: [...f.ingredients, ...ingredientsFromLines(pasted, f.ingredients.map((row) => row.id))] }));
     setPasted("");
   };
 
   return (
-    <section aria-labelledby="ingredients-heading" className={section}>
-      <h2 id="ingredients-heading" className={sectionTitle}>
-        Ingredients
-      </h2>
-      <p className={`mt-1 ${hintClass}`}>
-        Each ingredient gets a token that shows up in the animation. It follows the name until you pick one yourself.
-      </p>
+    <section aria-labelledby="ingredients-heading">
+      <div className="flex min-h-11 items-center justify-between">
+        <h2 id="ingredients-heading" className={sectionTitle}>
+          Ingredients
+        </h2>
+        {rows.length > 1 && (
+          <button type="button" aria-pressed={moving} aria-label={moving ? "Done reordering ingredients" : "Reorder ingredients"} className={`${smallButton} -mr-2.5`} onClick={() => setReordering(!reordering)}>
+            {moving ? "Done" : "Reorder"}
+          </button>
+        )}
+      </div>
 
       <ul>
-        {rows.map((ingredient, index) => (
-          <IngredientRow
-            key={ingredient.id}
-            index={index}
-            count={rows.length}
-            ingredient={ingredient}
-            error={error}
-            onChange={(next) => replaceRow(index, next)}
-            onMove={(dir) => move(index, dir)}
-            onRemove={() => {
-              focusAfter("add-ingredient");
-              removeIngredient(ingredient.id);
-            }}
-          />
-        ))}
+        {rows.map((row, index) => {
+          const name = row.name.trim() || `Ingredient ${index + 1}`;
+          return (
+            <ListRow
+              key={row.id}
+              id={ingredientRow(row.id)}
+              name={name}
+              aside={amountOf(row)}
+              error={firstError(`ingredient-${index}-`)}
+              move={
+                moving
+                  ? {
+                      label: name,
+                      up: index > 0 ? () => move(index, -1) : undefined,
+                      down: index < rows.length - 1 ? () => move(index, 1) : undefined,
+                    }
+                  : undefined
+              }
+              onOpen={() => onOpen(row.id)}
+            />
+          );
+        })}
       </ul>
 
-      <button
-        id="add-ingredient"
-        type="button"
-        className={`${secondaryButton} mt-5`}
-        onClick={() => {
-          const row = blankIngredient();
-          focusAfter(`ingredient-${rows.length}-name`);
-          setForm((f) => ({ ...f, ingredients: [...f.ingredients, row] }));
-        }}
-      >
-        Add ingredient
-      </button>
+      <AddButton id="add-ingredient" onClick={onAdd}>
+        Add an ingredient
+      </AddButton>
 
-      <details className="mt-3">
+      <details className="mt-1">
         <summary className="min-h-11 cursor-pointer py-2.5 text-base font-medium">Paste ingredient lines</summary>
         <label htmlFor="paste-lines" className="mt-2 block text-base font-medium">
           One ingredient per line

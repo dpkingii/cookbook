@@ -24,35 +24,40 @@ export default async function RecipesPage({ searchParams }: PageProps<"/recipes"
   const params = await searchParams;
   const q = first(params.q)?.trim() || undefined;
   const cuisine = first(params.cuisine) || undefined;
+  const examples = first(params.show) === "examples";
   const [count, cuisines, list] = await Promise.all([
     countRecipes(viewerId),
     listCuisineNames(viewerId),
-    listRecipePage({ viewerId, q, cuisine, page: first(params.page) }),
+    listRecipePage({ viewerId, scope: examples ? "examples" : "catalogue", q, cuisine, page: first(params.page) }),
   ]);
 
   return (
     <AppShell>
       <BackLink href="/">Home</BackLink>
-      <h1 className={`${pageTitle} mt-1`}>Recipes</h1>
-      <div className="mt-5">
-        <SearchField count={count} defaultValue={q} />
-      </div>
-      <nav aria-label="Filter by cuisine" className="mt-3 flex flex-wrap gap-2">
-        {[undefined, ...cuisines].map((name) => (
-          <Link
-            key={name ?? ""}
-            href={hrefFor(q, name)}
-            aria-current={name === cuisine ? "true" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-[14px] border px-4 text-sm font-semibold ${ring} ${
-              name === cuisine
-                ? "border-[var(--button)] bg-[var(--button)] text-white"
-                : "border-[var(--rule)] hover:bg-[var(--wash)]"
-            }`}
-          >
-            {name ?? "All"}
-          </Link>
-        ))}
-      </nav>
+      <h1 className={`${pageTitle} mt-1`}>{examples ? "Example recipes" : "Recipes"}</h1>
+      {!examples && (
+        <>
+          <div className="mt-5">
+            <SearchField count={count} defaultValue={q} />
+          </div>
+          <nav aria-label="Filter by cuisine" className="mt-3 flex flex-wrap gap-2">
+            {[undefined, ...cuisines].map((name) => (
+              <Link
+                key={name ?? ""}
+                href={hrefFor(q, name)}
+                aria-current={name === cuisine ? "true" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-[14px] border px-4 text-sm font-semibold ${ring} ${
+                  name === cuisine
+                    ? "border-[var(--button)] bg-[var(--button)] text-white"
+                    : "border-[var(--rule)] hover:bg-[var(--wash)]"
+                }`}
+              >
+                {name ?? "All"}
+              </Link>
+            ))}
+          </nav>
+        </>
+      )}
 
       <section aria-labelledby="results" className="mt-6">
         <h2 id="results" className="label mb-3">
@@ -69,7 +74,7 @@ export default async function RecipesPage({ searchParams }: PageProps<"/recipes"
             </Link>
           </p>
         )}
-        <Pager page={list.page} pages={list.pages} params={{ q, cuisine }} />
+        <Pager page={list.page} pages={list.pages} params={{ q, cuisine, show: examples ? "examples" : undefined }} />
       </section>
     </AppShell>
   );

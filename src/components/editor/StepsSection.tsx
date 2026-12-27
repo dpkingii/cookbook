@@ -1,94 +1,91 @@
 "use client";
 
-import { sceneAt } from "@/components/stage/contents";
-import { titleOf } from "@/lib/recipe/types";
+import { useState } from "react";
+import { formatDuration } from "@/components/cook/format";
+import type { Recipe } from "@/lib/recipe/types";
 import { moveItem } from "@/lib/recipes/edit";
-import { blankStep, formToRecipe, type FormState, type StepForm } from "@/lib/recipes/form";
-import { StepCard } from "./StepCard";
-import { errorClass, hintClass, secondaryButton, section, sectionTitle } from "./ui";
+import type { FormState } from "@/lib/recipes/form";
+import { AddButton } from "./AddButton";
+import { ListRow } from "./ListRow";
+import { errorClass, sectionTitle, smallButton } from "./ui";
+
+export const stepRow = (key: string) => `row-${key}`;
+
+function detailOf(recipe: Recipe, index: number) {
+  const step = recipe.steps[index];
+  const names = step.uses.flatMap((use) => recipe.ingredients.find((ing) => ing.id === use.ingredientId)?.name ?? []);
+  return [names.join(", "), ...step.timers.map((t) => `${formatDuration(t.seconds)} timer`)].filter(Boolean).join(" · ");
+}
 
 export function StepsSection({
   form,
+  recipe,
   setForm,
-  activeStep,
-  setActiveStep,
   focusAfter,
+  firstError,
   error,
+  onOpen,
+  onAdd,
 }: {
   form: FormState;
+  recipe: Recipe;
   setForm: (update: (form: FormState) => FormState) => void;
-  activeStep: number;
-  setActiveStep: (index: number) => void;
   focusAfter: (id: string) => void;
+  /** The first problem of a row, by the start of its field ids. */
+  firstError: (prefix: string) => string | undefined;
   error: (field: string) => string | undefined;
+  onOpen: (key: string) => void;
+  onAdd: () => void;
 }) {
-  const steps = form.steps;
-  const saved = formToRecipe(form);
-
-  const replace = (index: number, next: StepForm) =>
-    setForm((f) => ({ ...f, steps: f.steps.map((step, i) => (i === index ? next : step)) }));
+  const { steps } = form;
+  const [reordering, setReordering] = useState(false);
+  const moving = reordering && steps.length > 1;
 
   const move = (index: number, dir: -1 | 1) => {
     const to = index + dir;
     const more = dir === -1 ? to > 0 : to < steps.length - 1;
-    focusAfter(`step-${to}-${more === (dir === -1) ? "up" : "down"}`);
+    focusAfter(`${stepRow(steps[index].key)}-${more === (dir === -1) ? "up" : "down"}`);
     setForm((f) => ({ ...f, steps: moveItem(f.steps, index, to) }));
-    setActiveStep(to);
   };
 
   return (
-    <section aria-labelledby="steps-heading" className={section}>
-      <h2 id="steps-heading" className={sectionTitle}>
-        Steps
-      </h2>
-      <p className={`mt-1 ${hintClass}`}>
-        The preview shows the step you are editing. If the picture is wrong, change it under the step.
-      </p>
-
+    <section aria-labelledby="steps-heading">
+      <div className="flex min-h-11 items-center justify-between">
+        <h2 id="steps-heading" className={sectionTitle}>
+          Steps
+        </h2>
+        {steps.length > 1 && (
+          <button type="button" aria-pressed={moving} className={`${smallButton} -mr-2.5`} onClick={() => setReordering(!reordering)}>
+            {moving ? "Done" : "Reorder"}
+          </button>
+        )}
+      </div>
       <ol>
         {steps.map((step, index) => (
-          <StepCard
+          <ListRow
             key={step.key}
-            index={index}
-            count={steps.length}
-            step={step}
-            fallbackTitle={titleOf({ ...saved.steps[index], title: undefined })}
-            ingredients={form.ingredients}
-            guess={() => {
-              const { vessel, items } = sceneAt(saved, index, null);
-              return { vessel, contents: items.map((it) => it.ingredient.id) };
-            }}
-            active={index === activeStep}
-            error={error}
-            onChange={(next) => replace(index, next)}
-            setForm={setForm}
-            focusAfter={focusAfter}
-            onMove={(dir) => move(index, dir)}
-            onActivate={() => setActiveStep(index)}
-            onRemove={() => {
-              focusAfter("add-step");
-              setForm((f) => ({ ...f, steps: f.steps.filter((_, i) => i !== index) }));
-              setActiveStep(Math.max(0, Math.min(activeStep > index ? activeStep - 1 : activeStep, steps.length - 2)));
-            }}
+            id={stepRow(step.key)}
+            number={index + 1}
+            name={step.title.trim() || step.text.trim() || "New step"}
+            detail={detailOf(recipe, index)}
+            error={firstError(`step-${index}-`)}
+            move={
+              moving
+                ? {
+                    label: `step ${index + 1}`,
+                    up: index > 0 ? () => move(index, -1) : undefined,
+                    down: index < steps.length - 1 ? () => move(index, 1) : undefined,
+                  }
+                : undefined
+            }
+            onOpen={() => onOpen(step.key)}
           />
         ))}
       </ol>
-
-      {error("add-step") && (
-        <p className={`mt-3 ${errorClass}`}>{error("add-step")}</p>
-      )}
-      <button
-        id="add-step"
-        type="button"
-        className={`${secondaryButton} mt-5`}
-        onClick={() => {
-          focusAfter(`step-${steps.length}-text`);
-          setForm((f) => ({ ...f, steps: [...f.steps, blankStep()] }));
-          setActiveStep(steps.length);
-        }}
-      >
-        Add step
-      </button>
+      {error("add-step") && <p className={`mt-3 ${errorClass}`}>{error("add-step")}</p>}
+      <AddButton id="add-step" onClick={onAdd}>
+        Add a step
+      </AddButton>
     </section>
   );
 }

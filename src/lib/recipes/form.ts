@@ -52,8 +52,8 @@ export interface FormState {
   steps: StepForm[];
 }
 
-let counter = 0;
-export const nextKey = () => `k${++counter}`;
+/** Random, because a draft kept on the device brings its keys back after a reload. */
+export const nextKey = () => `k${Math.random().toString(36).slice(2, 12)}`;
 
 export function parseQuantity(text: string): number | null {
   const s = text.trim();
@@ -120,8 +120,8 @@ export function emptyForm(): FormState {
     prepMinutes: "",
     cookMinutes: "",
     isPublic: false,
-    ingredients: [blankIngredient()],
-    steps: [blankStep()],
+    ingredients: [],
+    steps: [],
   };
 }
 
@@ -163,6 +163,10 @@ export function draftToForm(recipe: Source): FormState {
 
 export function isBlankIngredient(ing: IngredientForm): boolean {
   return !ing.name.trim() && !ing.quantity.trim() && !ing.unit.trim() && !ing.note.trim();
+}
+
+export function isBlankStep(step: StepForm): boolean {
+  return !step.title.trim() && !step.text.trim() && !step.cue.trim() && step.timers.length === 0 && step.uses.length === 0;
 }
 
 export function timerSecondsOf(timer: TimerForm): number {

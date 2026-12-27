@@ -1,8 +1,11 @@
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { formatDuration } from "@/components/cook/format";
 import { addStepTimer, removeStepTimer, updateStepTimer } from "@/lib/recipes/edit";
 import { MAX_TIMER_SECONDS } from "@/lib/recipe/types";
-import { timerSecondsOf, type FormState, type StepForm, type TimerForm } from "@/lib/recipes/form";
+import { blankTimer, timerSecondsOf, type FormState, type StepForm, type TimerForm } from "@/lib/recipes/form";
 import { Field } from "./Field";
-import { checkbox, hintClass, inputClass, labelClass, secondaryButton, smallButton } from "./ui";
+import { checkbox, chip, hintClass, iconChip, inputClass, labelClass, smallButton } from "./ui";
 
 export function StepTimer({
   index,
@@ -18,14 +21,47 @@ export function StepTimer({
   focusAfter: (id: string) => void;
 }) {
   const addId = `step-${index}-add-timer`;
+  const [open, setOpen] = useState<string | null>(null);
+  const failing = (n: number) => Boolean(error(`step-${index}-timer-${n}-minutes`) || error(`step-${index}-timer-${n}-label`));
   return (
     <fieldset className="min-w-0">
-      <legend className={labelClass}>Timers</legend>
+      <legend className={labelClass}>Timer</legend>
+      <div className="mt-1 flex flex-wrap gap-2">
+        {step.timers.map((timer, n) => {
+          const seconds = timerSecondsOf(timer);
+          return (
+            <button
+              key={timer.key}
+              type="button"
+              aria-expanded={open === timer.key || failing(n)}
+              onClick={() => setOpen(open === timer.key ? null : timer.key)}
+              className={chip}
+            >
+              {[timer.label.trim() || "Timer", seconds > 0 && formatDuration(seconds)].filter(Boolean).join(" · ")}
+            </button>
+          );
+        })}
+        <button
+          id={addId}
+          type="button"
+          className={iconChip}
+          aria-label={`Add a timer to step ${index + 1}`}
+          onClick={() => {
+            const timer = blankTimer();
+            focusAfter(`step-${index}-timer-${step.timers.length}-minutes`);
+            setForm((f) => addStepTimer(f, step.key, timer));
+            setOpen(timer.key);
+          }}
+        >
+          <Plus aria-hidden size={20} strokeWidth={1.75} />
+        </button>
+      </div>
       {step.timers.length > 0 && (
         <ul>
           {step.timers.map((timer, n) => {
             const at = `step-${index}-timer-${n}`;
             const which = <span className="sr-only">, timer {n + 1}</span>;
+            if (open !== timer.key && !failing(n)) return null;
             const edit = (patch: Partial<TimerForm>) => setForm((f) => updateStepTimer(f, step.key, timer.key, patch));
             return (
               <li key={timer.key} className="border-b border-[var(--rule)] py-3">
@@ -99,18 +135,6 @@ export function StepTimer({
           })}
         </ul>
       )}
-      <button
-        id={addId}
-        type="button"
-        className={`${secondaryButton} mt-3`}
-        aria-label={`Add a timer to step ${index + 1}`}
-        onClick={() => {
-          focusAfter(`step-${index}-timer-${step.timers.length}-minutes`);
-          setForm((f) => addStepTimer(f, step.key));
-        }}
-      >
-        Add a timer
-      </button>
     </fieldset>
   );
 }

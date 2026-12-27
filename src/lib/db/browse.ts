@@ -70,16 +70,17 @@ async function toRows(rows: Row[], viewerId: string | null): Promise<RecipeRow[]
 
 export interface RecipeQuery {
   viewerId: string | null;
-  scope?: "catalogue" | "mine" | "favorites";
+  scope?: "catalogue" | "examples" | "mine" | "favorites";
   cuisine?: string;
   difficulty?: Difficulty;
   q?: string;
 }
 
 function whereFor({ viewerId, scope = "catalogue", cuisine, difficulty, q }: RecipeQuery): Prisma.RecipeWhereInput | null {
-  if (scope !== "catalogue" && !viewerId) return null;
+  if (scope !== "catalogue" && scope !== "examples" && !viewerId) return null;
   const and: Prisma.RecipeWhereInput[] = [];
   if (scope === "catalogue") and.push(visibleTo(viewerId));
+  else if (scope === "examples") and.push(EXAMPLES);
   else if (scope === "mine") and.push({ userId: viewerId });
   else and.push({ favoritedBy: { some: { userId: viewerId! } } });
   if (cuisine) and.push({ cuisine: { name: cuisine } });
@@ -112,13 +113,23 @@ export async function listRecipePage(query: RecipeQuery & { page?: string }) {
   return { rows: await toRows(rows, query.viewerId), total, page, pages };
 }
 
-/** The viewer's own recipes, topped up with public ones, and how many of the rows are their own. */
-export async function listHomeRecipes(viewerId: string | null, take: number) {
-  const list = (where: Prisma.RecipeWhereInput, limit: number) =>
-    prisma.recipe.findMany({ where, select: rowSelect(viewerId), orderBy: NEWEST_FIRST, take: limit });
-  const own = viewerId ? await list({ userId: viewerId }, take) : [];
-  const rest = own.length < take ? await list({ isPublic: true, id: { notIn: own.map((r) => r.id) } }, take - own.length) : [];
-  return { rows: await toRows([...own, ...rest], viewerId), own: own.length };
+/** The built-in recipes, which belong to nobody. */
+const EXAMPLES = { isPublic: true, userId: null } satisfies Prisma.RecipeWhereInput;
+
+/** The viewer's own recipes and the built-in examples, each with how many there are in all. */
+export async function listHomeRecipes(viewerId: string | null, take: { own: number; examples: number }) {
+  const list = async (where: Prisma.RecipeWhereInput, limit: number) => {
+    const [rows, total] = await Promise.all([
+      prisma.recipe.findMany({ where, select: rowSelect(viewerId), orderBy: NEWEST_FIRST, take: limit }),
+      prisma.recipe.count({ where }),
+    ]);
+    return { rows: await toRows(rows, viewerId), total };
+  };
+  const [own, examples] = await Promise.all([
+    viewerId ? list({ userId: viewerId }, take.own) : { rows: [], total: 0 },
+    list(EXAMPLES, take.examples),
+  ]);
+  return { own, examples };
 }
 
 export function countRecipes(viewerId: string | null): Promise<number> {

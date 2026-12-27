@@ -27,6 +27,12 @@ export const primaryButton = cn(buttonPrimary, "gap-2 disabled:cursor-wait");
 
 export const secondaryButton = cn(buttonGhost, "gap-2");
 
+/** A timer or an ingredient of a step. */
+export const chip = cn(buttonGhost, "min-h-11 rounded-[12px] px-3.5 font-medium");
+
+/** The plus after the chips. */
+export const iconChip = cn(chip, "size-11 px-0");
+
 /** For reorder and remove controls; give it visible text. */
 export const smallButton = cn(quietButton, "px-2.5 text-sm");
 

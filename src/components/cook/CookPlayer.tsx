@@ -147,7 +147,7 @@ export function CookPlayer({
 
   // Paused timers wait for the cook to come back, so leaving costs them nothing.
   const counting = !state.paused && timers.some((t) => t.status === "running");
-  const arm = useBackGuard(counting, (go) => ask({ ending: "leave", go }));
+  useBackGuard(counting, (go) => ask({ ending: "leave", go }));
 
   if (!ready) return <div className="min-h-dvh bg-[var(--bg)]" />;
 
@@ -211,7 +211,6 @@ export function CookPlayer({
         onCancel={() => {
           if (question?.ending === "finish") backToSteps();
           ask(null);
-          arm();
         }}
       />
 
