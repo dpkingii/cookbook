@@ -6,6 +6,7 @@ import { MultiplePicker, ServingsStepper } from "@/components/cook/ServingsStepp
 import { DeleteRecipe } from "@/components/editor/DeleteRecipe";
 import { FavoriteButton } from "@/components/editor/FavoriteButton";
 import { PastCooks } from "@/components/photo/PastCooks";
+import { RecipePhoto } from "@/components/photo/RecipePhoto";
 import { AppShell } from "@/components/site/AppShell";
 import { BackButton } from "@/components/site/BackButton";
 import { DishPicture } from "@/components/site/DishPicture";
@@ -14,6 +15,7 @@ import { formatMinutes, plural } from "@/components/stats/format";
 import { buttonPrimary, heading, pageTitle, quietButton } from "@/components/ui/styles";
 import { getViewer } from "@/lib/auth/viewer";
 import { getRecipe } from "@/lib/db/recipes";
+import { listCoverPhotos } from "@/lib/photos/store";
 import { scaleOf, scaleRecipe } from "@/lib/recipe/scale";
 import { titleOf } from "@/lib/recipe/types";
 import { listPastCooks } from "@/lib/sessions/past";
@@ -35,6 +37,10 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
   const isOwner = Boolean(viewer && recipe.ownerId === viewer.id);
   const isMember = Boolean(viewer && !viewer.isGuest);
   const past = viewer ? await listPastCooks(viewer.id, recipe.id, await viewerTimeZone()) : [];
+  const cover = (await listCoverPhotos(viewer?.id ?? null, [recipe.id])).get(recipe.id);
+  const photos = past
+    .flatMap(({ id, when, photoVersion }) => (photoVersion === null ? [] : [{ sessionId: id, version: photoVersion, when }]))
+    .sort((a, b) => b.version - a.version);
   const unfinished = viewer !== null && (await canResume(viewer.id, recipe.id));
 
   const facts = [
@@ -48,7 +54,7 @@ export default async function RecipePage({ params, searchParams }: PageProps<"/r
       <div className="lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
         <div className="relative -mx-5 -mt-6 sm:mx-0 sm:mt-0 lg:sticky lg:top-10">
           <div className="max-sm:[&>span]:rounded-none">
-            <DishPicture recipe={recipe} />
+            {cover ? <RecipePhoto title={recipe.title} photos={photos} cover={cover.sessionId} /> : <DishPicture recipe={recipe} />}
           </div>
           <BackButton recipeId={recipe.id} />
           {isMember && <FavoriteButton recipeId={recipe.id} initial={recipe.favorited} />}
