@@ -291,6 +291,8 @@ model SessionPhoto {
   width     Int
   height    Int
   createdAt DateTime @default(now()) @map("created_at")
+  /// The cook picked this photo as the recipe's picture. With none picked, the newest is used.
+  chosen    Boolean  @default(false)
 
   session CookingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
