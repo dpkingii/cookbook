@@ -1190,3 +1190,55 @@ test.describe("writing a recipe", () => {
     await expect(form.getByLabel("Quantity")).toHaveAttribute("aria-invalid", "true");
   });
 });
+
+test("a cook's own photo becomes the recipe's picture, the newest unless they choose another", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  // A finished cook reopens on its recap for 15 minutes, and the server takes no cooks from the future.
+  await page.clock.install({ time: Date.now() - 20 * 60_000 });
+  const cook = async () => {
+    await page.getByRole("button", { name: /^Next step/ }).click();
+    await page.getByRole("button", { name: "Done cooking" }).click();
+    await page.getByLabel("Photo of your dish").setInputFiles({ name: "plate.png", mimeType: "image/png", buffer: PLATE });
+    await page.getByRole("button", { name: "Use this photo" }).click();
+    await page.getByRole("radio", { name: /Really good/ }).click();
+    await page.getByRole("button", { name: "Save this cook" }).click();
+    await expect(page.getByText("Photo saved")).toBeVisible();
+    const done = page.getByRole("link", { name: "Done", exact: true });
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    while (await done.or(next).first().waitFor().then(() => next.isVisible())) await next.click();
+    await done.click();
+  };
+  const card = page.getByRole("region", { name: "Your recipes · 1" }).getByRole("listitem").first();
+  const picture = page.getByRole("img", { name: "Your E2E Timers" });
+  const src = async () => (await picture.getAttribute("src"))!;
+  const change = page.getByRole("button", { name: "Change photo" });
+
+  await startOwnRecipe(page, { text: "Stir the spaghetti.", timers: [] });
+  await cook();
+  await expect(card.locator("img")).toBeVisible();
+  await card.getByRole("link").click();
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(2);
+  await expect(change).toHaveCount(0);
+  const first = await src();
+
+  await page.clock.fastForward(20 * 60_000);
+  await page.getByRole("link", { name: "Cook it again" }).click();
+  await page.getByRole("button", { name: /^Start cooking/ }).click();
+  await cook();
+  await card.getByRole("link").click();
+  await expect(change).toBeVisible();
+  const second = await src();
+  expect(second).not.toBe(first);
+
+  const sheet = page.getByRole("dialog", { name: "Choose a photo" });
+  await change.click();
+  await expect(sheet.getByRole("button", { pressed: true })).toContainText("Newest");
+  await sheet.getByRole("button", { pressed: false }).filter({ has: page.locator("img") }).click();
+  await expect(sheet).toBeHidden();
+  await expect(picture).toHaveAttribute("src", first);
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await expect(picture).toHaveAttribute("src", first);
+  await page.goto("/");
+  await expect(card.locator("img")).toHaveAttribute("src", first);
+});
