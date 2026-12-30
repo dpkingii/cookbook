@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 process.env.DATABASE_URL = "postgresql://nickpeng@localhost:5432/cookbook_test";
 
 const { prisma } = await import("@/lib/db/client");
-const { deletePhoto, getPhoto, savePhoto } = await import("./store");
+const { chooseCoverPhoto, deletePhoto, getPhoto, listCoverPhotos, savePhoto } = await import("./store");
 const { getSessionDetail, listSessions } = await import("@/lib/sessions/queries");
 
 const reachable = await prisma.$queryRaw`select 1`.then(
@@ -81,5 +81,49 @@ describe.skipIf(!reachable)("dish photos", () => {
     await savePhoto({ viewerId: ownerId, sessionId, bytes: jpeg(640, 480) });
     await prisma.cookingSession.delete({ where: { id: sessionId } });
     expect(await prisma.sessionPhoto.count({ where: { sessionId } })).toBe(0);
+  });
+
+  describe("as the recipe's picture", () => {
+    let recipeId = "";
+    const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
+    const take = async (id: string) => {
+      await savePhoto({ viewerId: ownerId, sessionId: id, bytes: jpeg(640, 480) });
+      await new Promise((r) => setTimeout(r, 5));
+    };
+    const shown = async (viewerId: string | null = ownerId) => (await listCoverPhotos(viewerId, [recipeId])).get(recipeId)?.sessionId;
+
+    beforeAll(async () => {
+      recipeId = (await prisma.recipe.create({ data: { title: tag, difficulty: "easy", prepMinutes: 1, cookMinutes: 1, servings: 1 } })).id;
+      for (const id of [first, second, third]) {
+        await prisma.cookingSession.create({ data: { id, userId: ownerId, recipeId, recipeSnapshot: {}, startedAt: new Date(), finishedAt: new Date() } });
+      }
+    });
+    afterAll(async () => {
+      await prisma.recipe.deleteMany({ where: { id: recipeId } });
+    });
+
+    it("is the newest one, for its owner only, until another is chosen", async () => {
+      expect(await shown()).toBeUndefined();
+      await take(first);
+      await take(second);
+      expect([await shown(), await shown(otherId), await shown(null)]).toEqual([second, undefined, undefined]);
+
+      expect(await chooseCoverPhoto(otherId, first)).toBeNull();
+      expect(await chooseCoverPhoto(ownerId, first)).toBe(recipeId);
+      expect(await shown()).toBe(first);
+      await take(third);
+      expect(await shown()).toBe(first);
+    });
+
+    it("follows the newest again once that is chosen, or the chosen one is removed", async () => {
+      await chooseCoverPhoto(ownerId, third);
+      await deletePhoto(ownerId, third);
+      expect(await shown()).toBe(second);
+      await chooseCoverPhoto(ownerId, first);
+      await take(third);
+      await deletePhoto(ownerId, first);
+      expect(await shown()).toBe(third);
+      expect(await chooseCoverPhoto(ownerId, first)).toBeNull();
+    });
   });
 });

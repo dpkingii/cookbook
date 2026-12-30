@@ -8,6 +8,7 @@ import type { RecipeInput } from "@/lib/db/recipes";
 import { draftWithLlm, fetchRecipeDraft, inputFromText } from "@/lib/import";
 import type { RecipeDraft } from "@/lib/import";
 import { takeReading } from "@/lib/import/allowance";
+import { chooseCoverPhoto } from "@/lib/photos/store";
 
 export type ActionError = { error: string; needsLogin?: boolean };
 export type ImportResult = { draft: RecipeDraft } | ActionError;
@@ -101,6 +102,17 @@ export async function toggleFavorite(recipeId: string, on: boolean): Promise<{ o
   if (!(await getRecipe(recipeId, viewer.id))) return { error: "That recipe was not found." };
 
   await setFavorite(recipeId, viewer.id, Boolean(on));
+  revalidatePath("/my");
+  revalidatePath(`/recipes/${recipeId}`);
+  return { ok: true };
+}
+
+export async function choosePhoto(sessionId: string): Promise<{ ok: true } | ActionError> {
+  const viewer = await getViewer();
+  const recipeId = viewer && (await chooseCoverPhoto(viewer.id, sessionId));
+  if (!recipeId) return { error: "That photo was not found." };
+
+  revalidatePath("/");
   revalidatePath("/my");
   revalidatePath(`/recipes/${recipeId}`);
   return { ok: true };

@@ -1,5 +1,5 @@
 import { AppShell } from "./AppShell";
-import { dishTile } from "./DishPicture";
+import { dishTile } from "./dish-tile";
 import { cardGrid } from "./RecipeList";
 
 export const block = "rounded-[12px] bg-[var(--wash)] motion-safe:animate-pulse";

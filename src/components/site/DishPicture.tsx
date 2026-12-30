@@ -1,11 +1,9 @@
 import type { Recipe } from "@/lib/recipe/types";
 import { sceneAt, type Item } from "@/components/stage/contents";
+import { dishTile } from "./dish-tile";
 import { LazyScene } from "./LazyScene";
 
 type Drawable = Pick<Recipe, "ingredients" | "steps">;
-
-/** The picture's place on the page, the same size before and after it is drawn. */
-export const dishTile = "tile block aspect-[13/9] w-full overflow-hidden";
 
 const isWater = ({ ingredient }: Item) => ingredient.token.shape === "liquid" && /\bwater\b/i.test(ingredient.name);
 
